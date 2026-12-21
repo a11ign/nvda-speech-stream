@@ -13,6 +13,7 @@ const RUNS = Number(process.env.PROBE_RUNS ?? 3);
 const PAGES = ["plain", "nested", "dynamic"];
 const FOLDER = join(tmpdir(), "bufferprobe");
 const OUT = process.env.PROBE_OUT ?? "buffer-probe-results.json";
+const EDGE = process.env.EDGE_PATH ?? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 let counter = 0;
 
@@ -31,7 +32,8 @@ async function ask(cmd, timeoutMs = 20000) {
 
 function openEdge(page) {
   const url = pathToFileURL(resolve("measure/architecture/buffer_probe/pages", `${page}.html`)).href;
-  const edge = spawn("msedge.exe", ["--new-window", "--force-renderer-accessibility", "--no-first-run", url], { stdio: "ignore", detached: true });
+  const edge = spawn(EDGE, ["--new-window", "--force-renderer-accessibility", "--no-first-run", url], { stdio: "ignore", detached: true });
+  edge.on("error", (error) => console.log(`could not start Edge at ${EDGE}: ${error.message}`));
   edge.unref();
 }
 
