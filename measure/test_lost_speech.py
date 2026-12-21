@@ -51,11 +51,30 @@ class Alignment(unittest.TestCase):
         self.assertEqual(outcomes(found), ["first", "first", "repeat", "first", "repeat"])
 
 
+class ReadThrough(unittest.TestCase):
+    def outcomes_of(self, spoken, transcript):
+        events = [key(10.0 + i, "downArrow") for i in range(len(spoken))] + [said(10.1 + i, text) for i, text in enumerate(spoken)]
+        record = {"transcript": transcript, "structure": {}, "interaction": {"focusOrder": []}}
+        return outcomes(lost_speech.capture_outcomes(record, sorted(events, key=lambda e: e["t"]))["transcript"])
+
+    def test_the_first_line_is_read_in_place_and_belongs_to_no_down_arrow(self):
+        self.assertEqual(self.outcomes_of(["link", "link", "edit"], ["link", "link", "edit"]), ["first", "repeat", "first"])
+
+    def test_an_arrow_symbol_in_the_log_is_the_name_the_record_holds(self):
+        self.assertEqual(self.outcomes_of(["column 2, \u2190"], ["top line", "column 2, left arrow"]), ["first"])
+
+
 class Pool(unittest.TestCase):
     def test_a_sweep_keeps_one_entry_across_containers_and_never_lists_an_end_message(self):
         steps = [step("d", "main landmark, section, Email"), step("d", "no next landmark"), step("d", "Donate, button")]
         found = lost_speech.outcomes_in_pool(steps, ["section, Email"])
         self.assertEqual(outcomes(found), ["first", "nothing"])
+
+
+class RouteChange(unittest.TestCase):
+    def test_the_heading_the_route_change_probe_read_is_in_the_pool(self):
+        record = {"structure": {}, "interaction": {"routeChange": {"headingBefore": "Latest, heading, level 2", "headingAfter": None}}}
+        self.assertIn("Latest, heading, level 2", lost_speech.sweep_pool(record))
 
 
 def capture_record(focus_order, stop):

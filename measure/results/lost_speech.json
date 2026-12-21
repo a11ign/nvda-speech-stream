@@ -1,4 +1,9 @@
 {
+ "aligned_lists": {
+  "spoken_steps": 5129,
+  "upper_bound": 254,
+  "visible_losses": 0
+ },
  "all_key_steps": {
   "NVDA+f5": {
    "21 to 100 ms": 14,
@@ -137,25 +142,17 @@
      "key": "h",
      "outcome": "nothing",
      "said": [
-      "main landmark, A US Cybersecurity Firm Sold the Secret to Ha"
-     ]
-    },
-    {
-     "key": "h",
-     "outcome": "nothing",
-     "said": [
       "main landmark, A US Cybersecurity Firm Sold the Secret to Ha",
       "Start, toggle button, not pressed"
      ]
     }
    ],
    "lost_by_gap": {
-    "one message": 1,
     "over 100 ms": 1
    },
    "outcomes": {
-    "first": 3519,
-    "nothing": 2
+    "first": 3520,
+    "nothing": 1
    },
    "spoken_by_gap": {
     "one message": 3520,
@@ -164,80 +161,16 @@
    "spoken_steps": 3521
   },
   "transcript": {
-   "examples": [
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "column 2, \u2190"
-     ]
-    },
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "link"
-     ]
-    },
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "link"
-     ]
-    },
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "column 2, \u2190"
-     ]
-    },
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "column 2, \u2190"
-     ]
-    },
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "link"
-     ]
-    },
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "link"
-     ]
-    },
-    {
-     "key": "downArrow",
-     "outcome": "nothing",
-     "said": [
-      "column 2, \u2190"
-     ]
-    }
-   ],
-   "lost_by_gap": {
-    "one message": 8
-   },
+   "examples": [],
+   "lost_by_gap": {},
    "outcomes": {
-    "first": 3052,
-    "nothing": 8,
-    "repeat": 250
+    "first": 3060,
+    "repeat": 254
    },
    "spoken_by_gap": {
-    "one message": 3310
+    "one message": 3314
    },
-   "spoken_steps": 3310
+   "spoken_steps": 3314
   }
- },
- "upper_bound_in_aligned_lists": {
-  "lost_steps": 8,
-  "spoken_steps": 5125
  }
 }

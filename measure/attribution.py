@@ -7,7 +7,8 @@ jobs. Only counts and a few short examples are written.
 
 By time: an utterance belongs to the key before it, until the next action starts (guidepup's Control press, or the next
 key). One that arrives after that press is eaten by guidepup's stop-reading loop and belongs to no step.
-By cause: speech the add-on triggers to a key belongs to the last gesture of that key. Speech an event triggers belongs to
+By cause: the add-on labels speech outside its six hooked events with the last key until `idle`, so a key trigger does
+not prove the key's script spoke it. Speech the add-on triggers to a key belongs to the last gesture of that key. Speech an event triggers belongs to
 this step when its key waits for browser events, else to the step before when that one does (late speech), else to none.
 
 The recorded streams have no marker. Its stand-in is the first `settled` after the gesture, and `marker_stand_in` says how
@@ -108,7 +109,7 @@ def ends_at_marker_by_trigger(step):
 
 def measure_capture(steps, total):
     """Adds one capture's counts to `total` (per kind of key) and returns its share of steps that end at the marker."""
-    lost, gained = collections.defaultdict(int), set()
+    left, gained = set(), set()
     for index, step in enumerate(steps):
         row = total[step["kind"]]
         row["steps"] += 1
@@ -126,10 +127,10 @@ def measure_capture(steps, total):
                 continue
             row["utterances " + change] += 1
             if not utterance["eaten"]:
-                lost[index] += 1
+                left.add(index)
             if cause is not None:
                 gained.add(cause)
-    for index in set(lost) | gained:
+    for index in left | gained:
         total[steps[index]["kind"]]["steps_whose_set_changes"] += 1
     count = len(steps)
     return {"steps": count,

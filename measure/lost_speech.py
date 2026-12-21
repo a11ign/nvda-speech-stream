@@ -36,7 +36,12 @@ END_MESSAGE = re.compile(r"no (next|previous) ")  # NVDA's end-of-page answer, w
 CONTAINER_PREFIX = re.compile(r"^(?:\w[\w\s'-]*[,\s]\s*)?(?:landmark|region|banner|navigation|main|complementary|content info|form|section|article),\s*", re.IGNORECASE)
 MAX_CONTAINER_DEPTH = 4
 CLOSE_PAIR = GAP_BUCKETS_MS[0][1]
-LOST = ("later_only", "nothing")  # the outcomes that a dropped message would produce
+# NVDA logs the symbol and the record holds the name its synthesiser was given.
+SYMBOL_NAMES = {"\u2190": " left arrow ", "\u2192": " right arrow ", "\u2191": " up arrow ", "\u2193": " down arrow "}
+FIRST_WEIGHT, LATER_WEIGHT = 1001, 1000  # as many matches as can be, then as many first utterances
+LOST = ("later_only", "nothing")  # a dropped message that shows
+# A dropped line that the read-through would have skipped anyway does not show, so it belongs in the upper bound.
+MAY_HIDE_A_LOSS = LOST + ("repeat",)
 MAX_EXAMPLES = 8
 
 
@@ -54,6 +59,11 @@ def key_steps(events):
     return steps
 
 
+def normal(phrase):
+    """`compare.norm`, with arrow symbols spelled as the record spells them."""
+    return compare.norm("".join(SYMBOL_NAMES.get(character, character) for character in phrase))
+
+
 @functools.lru_cache(maxsize=None)
 def same(said, entry):
     """`compare.similar`, after difflib's cheap upper bound: a capture makes hundreds of thousands of comparisons."""
@@ -65,7 +75,7 @@ def same(said, entry):
 def best_match(step, entry):
     """2 when the record holds the step's first utterance, 1 when only a later one, 0 when neither."""
     for index, utterance in enumerate(step["u"]):
-        if same(compare.norm(utterance["p"]), entry):
+        if same(normal(utterance["p"]), entry):
             return 2 if index == 0 else 1
     return 0
 
@@ -73,9 +83,9 @@ def best_match(step, entry):
 def align(steps, record):
     """The order-preserving pairing of steps with record entries that keeps the most matches, a first utterance
     counting a little above a later one. Returns {step index: (record index, 2 or 1)}."""
-    entries = [compare.norm(entry) for entry in record]
+    entries = [normal(entry) for entry in record]
     scores = [[best_match(step, entry) for entry in entries] for step in steps]
-    weight = {0: 0, 1: 1000, 2: 1001}
+    weight = {0: 0, 1: LATER_WEIGHT, 2: FIRST_WEIGHT}
     best = [[0] * (len(entries) + 1) for _ in range(len(steps) + 1)]
     for i in range(len(steps) - 1, -1, -1):
         for j in range(len(entries) - 1, -1, -1):
@@ -97,9 +107,9 @@ def is_repeat(steps, index):
     """The read-through skips a line equal to the one before it, and a line over 20 characters it has heard at all."""
     said = steps[index]["u"][0]["p"]
     earlier = [s["u"][0]["p"] for s in steps[:index] if s["u"]]
-    if earlier and compare.norm(earlier[-1]) == compare.norm(said):
+    if earlier and normal(earlier[-1]) == normal(said):
         return True
-    return len(said) > SUBSTANTIAL_LEN and compare.norm(said) in {compare.norm(p) for p in earlier}
+    return len(said) > SUBSTANTIAL_LEN and normal(said) in {normal(p) for p in earlier}
 
 
 def outcomes_in_order(steps, record):
@@ -107,7 +117,7 @@ def outcomes_in_order(steps, record):
     pairs = align(steps, record)
     found = []
     for i, step in enumerate(steps):
-        if not step["u"] or not compare.norm(step["u"][0]["p"]):
+        if not step["u"] or not normal(step["u"][0]["p"]):
             continue
         if i in pairs:
             outcome = "first" if pairs[i][1] == 2 else "later_only"
@@ -123,7 +133,7 @@ def dedupe_key(phrase):
         if stripped == phrase:
             break
         phrase = stripped
-    return compare.norm(phrase)
+    return normal(phrase)
 
 
 def outcomes_in_pool(steps, pool):
@@ -162,8 +172,11 @@ def read_through_steps(steps, transcript):
         elif run:
             runs.append(run)
             run = []
-    wanted = {compare.norm(entry) for entry in transcript}
-    held = lambda r: sum(bool(s["u"]) and compare.norm(s["u"][0]["p"]) in wanted for s in r)  # noqa: E731
+    wanted = {normal(entry) for entry in transcript}
+
+    def held(candidate):
+        return sum(bool(s["u"]) and normal(s["u"][0]["p"]) in wanted for s in candidate)
+
     return max(runs, key=held) if runs else []
 
 
@@ -176,7 +189,9 @@ def sweep_pool(record):
     for sweep in diagnostics_of(record, "sweep"):
         pool += sweep.get("phrases", [])
         pool += [sweep[name] for name in ("nextStopPhrase", "prevStopPhrase") if sweep.get(name)]
-    return pool
+    # The route-change probe presses `h` too, and keeps what it heard here.
+    route = record.get("interaction", {}).get("routeChange") or {}
+    return pool + [route[name] for name in ("headingBefore", "headingAfter") if route.get(name)]
 
 
 def recorded_reports(record, steps):
@@ -191,9 +206,11 @@ def recorded_reports(record, steps):
 def capture_outcomes(record, events):
     """{list name: [(step, outcome)]} for one capture record and the log events of its window."""
     steps = key_steps(events)
+    # The first line is read in place, with no downArrow (screenreader-worker's `readFirstItem`).
+    advanced = record["transcript"][1:]
     return {
         "focusOrder": outcomes_in_order(recorded_reports(record, steps), record["interaction"]["focusOrder"]),
-        "transcript": outcomes_in_order(read_through_steps(steps, record["transcript"]), record["transcript"]),
+        "transcript": outcomes_in_order(read_through_steps(steps, advanced), advanced),
         "sweeps": outcomes_in_pool([s for s in steps if s["g"] in QUICK_NAV], sweep_pool(record)),
     }
 
@@ -245,6 +262,14 @@ def window_events(logs, window):
     return max(inside, key=len) if inside else []
 
 
+def aligned_totals(total):
+    """Over the two lists compared in order: the losses that show, and the most there can be."""
+    aligned = [total[name] for name in ("focusOrder", "transcript") if name in total]
+    return {"spoken_steps": sum(entry["spoken_steps"] for entry in aligned),
+            "visible_losses": sum(entry["outcomes"][outcome] for entry in aligned for outcome in LOST),
+            "upper_bound": sum(entry["outcomes"][outcome] for entry in aligned for outcome in MAY_HIDE_A_LOSS)}
+
+
 def measure(sets):
     """sets: [(jobs folder, logs folder)]. A capture with no log events is counted as unread, never as lossless."""
     total, exposure, captures, unread = {}, {}, 0, 0
@@ -261,13 +286,11 @@ def measure(sets):
                 add_exposure(exposure, key_steps(events))
                 for name, outcomes in capture_outcomes(capture["record"]["capture"], events).items():
                     add_outcomes(total, name, outcomes)
-    lost_in_order = sum(total[n]["outcomes"][o] for n in ("focusOrder", "transcript") if n in total for o in LOST)
-    spoken_in_order = sum(total[n]["spoken_steps"] for n in ("focusOrder", "transcript") if n in total)
     close = {key: row[CLOSE_PAIR] for key, row in sorted(exposure.items()) if row[CLOSE_PAIR]}
     return {"captures": captures, "captures_without_log": unread, "lists": total, "all_key_steps": exposure,
             "close_pair_steps": {"gap": CLOSE_PAIR, "by_key": close, "total": sum(close.values()),
                                  "spoken_steps": sum(row["spoken_steps"] for row in exposure.values())},
-            "upper_bound_in_aligned_lists": {"lost_steps": lost_in_order, "spoken_steps": spoken_in_order}}
+            "aligned_lists": aligned_totals(total)}
 
 
 def main(argv):
