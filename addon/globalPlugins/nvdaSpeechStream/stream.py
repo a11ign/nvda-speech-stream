@@ -12,6 +12,7 @@ import time
 
 PROTOCOL_VERSION = 1
 HOST = "127.0.0.1"
+SETTLE_MS_MAX = 5000  # the longest quiet window a key may ask for
 
 DEFAULTS = {
     "port": 6850,
@@ -54,6 +55,11 @@ def load_settings(path):
         settings[key] = max(1, settings[key])  # 0 would make the queue pop from nothing, or the sender spin
     settings["settleMs"] = max(0, settings["settleMs"])
     return settings
+
+
+def valid_settle(value):
+    """True for a whole number of milliseconds from 0 to SETTLE_MS_MAX. A bool is not one, and neither is 150.0."""
+    return type(value) is int and 0 <= value <= SETTLE_MS_MAX
 
 
 def validate_event(event):
@@ -254,6 +260,8 @@ class Streamer:
             command_id = message.get("id")
             if not self.settings["commands"]:
                 raise PermissionError("commands are off in the add-on's settings")
+            if "settleMs" in message and not valid_settle(message["settleMs"]):
+                raise ValueError("settleMs is a whole number from 0 to %d, got %r" % (SETTLE_MS_MAX, message["settleMs"]))
             if self.on_command:
                 self.on_command(message)
         except PermissionError as error:
@@ -287,28 +295,38 @@ class IdleTracker:
     """Decides when NVDA has finished a step: `settled` when its event queue is empty, `idle` after a quiet window.
 
     `note` is called for every gesture, speech and cancel. `poll` runs every few milliseconds on a thread of its own and
-    never touches NVDA except through `busy`, which only reads two queues.
+    never touches NVDA except through `busy`, which only reads two queues. A gesture may bring its own window
+    (`settle_ms`, from a key command's `settleMs`): it holds for that step only, and `idle` reports the value it used.
     """
 
     def __init__(self, streamer, busy, settle_ms=None, on_idle=None):
         self._streamer = streamer
         self._busy = busy
         self._on_idle = on_idle
-        self._settle_ms = settle_ms if settle_ms is not None else streamer.settings["settleMs"]
+        self._default_settle_ms = settle_ms if settle_ms is not None else streamer.settings["settleMs"]
+        self._settle_ms = self._default_settle_ms
         self._lock = threading.Lock()
         self._pending = False
+        self._pending_before = False
         self._settled_sent = False
         self._last_activity = 0.0
         self._after = None
         self._command_id = None
 
-    def note(self, kind, seq=None, command_id=None):
+    def note(self, kind, seq=None, command_id=None, settle_ms=None):
         with self._lock:
+            self._pending_before = self._pending
             self._pending = True
             self._settled_sent = False
             self._last_activity = self._streamer.now()
             if kind == "gesture":
                 self._after, self._command_id = seq, command_id
+                # A key of the client without a window of its own takes the setting. A hand-pressed key or a modifier (no command id)
+                # leaves the window of a step already running alone: it must not shorten what the client asked for.
+                if settle_ms is not None:
+                    self._settle_ms = settle_ms
+                elif command_id is not None or not self._pending_before:
+                    self._settle_ms = self._default_settle_ms
 
     def poll(self):
         with self._lock:
@@ -320,5 +338,6 @@ class IdleTracker:
             if self._streamer.now() - self._last_activity >= self._settle_ms:
                 self._pending = False
                 self._streamer.emit("idle", after=self._after, commandId=self._command_id, settleMs=self._settle_ms)
+                self._settle_ms = self._default_settle_ms  # a key's window is for its step only: speech nobody asked for uses the setting
                 if self._on_idle:
                     self._on_idle()

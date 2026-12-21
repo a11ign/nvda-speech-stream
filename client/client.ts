@@ -15,6 +15,13 @@ export interface ConnectOptions {
   stepTimeoutMs?: number;
 }
 
+export interface PressOptions {
+  /** The quiet window, in whole milliseconds from 0 to 5000, that ends this step. Without it the add-on's own setting applies. */
+  settleMs?: number;
+}
+
+export const SETTLE_MS_MAX = 5000;
+
 /** One key and everything NVDA said because of it, up to `idle`. */
 export interface Step {
   commandId: number;
@@ -37,6 +44,7 @@ const DEFAULTS = { host: "127.0.0.1", port: 6850, connectTimeoutMs: 5000, heartb
 
 export class SpeechStreamClient {
   private readonly waiters = new Set<Waiter>();
+  private readonly listeners = new Set<(event: StreamEvent) => void>();
   private failure: Error | undefined;
   private busy = false;
   private nextId = 0;
@@ -101,20 +109,45 @@ export class SpeechStreamClient {
   }
 
   /** Presses one key or chord (NVDA's own names, such as `tab` or `NVDA+downArrow`) and resolves at `idle`. */
-  press(key: string): Promise<Step> {
+  press(key: string, options: PressOptions = {}): Promise<Step> {
+    const { settleMs } = options;
+    if (settleMs !== undefined && !(Number.isInteger(settleMs) && settleMs >= 0 && settleMs <= SETTLE_MS_MAX)) {
+      return Promise.reject(new SpeechStreamError(`settleMs is a whole number from 0 to ${SETTLE_MS_MAX}, got ${String(settleMs)}`));
+    }
     // One key at a time: a second gesture would overwrite the command id the first step ends on.
-    const run = this.queue.then(() => this.pressNow(key));
+    const run = this.queue.then(() => this.pressNow(key, settleMs));
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  private async pressNow(key: string): Promise<Step> {
+  private async pressNow(key: string, settleMs: number | undefined): Promise<Step> {
     this.assertOpen();
-    const commandId = ++this.nextId;
+    const commandId = this.nextId + 1;
     const step = this.collect(commandId);
-    this.socket.write(`${JSON.stringify({ type: "key", key, id: commandId })}\n`);
+    this.sendKey(key, { settleMs });
     this.lastStep = await step;
     return this.lastStep;
+  }
+
+  /**
+   * Sends one key and returns its command id without waiting for anything: no queue, no step. For a test that must press a key
+   * while an earlier step is still running (does a key cancel speech?). `press` is the way to read a step.
+   */
+  sendKey(key: string, options: PressOptions = {}): number {
+    this.assertOpen();
+    const { settleMs } = options;
+    if (settleMs !== undefined && !(Number.isInteger(settleMs) && settleMs >= 0 && settleMs <= SETTLE_MS_MAX)) {
+      throw new SpeechStreamError(`settleMs is a whole number from 0 to ${SETTLE_MS_MAX}, got ${String(settleMs)}`);
+    }
+    const id = ++this.nextId;
+    this.socket.write(`${JSON.stringify({ type: "key", key, id, ...(settleMs === undefined ? {} : { settleMs }) })}\n`);
+    return id;
+  }
+
+  /** Calls `listener` with every event the add-on sends, heartbeats included, until the returned function is called. */
+  onEvent(listener: (event: StreamEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
   /** Performs a keyboard command: one chord, or several in order. One step per chord. */
@@ -137,6 +170,7 @@ export class SpeechStreamClient {
   }
 
   close(): void {
+    this.listeners.clear();
     clearInterval(this.watchdog);
     this.failure ??= new SpeechStreamError("the client is closed");
     this.rejectAll(this.failure);
@@ -204,6 +238,13 @@ export class SpeechStreamClient {
     if (event.type === "gesture" || event.type === "speech" || event.type === "cancel") this.busy = true;
     if (event.type === "idle") this.busy = false;
     for (const waiter of [...this.waiters]) waiter.accept(event);
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(event);
+      } catch {
+        // A listener that throws is its own bug: it must not stop the other lines of the chunk, or a step waiting for one of them.
+      }
+    }
   }
 
   private checkAlive(): void {
@@ -215,6 +256,7 @@ export class SpeechStreamClient {
   private fail(error: Error): void {
     if (this.failure) return;
     this.failure = error;
+    this.listeners.clear();
     clearInterval(this.watchdog);
     this.rejectAll(error);
     this.socket.destroy();

@@ -58,6 +58,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._contexts = []
         self._key = None
         self._command_id = None
+        self._command_settle = None
         self._stopped = threading.Event()
         self._hooks = []
         self._streamer.start()
@@ -145,11 +146,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _send_gesture(self, gesture):
         command_id, self._command_id = self._command_id, None
+        settle_ms, self._command_settle = self._command_settle, None
         identifiers = list(getattr(gesture, "identifiers", []) or [])
         key = identifiers[-1].split(":", 1)[-1] if identifiers else getattr(gesture, "displayName", "")
         event = self._streamer.emit("gesture", key=key, isModifier=bool(getattr(gesture, "isModifier", False)), commandId=command_id)
         self._key = {"kind": "key", "key": key, "commandId": command_id}
-        self._tracker.note("gesture", event["seq"], command_id)
+        self._tracker.note("gesture", event["seq"], command_id, settle_ms)
 
     def _end_key(self):
         """The key's context lasts until the step is idle: NVDA queues the key's script after the decider, so ending it sooner would miss the script's speech."""
@@ -188,7 +190,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         import inputCore
         import keyboardHandler
 
-        self._command_id = message.get("id")  # the gesture's decider takes it
+        self._command_id = message.get("id")  # the gesture's decider takes it, and so its window
+        self._command_settle = message.get("settleMs")
         try:
             if message.get("type") != "key" or not isinstance(message.get("key"), str):
                 raise ValueError("unknown command " + repr(message))
@@ -197,6 +200,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._streamer.emit("error", where="command", message=repr(error), commandId=message.get("id"))
         finally:
             self._command_id = None  # a key that never ran must not mark the next, hand-pressed one
+            self._command_settle = None
 
 
 def _event_handler(name):

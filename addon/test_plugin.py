@@ -180,6 +180,20 @@ class Commands(PluginCase):
         (event,) = self.queued("gesture")
         self.assertEqual(event["commandId"], 41)
 
+    def test_a_key_command_carries_its_window_to_the_idle_of_its_step_only(self):
+        self.plugin._streamer.on_command({"type": "key", "key": "tab", "id": 5, "settleMs": 40})
+        self.nvda.run_queue()
+        deadline = time.time() + 3
+        while time.time() < deadline and not self.queued("idle"):
+            time.sleep(0.01)
+        self.assertEqual([e["settleMs"] for e in self.queued("idle")], [40])
+        self.plugin._streamer.on_command({"type": "key", "key": "tab", "id": 6})
+        self.nvda.run_queue()
+        deadline = time.time() + 3
+        while time.time() < deadline and len(self.queued("idle")) < 2:
+            time.sleep(0.01)
+        self.assertEqual([e["settleMs"] for e in self.queued("idle")], [40, 150])
+
     def test_a_command_that_fails_names_its_id_and_does_not_mark_the_next_key(self):
         self.plugin._streamer.on_command({"type": "launch", "id": 2})
         self.nvda.run_queue()

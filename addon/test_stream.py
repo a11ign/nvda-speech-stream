@@ -214,6 +214,24 @@ class Sending(unittest.TestCase):
         self.assertEqual(seen, [{"type": "key", "key": "tab", "id": 4}])
         self.assertEqual(errors[0]["message"], "not a JSON line")
 
+    def test_a_settle_that_is_not_a_whole_number_from_0_to_5000_is_an_error_naming_the_key(self):
+        streamer = make(commands=True)
+        self.addCleanup(streamer.stop)
+        seen = []
+        streamer.on_command = seen.append
+        streamer.start()
+        client = socket.create_connection(("127.0.0.1", streamer.port))
+        self.addCleanup(client.close)
+        read_events(client, 1)
+        bad = ["-1", "5001", "250.5", '"250"', "true", "null"]
+        for n, value in enumerate(bad):
+            client.sendall(('{"type":"key","key":"tab","id":%d,"settleMs":%s}\n' % (n + 1, value)).encode())
+        client.sendall(b'{"type":"key","key":"tab","id":9,"settleMs":0}\n{"type":"key","key":"tab","id":10,"settleMs":5000}\n')
+        errors = [e for e in read_events(client, len(bad) + 1) if e["type"] == "error"]
+        self.assertEqual([e["commandId"] for e in errors], [1, 2, 3, 4, 5, 6])
+        self.assertTrue(all("settleMs" in e["message"] for e in errors))
+        self.assertEqual([m["id"] for m in seen], [9, 10])  # the two edges are accepted, and only they reach the handler
+
     def test_a_json_line_that_is_not_an_object_is_an_error_not_a_dead_reader(self):
         self.streamer.start()
         client = socket.create_connection(("127.0.0.1", self.streamer.port))
@@ -286,6 +304,50 @@ class Idle(unittest.TestCase):
         self.tracker.poll()
         idle = list(self.streamer._queue)[-1]
         self.assertEqual((idle["type"], idle["after"], idle["commandId"], idle["settleMs"]), ("idle", 2, 9, 150))
+
+    def test_a_key_may_bring_its_own_window_for_its_step_only(self):
+        self.tracker.note("gesture", seq=2, command_id=1, settle_ms=250)
+        self.tracker.poll()
+        self.clock.ms = 200
+        self.tracker.poll()
+        self.assertEqual(self.types(), ["settled"])  # 150 ms would have fired by now
+        self.clock.ms = 250
+        self.tracker.poll()
+        self.assertEqual(list(self.streamer._queue)[-1]["settleMs"], 250)
+        self.clock.ms = 300
+        self.tracker.note("gesture", seq=5, command_id=2)  # no window of its own: the setting applies again
+        self.tracker.poll()
+        self.clock.ms = 450
+        self.tracker.poll()
+        idles = [e for e in self.streamer._queue if e["type"] == "idle"]
+        self.assertEqual([e["settleMs"] for e in idles], [250, 150])
+
+    def test_speech_after_the_step_uses_the_setting_not_the_last_keys_window(self):
+        self.tracker.note("gesture", seq=2, command_id=1, settle_ms=0)
+        self.tracker.poll()
+        self.tracker.note("speech", seq=3)  # nobody pressed anything: a focus announcement
+        self.clock.ms = 100
+        self.tracker.poll()
+        self.assertEqual(self.types().count("idle"), 1)  # 0 ms would have fired at once; the setting needs 150
+        self.clock.ms = 150
+        self.tracker.poll()
+        self.assertEqual([e["settleMs"] for e in self.streamer._queue if e["type"] == "idle"], [0, 150])
+
+    def test_a_hand_pressed_key_or_a_modifier_does_not_shorten_a_step_already_running(self):
+        self.tracker.note("gesture", seq=2, command_id=1, settle_ms=1000)
+        self.clock.ms = 10
+        self.tracker.note("gesture", seq=3)  # no command id
+        self.clock.ms = 500
+        self.tracker.poll()
+        self.assertNotIn("idle", self.types())
+        self.clock.ms = 1010
+        self.tracker.poll()
+        self.assertEqual([e["settleMs"] for e in self.streamer._queue if e["type"] == "idle"], [1000])
+
+    def test_a_window_of_0_ends_the_step_at_once(self):
+        self.tracker.note("gesture", seq=2, command_id=1, settle_ms=0)
+        self.tracker.poll()
+        self.assertEqual(self.types(), ["settled", "idle"])
 
     def test_a_late_utterance_inside_the_window_pushes_idle_back(self):
         self.tracker.note("gesture", seq=2)
