@@ -24,6 +24,7 @@ import compare  # noqa: E402
 
 SETTLE_WINDOWS_MS = (0, 50, 100, 150, 250, 500)
 ADDRESS = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}")  # a box or a server address never reaches a result file
+SAVING_WINDOWS_MS = (150, 250, 500)
 SILENT_WAIT_MS = 1000.0  # guidepup's speech-quiet wait, paid by a step that says nothing
 STEP_CAP_MS = 1500.0  # events this long after a key are not part of its step
 CONTROL_KEYS = ("leftControl", "rightControl", "control")  # what guidepup presses before every action
@@ -228,49 +229,66 @@ def idle_with_window(step, window_ms):
     return (firing if firing is not None else last + window_ms) - step["t"], late
 
 
+def guidepup_floor_ms(step):
+    """What guidepup spends on a step at the least: Control to the key, then the first utterance, or its 1 s wait if silent."""
+    return step["control_gap"] + (step["speech"][0]["t"] - step["t"] if step["speech"] else SILENT_WAIT_MS)
+
+
+def percentile(values, share):
+    return sorted(values)[int(share * (len(values) - 1))]
+
+
+def window_summary(steps, window_ms):
+    """The time to `idle` under one settle window, and the utterances that arrive after it."""
+    spoken, silent, late_by_key = [], [], collections.Counter()
+    for step in steps:
+        took, lates = idle_with_window(step, window_ms)
+        if took is None:
+            continue
+        if lates:
+            late_by_key[step["key"]] += len(lates)
+        (spoken if step["speech"] else silent).append(took)
+    mean = lambda values: round(statistics.mean(values), 1) if values else None  # noqa: E731
+    return {"spoken_steps": len(spoken), "silent_steps": len(silent), "late_utterances": sum(late_by_key.values()),
+            "late_by_key": dict(late_by_key.most_common(6)), "spoken_mean_ms": mean(spoken), "silent_mean_ms": mean(silent)}
+
+
+def saving_by_page(paired, window_ms):
+    """Per page: guidepup's floor against the stream's time to `idle`, in seconds."""
+    per_page = collections.defaultdict(collections.Counter)
+    for step in paired:
+        took, _ = idle_with_window(step, window_ms)
+        if took is None:
+            continue
+        row = per_page[step["page"]]
+        row["steps"] += 1
+        row["silent"] += not step["speech"]
+        row["guidepup_ms"] += guidepup_floor_ms(step)
+        row["stream_ms"] += took
+    return {page: {"steps": r["steps"], "silent": r["silent"], "guidepup_s": round(r["guidepup_ms"] / 1000.0, 1),
+                   "stream_s": round(r["stream_ms"] / 1000.0, 1), "saved_s": round((r["guidepup_ms"] - r["stream_ms"]) / 1000.0, 1)}
+            for page, r in sorted(per_page.items())}
+
+
+def timing_of_box(steps):
+    paired = [s for s in steps if s["control_gap"] is not None]
+    first = [s["speech"][0]["t"] - s["t"] for s in steps if s["speech"]]
+    gaps = [s["control_gap"] for s in paired]
+    spoken = [guidepup_floor_ms(s) for s in paired if s["speech"]]
+    silent = [guidepup_floor_ms(s) for s in paired if not s["speech"]]
+    return {"steps": len(steps), "paired_steps": len(paired),
+            "control_to_key_ms": {"median": round(statistics.median(gaps), 1), "p90": round(percentile(gaps, 0.9), 1)},
+            "key_to_first_utterance_ms": {"median": round(statistics.median(first), 1), "p90": round(percentile(first, 0.9), 1), "max": round(max(first), 1)},
+            "guidepup_floor_spoken_mean_ms": round(statistics.mean(spoken), 1),
+            "guidepup_floor_silent_mean_ms": round(statistics.mean(silent), 1) if silent else None,
+            "floor_steps": {"spoken": len(spoken), "silent": len(silent)},
+            "by_window": {w: window_summary(steps, w) for w in SETTLE_WINDOWS_MS},
+            "saving_by_page": {w: saving_by_page(paired, w) for w in SAVING_WINDOWS_MS}}
+
+
 def timing(box_steps):
     """Per box: key steps with their guidepup floor and the time to `idle` under each settle window."""
-    result = {}
-    for box, steps in box_steps.items():
-        by_window = {}
-        for w in SETTLE_WINDOWS_MS:
-            spoken, silent, late, late_by_key = [], [], 0, collections.Counter()
-            for s in steps:
-                took, lates = idle_with_window(s, w)
-                if took is None:
-                    continue
-                late += len(lates)
-                late_by_key.update({s["key"]: len(lates)} if lates else {})
-                (spoken if s["speech"] else silent).append(took)
-            by_window[w] = {"spoken_steps": len(spoken), "silent_steps": len(silent), "late_utterances": late, "late_by_key": dict(late_by_key.most_common(6)),
-                            "spoken_mean_ms": round(statistics.mean(spoken), 1) if spoken else None,
-                            "silent_mean_ms": round(statistics.mean(silent), 1) if silent else None}
-        paired = [s for s in steps if s["control_gap"] is not None]
-        floor = lambda s: s["control_gap"] + (s["speech"][0]["t"] - s["t"] if s["speech"] else SILENT_WAIT_MS)
-        floors_spoken = [floor(s) for s in paired if s["speech"]]
-        floors_silent = [floor(s) for s in paired if not s["speech"]]
-        first = [s["speech"][0]["t"] - s["t"] for s in steps if s["speech"]]
-        gaps = [s["control_gap"] for s in paired]
-        saving = {}
-        for w in (150, 250, 500):
-            per_page = collections.defaultdict(lambda: collections.Counter())
-            for s in paired:
-                took, _ = idle_with_window(s, w)
-                if took is None:
-                    continue
-                row = per_page[s["page"]]
-                row["steps"] += 1
-                row["silent"] += not s["speech"]
-                row["guidepup_ms"] += floor(s)
-                row["stream_ms"] += took
-            saving[w] = {page: {"steps": r["steps"], "silent": r["silent"], "guidepup_s": round(r["guidepup_ms"] / 1000.0, 1),
-                                "stream_s": round(r["stream_ms"] / 1000.0, 1), "saved_s": round((r["guidepup_ms"] - r["stream_ms"]) / 1000.0, 1)}
-                         for page, r in sorted(per_page.items())}
-        result[box] = {"steps": len(steps), "paired_steps": len(paired), "control_to_key_ms": {"median": round(statistics.median(gaps), 1), "p90": round(sorted(gaps)[int(0.9 * (len(gaps) - 1))], 1)},
-                       "key_to_first_utterance_ms": {"median": round(statistics.median(first), 1), "p90": round(sorted(first)[int(0.9 * (len(first) - 1))], 1), "max": round(max(first), 1)},
-                       "guidepup_floor_spoken_mean_ms": round(statistics.mean(floors_spoken), 1), "guidepup_floor_silent_mean_ms": round(statistics.mean(floors_silent), 1) if floors_silent else None,
-                       "floor_steps": {"spoken": len(floors_spoken), "silent": len(floors_silent)}, "by_window": by_window, "saving_by_page": saving}
-    return result
+    return {box: timing_of_box(steps) for box, steps in box_steps.items()}
 
 
 # ---- what the stream records that guidepup does not ----
