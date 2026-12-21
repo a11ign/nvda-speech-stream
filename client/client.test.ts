@@ -155,6 +155,68 @@ describe("press", () => {
 
 });
 
+describe("press with a window of its own", () => {
+  test("settleMs travels with the key, and a key without one sends none", async () => {
+    const sent: Record<string, unknown>[] = [];
+    const server = await fake((socket) => socket.write(hello()), (socket, message) => {
+      sent.push(message);
+      answer("x")(socket, message);
+    });
+    const client = await connect(server);
+    await client.press("tab", { settleMs: 250 });
+    await client.press("tab");
+    await client.press("enter", { settleMs: 0 });
+    assert.deepEqual(sent.map(({ key, settleMs }) => [key, settleMs]), [["tab", 250], ["tab", undefined], ["enter", 0]]);
+    assert.ok(!("settleMs" in (sent[1] as object)));
+  });
+
+  test("a window that is not a whole number from 0 to 5000 is refused before anything is sent", async () => {
+    const sent: unknown[] = [];
+    const server = await fake((socket) => socket.write(hello()), (_socket, message) => sent.push(message));
+    const client = await connect(server);
+    for (const settleMs of [-1, 5001, 250.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await assert.rejects(client.press("tab", { settleMs }), /settleMs is a whole number from 0 to 5000/);
+    }
+    assert.deepEqual(sent, []);
+  });
+
+  test("the add-on's own error for a window it refuses ends the step", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket, { id }) => socket.write(line("error", { where: "command", message: "settleMs is a whole number", commandId: id })));
+    await assert.rejects((await connect(server)).press("tab", { settleMs: 250 }), /command: settleMs is a whole number/);
+  });
+});
+
+describe("sendKey and onEvent", () => {
+  test("sendKey sends at once, even while a step is still running, and returns the command id", async () => {
+    const sent: { key: string; id: number }[] = [];
+    const server = await fake((socket) => socket.write(hello()), (_socket, message) => sent.push(message));
+    const client = await connect(server);
+    const first = client.press("NVDA+downArrow").catch(() => undefined); // never answered: the step stays open
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const id = client.sendKey("downArrow", { settleMs: 250 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.deepEqual(sent.map((message) => [message.key, message.id]), [["NVDA+downArrow", 1], ["downArrow", id]]);
+    assert.equal(id, 2);
+    assert.throws(() => client.sendKey("tab", { settleMs: 9999 }), /settleMs is a whole number/);
+    client.close();
+    await first;
+  });
+
+  test("a listener sees every event, heartbeats included, until it is removed", async () => {
+    const server = await fake((socket) => socket.write(hello()));
+    const client = await connect(server);
+    const seen: string[] = [];
+    const stop = client.onEvent((event) => seen.push(event.type));
+    const socket = await server.client();
+    socket.write(line("heartbeat") + speech("a", 1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    stop();
+    socket.write(line("heartbeat"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.deepEqual(seen, ["heartbeat", "speech"]);
+  });
+});
+
 describe("press, when the stream is not tidy", () => {
   test("a key pressed by hand during the step does not leave it waiting for an idle that names another command", async () => {
     const server = await fake(
