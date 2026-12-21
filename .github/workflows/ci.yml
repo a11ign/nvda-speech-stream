@@ -2,7 +2,7 @@
 # `merge-queue-main` ruleset requires (`.github/rulesets/merge-queue-main.json`). `merge_group` is what lets the queue's temporary
 # branches run it: a required check that never runs on one blocks the queue for ever. Copied in shape from a11ign/announcement-emulator's.
 #
-# A job added later (the Python add-on's tests, step 2 of A11-794) goes into `gate`'s `needs` and nowhere else.
+# A job added later goes into `gate`'s `needs` and nowhere else.
 #
 # No `push` trigger: `auto-arm.yml`'s own `push` trigger is what runs after a merge (a11ign/a11ign#4139).
 name: ci
@@ -47,10 +47,17 @@ jobs:
       - run: pnpm run lint
       - run: pnpm test
 
+  # The Python side (the NVDA add-on, step 2 of A11-794): the standard library's unittest, no NVDA and no Windows needed.
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -m unittest discover -s addon -p 'test_*.py' -v
+
   # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
-    needs: [repository, node]
+    needs: [repository, node, python]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
@@ -58,6 +65,10 @@ jobs:
         run: |
           if [ "${{ needs.repository.result }}" != "success" ]; then
             echo "::error::the repository job reported '${{ needs.repository.result }}', not success"
+            exit 1
+          fi
+          if [ "${{ needs.python.result }}" != "success" ]; then
+            echo "::error::the python job reported '${{ needs.python.result }}', not success"
             exit 1
           fi
           node="${{ needs.node.result }}"
