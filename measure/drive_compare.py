@@ -193,8 +193,14 @@ def plans(logs_dir, jobs_dir, pages):
 def read_jsonl(path):
     if not os.path.exists(path):
         return []
+    rows = []
     with open(path, encoding="utf-8") as handle:
-        return [json.loads(line) for line in handle if line.strip()]
+        for line in handle:
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                continue  # the last line of a file cut off by a crash or a kill
+    return rows
 
 
 def median(values):
@@ -389,6 +395,8 @@ def hold_faults(results, streams=None):
 
 def hold(results_dir, jobs_dir, plans_dir, out_dir, logs_dir=None):
     results = {os.path.basename(p)[-2:]: p for p in sorted(glob.glob(os.path.join(results_dir, "a11y-worker-*")))}
+    if not results:
+        raise SystemExit("no a11y-worker-NN folder under %s: nothing to summarise, and nothing is written" % results_dir)
     files = {"drive_lists.json": hold_lists(results, jobs_dir, plans_dir), "drive_cancel.json": hold_cancel(results),
              "drive_late.json": hold_late(results),
              "drive_faults.json": hold_faults(results, {os.path.basename(p)[-2:]: p for p in glob.glob(os.path.join(logs_dir, "a11y-worker-*"))} if logs_dir else None)}

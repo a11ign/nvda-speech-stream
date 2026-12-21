@@ -107,8 +107,6 @@ class Late(unittest.TestCase):
         self.assertEqual(len(report.idle_with_window(steps[0], 500)[1]), 0)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class HoldSummaries(unittest.TestCase):
@@ -213,3 +211,23 @@ class Merge(unittest.TestCase):
         first = [step("read-through")] * 3
         rows, have = dc.merge_read_through(first, [step("read-through")] * 3)
         self.assertEqual((rows, have["first_run"]), (first, 3))
+
+
+class Robust(unittest.TestCase):
+    def test_a_half_written_last_line_is_skipped(self):
+        import os, tempfile  # noqa: E401
+        path = os.path.join(tempfile.mkdtemp(), "x.jsonl")
+        with open(path, "w") as handle:
+            handle.write('{"kind": "step"}\n{"kind": "ste')
+        self.assertEqual(dc.read_jsonl(path), [{"kind": "step"}])
+
+    def test_an_empty_results_folder_writes_nothing(self):
+        import os, tempfile  # noqa: E401
+        out = tempfile.mkdtemp()
+        with self.assertRaises(SystemExit):
+            dc.hold(tempfile.mkdtemp(), "unused", "unused", out)
+        self.assertEqual(os.listdir(out), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
