@@ -1,0 +1,346 @@
+{
+  "about": "A11-800, angle 4: twenty recorded misses from A11-791's patterns (the table fixed in the plan). `current` is the stream as it is today; `richer` is that stream plus the whole browse-mode buffer with its fields and the caret. `observed` rows are on pages where A11-794 saved a real NVDA stream and the row's utterances were looked up in it; `reasoned` rows have no stream and are read from A11-791's whys.md. Every answer is a judgement: no buffer was ever recorded, so `richer` is a counterfactual. Source: whys.md on announcement-emulator main (7416853).",
+  "answers": [
+    "explained directly",
+    "narrowed",
+    "not explained"
+  ],
+  "summary": {
+    "current": {
+      "explained directly": 0,
+      "narrowed": 14,
+      "not explained": 6
+    },
+    "richer": {
+      "explained directly": 8,
+      "narrowed": 12,
+      "not explained": 0
+    }
+  },
+  "exam5": {
+    "onMain": false,
+    "note": "announcement-emulator main at 7416853 holds exam 5's selection and rule only (middleware/results/production-exam-5/), no scored misses, so no exam-5 table."
+  },
+  "rows": [
+    {
+      "n": 1,
+      "page": "18117",
+      "miss": "field click: `off screen` missing",
+      "kind": "observed",
+      "cause": "P4a: Foresay's rule needs a second tree and none was read after the click; NVDA says it from the object's own state",
+      "current": {
+        "answer": "narrowed",
+        "field": "source.states holds OFFSCREEN on the focused field (stream seq 14201)"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "same: the state is already there; the buffer adds nothing about Foresay's rule"
+      },
+      "note": "Rules out an NVDA-side speech rule. The cause is Foresay's."
+    },
+    {
+      "n": 2,
+      "page": "18117",
+      "miss": "landmark: `section, Email`",
+      "kind": "observed",
+      "cause": "P3a: the worker's heading sweep was cut by its time share, so the landmark sweep began from where the caret was left",
+      "current": {
+        "answer": "narrowed",
+        "field": "keys and utterances in order, no caret position"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "caret offset at the first landmark step, against the buffer's length"
+      },
+      "note": "The worker's own `prevStop: deadline` mark already says it; the trace shows the same fact from NVDA's side."
+    },
+    {
+      "n": 3,
+      "page": "18117",
+      "miss": "first Tab stop (build 159)",
+      "kind": "observed",
+      "cause": "P4b: a skip link on screen before the move and off it after, on an unscrolled page; Foresay never says `off screen` there",
+      "current": {
+        "answer": "narrowed",
+        "field": "source.states OFFSCREEN at the stop (26 of 27 `off screen` utterances in the saved streams carry it)"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "same: NVDA's state is known; what Chromium's box was at that moment is not an NVDA field"
+      },
+      "note": "A11-791 says it needs the box at the moment of focus, which is the capture side."
+    },
+    {
+      "n": 4,
+      "page": "18103",
+      "miss": "landmark: `Back to top, button`",
+      "kind": "observed",
+      "cause": "P3d: a script shows and hides the button; 64 of 83 page trees have it, the tree Foresay swept does not",
+      "current": {
+        "answer": "narrowed",
+        "field": "the button was spoken on the read-through (seq 18551), at another moment than the sweep"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "a timestamped buffer snapshot at the sweep's step: the button's presence in NVDA's buffer then"
+      },
+      "note": "This is what A11-791 could not read: the fleet's own tree at that moment."
+    },
+    {
+      "n": 5,
+      "page": "18118",
+      "miss": "field click: `Search, blank`",
+      "kind": "observed",
+      "cause": "P1 family: Foresay answered from a tree read after the typing; NVDA spoke the field before it",
+      "current": {
+        "answer": "narrowed",
+        "field": "the field is spoken blank on focus (seq 5320), before any typing gesture"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "same"
+      },
+      "note": "Rules out NVDA. The cause is Foresay's choice of tree."
+    },
+    {
+      "n": 6,
+      "page": "18174",
+      "miss": "heading: `visited`, \"This Day on Slashdot\"",
+      "kind": "observed",
+      "cause": "history: the fleet's browser profile has visited the link; not a rule",
+      "current": {
+        "answer": "narrowed",
+        "field": "VISITED appears in source.states, but on another link than the one spoken (seqs 13047, 13468): `source` names the wrong object"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "per-line field states in the buffer: the link in that heading line carries VISITED"
+      },
+      "note": "Shows the source-object problem and the buffer's answer to it."
+    },
+    {
+      "n": 7,
+      "page": "18174",
+      "miss": "list: `Global Navigation` prefix",
+      "kind": "observed",
+      "cause": "not explained in A11-791; a container prefix NVDA says when a move enters the container",
+      "current": {
+        "answer": "not explained",
+        "field": "the prefixed utterance is in the stream (seq 8586); the caret's container before the move is not"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "caret offset and the line's containers would show whether the caret started inside or outside the navigation"
+      },
+      "note": "Would narrow to the caret's start, which is P3b's cause. Not shown."
+    },
+    {
+      "n": 8,
+      "page": "18181",
+      "miss": "Tab: `Cell editor` with no counterpart",
+      "kind": "observed",
+      "cause": "not explained in A11-791; the editor takes focus with no key (trigger `unknown`, seqs 23012, 23060)",
+      "current": {
+        "answer": "not explained",
+        "field": "trigger is `unknown`: no key and no named NVDA event"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "the focus event's name and the object chain would name what moved focus"
+      },
+      "note": "Likely page timing. A script puts the editor there."
+    },
+    {
+      "n": 9,
+      "page": "18182",
+      "miss": "landmark: `clickable` and a glyph",
+      "kind": "observed",
+      "cause": "P3b-like: lines in the fleet's buffer that the tree has no node for (an empty clickable block with a glyph)",
+      "current": {
+        "answer": "narrowed",
+        "field": "`clickable` is on the read-through's lines (170 utterances in the saved streams)"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "the buffer's line text and its fields: the glyph line, its role and its container"
+      },
+      "note": "Reasoned from P3b's mechanism: A11-791 shows it for other pages, not this one."
+    },
+    {
+      "n": 10,
+      "page": "18182",
+      "miss": "Tab: `11 March 2027, button` (build 159)",
+      "kind": "observed",
+      "cause": "not settled: the fleet says a table prefix before the control; rule (a) of A11-791 was checked and does not explain it",
+      "current": {
+        "answer": "narrowed",
+        "field": "gainFocus event with a BUTTON source and the table prefix in the words (seqs 7824, 7849)"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "the focus object's ancestors would show the table was newly entered"
+      },
+      "note": "Shows what NVDA entered. Why Foresay lacks it is Foresay's model."
+    },
+    {
+      "n": 11,
+      "page": "18135",
+      "miss": "Tab: `document` against `article`, \"Beijing Urban Design Studio\", 1 of 30",
+      "kind": "observed",
+      "cause": "not explained: which role NVDA gives the node",
+      "current": {
+        "answer": "narrowed",
+        "field": "source.role names the focused object's role; the caret objects in the saved streams for that text are SECTION"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "the line's control field role in the buffer would settle which role NVDA holds"
+      },
+      "note": "Whether NVDA or Foresay is right about the role is one field either way."
+    },
+    {
+      "n": 12,
+      "page": "18102",
+      "miss": "field click: `123456`",
+      "kind": "reasoned",
+      "cause": "P1: Foresay's tree was finished after the typing; the worker reads the field before it types",
+      "current": {
+        "answer": "narrowed",
+        "field": "NVDA's words at the click are blank, before the typing gesture"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "same"
+      },
+      "note": "Rules out NVDA. Foresay's ordering, fixed in A11-791 step 1."
+    },
+    {
+      "n": 13,
+      "page": "18106",
+      "miss": "link: `French (not supported)`",
+      "kind": "reasoned",
+      "cause": "P6: Foresay's tree builder does not read `xml:lang`; Chromium gives `en` to every node",
+      "current": {
+        "answer": "not explained",
+        "field": "the words show the language switch, not the language of each node"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "each text run's language field in the buffer would show `en` where Foresay's tree has none"
+      },
+      "note": "Narrows to Chromium's tree; the cause (`xml:lang`) still needs the page."
+    },
+    {
+      "n": 14,
+      "page": "18111",
+      "miss": "first Tab stop: `banner landmark`",
+      "kind": "reasoned",
+      "cause": "P2: NVDA counts a `tabindex=\"-1\"` node as focusable after the caret; the browser's Tab skips it",
+      "current": {
+        "answer": "narrowed",
+        "field": "the stop's source object and its FOCUSABLE state"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "the same state in the buffer; the cause is already confirmed from the page's HTML"
+      },
+      "note": "A11-791 confirmed it from the frozen page, so the trace adds no answer."
+    },
+    {
+      "n": 15,
+      "page": "18513",
+      "miss": "heading: `content info landmark` prefix",
+      "kind": "reasoned",
+      "cause": "P3b: the fleet's read-through ends outside the footer, so the first heading back from the end is announced with its landmark",
+      "current": {
+        "answer": "narrowed",
+        "field": "the read-through's last utterances (`clickable`, `blank`) show where it ended"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "the buffer's last lines and the caret offset before the sweep"
+      },
+      "note": "The mechanism A11-791 proved by adding one empty block to a tree."
+    },
+    {
+      "n": 16,
+      "page": "18105",
+      "miss": "graphic: `Agency icons`",
+      "kind": "reasoned",
+      "cause": "P3c: an image with an image map; whether Chromium gave NVDA the children or a graphic is not settled",
+      "current": {
+        "answer": "not explained",
+        "field": "the graphic is only seen if a walk speaks it"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "the node's role and children in the buffer: graphic, or an image map with links"
+      },
+      "note": "A11-791: \"needs the fleet's tree for the page, which the capture does not keep\"."
+    },
+    {
+      "n": 17,
+      "page": "18128",
+      "miss": "landmark: region outside the banner",
+      "kind": "reasoned",
+      "cause": "P3d: the fleet's buffer holds the region outside the banner; Foresay's tree nests it inside",
+      "current": {
+        "answer": "not explained",
+        "field": "the order of the landmark utterances only"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "the buffer's nesting of controls: which container holds the region"
+      },
+      "note": "A11-791: \"the fleet's tree for this page is not kept\"."
+    },
+    {
+      "n": 18,
+      "page": "18513",
+      "miss": "Tab: `off screen`, \"12 Dec 2026\"",
+      "kind": "reasoned",
+      "cause": "P4c: a 0x0 link is taken as off screen by Foresay; NVDA's object was not",
+      "current": {
+        "answer": "narrowed",
+        "field": "source.states lacks OFFSCREEN while Foresay has it"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "same"
+      },
+      "note": "Rules out NVDA saying it. The box at the moment of focus is not an NVDA field."
+    },
+    {
+      "n": 19,
+      "page": "18145",
+      "miss": "Tab: `off screen`, \"Skip to main content\" (build 159)",
+      "kind": "reasoned",
+      "cause": "P4b: skip links drawn on focus on an unscrolled page",
+      "current": {
+        "answer": "narrowed",
+        "field": "source.states OFFSCREEN at the stop"
+      },
+      "richer": {
+        "answer": "narrowed",
+        "field": "same"
+      },
+      "note": "As row 3."
+    },
+    {
+      "n": 20,
+      "page": "18540",
+      "miss": "landmark: `Main menu`",
+      "kind": "reasoned",
+      "cause": "P3d: 2 of the page's 36 trees have the node; the swept tree does not; the fleet's NVDA read one that had it",
+      "current": {
+        "answer": "not explained",
+        "field": "the landmark appears only if a sweep reaches it"
+      },
+      "richer": {
+        "answer": "explained directly",
+        "field": "a timestamped buffer snapshot: the node in NVDA's buffer at the step"
+      },
+      "note": "As row 4: the flicker is visible only in a buffer read at the time."
+    }
+  ]
+}

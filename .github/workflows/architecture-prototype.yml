@@ -1,0 +1,53 @@
+# A11-800 (angles 2 and 3): reads a real NVDA's browse-mode buffer in one go and walks the same three hand-written pages with real key presses,
+# on a GitHub Windows runner. NOT part of `gate`: a failed NVDA run must not hold a merge, and no fleet box is used. It runs only when the
+# prototype's own files change. Set up the way windows-smoke.yml does it (guidepup 0.31.0, the version the worker pins, and its installer).
+name: architecture-prototype
+
+on:
+  pull_request:
+    paths: ["measure/architecture/buffer_probe/**", ".github/workflows/architecture-prototype.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    if: github.event.pull_request.draft == false
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24.21.0 }
+      - name: Set up NVDA (guidepup's installer)
+        shell: bash
+        run: |
+          npm install --no-save @guidepup/guidepup@0.31.0 @guidepup/setup
+          npx --no-install @guidepup/setup setup
+          npx --no-install @guidepup/setup install nvda
+      - name: Put the probe add-on into NVDA's config
+        shell: pwsh
+        run: |
+          $cacheRoot = if ($env:GUIDEPUP_SCREEN_READERS_PATH) { $env:GUIDEPUP_SCREEN_READERS_PATH } else { Join-Path $env:LOCALAPPDATA 'guidepup' }
+          $configs = Get-ChildItem (Join-Path $cacheRoot 'nvda') -Recurse -Directory -Filter 'userConfig' | Where-Object { $_.FullName -match 'extracted' }
+          if (-not $configs) { throw "No extracted userConfig under ${cacheRoot}: the install step failed." }
+          foreach ($config in $configs) {
+            $target = Join-Path $config.FullName 'addons\bufferProbe'
+            New-Item -ItemType Directory -Force -Path $target | Out-Null
+            Copy-Item measure\architecture\buffer_probe\addon\manifest.ini $target
+            Copy-Item measure\architecture\buffer_probe\addon\globalPlugins $target -Recurse
+            Remove-Item (Join-Path $target 'globalPlugins\bufferProbe\__pycache__') -Recurse -ErrorAction SilentlyContinue
+            Write-Host "probe add-on in $target"
+          }
+      - name: Read the buffer in one go, then walk it with real keys (3 pages, 3 runs each)
+        shell: bash
+        run: node measure/architecture/buffer_probe/drive.mjs
+        env: { PROBE_OUT: buffer-probe-results.json }
+      - name: Keep the raw numbers (counts, times and the hand-written pages' own phrases only)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: buffer-probe-results, path: buffer-probe-results.json, if-no-files-found: warn }
