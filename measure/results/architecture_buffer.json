@@ -1,0 +1,26 @@
+{
+  "about": "A11-800, angles 2 and 3. `sourceVersusSpeech` is measured from A11-794's two saved NVDA streams (python3 -I measure/architecture/source_check.py STREAM...). `windowsRunner` is the one-go buffer read against a real key-by-key walk on GitHub's Windows runner (measure/architecture/buffer_probe/); its numbers are filled in from the workflow's artifact.",
+  "sourceVersusSpeech": {
+    "speech": 5943,
+    "oneRoleWord": 3400,
+    "sourceMakesTheWord": 2439,
+    "sourceDoesNot": 961,
+    "sourceDoesNotByHow": {
+      "event": 23,
+      "caret": 930,
+      "focus": 8
+    },
+    "withSourceName": 4758,
+    "sourceNameInWords": 1820,
+    "share": 0.2826
+  },
+  "offScreenWords": {
+    "utterancesWithOffScreen": 27,
+    "withOffscreenStateOnSource": 26,
+    "note": "from the same two streams: where NVDA says `off screen`, the source object carries OFFSCREEN in 26 of 27"
+  },
+  "windowsRunner": {
+    "status": "pending",
+    "note": "the workflow had not yet run when this file was written"
+  }
+}

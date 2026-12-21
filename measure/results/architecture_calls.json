@@ -1,0 +1,41 @@
+{
+  "sha": "8f8daa5e422bf74077bbf296cc660a7a6669710d",
+  "nonTestTsFiles": 65,
+  "filesNamingGuidepup": 33,
+  "filesImportingGuidepup": [
+    "src/capture-setup.ts"
+  ],
+  "nvdaCallTotal": 93,
+  "nvdaCallsByMethod": {
+    "spokenPhraseLog": 25,
+    "press": 24,
+    "perform": 21,
+    "lastSpokenPhrase": 8,
+    "type": 3,
+    "act": 2,
+    "clearSpokenPhraseLog": 2,
+    "start": 2,
+    "stop": 2,
+    "clearItemTextLog": 1,
+    "getSettings": 1,
+    "itemText": 1,
+    "next": 1
+  },
+  "nvdaCallsByFile": {
+    "src/capture-probes.ts": 70,
+    "src/capture-setup.ts": 23
+  },
+  "keyboardCommandsUsed": {
+    "readLine": 2,
+    "reportCurrentFocus": 2,
+    "moveToContainingBrowseModeDocument": 1,
+    "moveToNextEditField": 1,
+    "moveToNextFormField": 1,
+    "moveToNextHeading": 1,
+    "moveToNextLink": 1,
+    "moveToNextObject": 1,
+    "moveToNextRadioButton": 1,
+    "refreshBrowseDocument": 1,
+    "reportTitle": 1
+  }
+}

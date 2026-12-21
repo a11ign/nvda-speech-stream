@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Dynamic page</title>
+<style>.spacer{height:420px}</style></head>
+<body>
+<main>
+<h1>Dynamic page</h1>
+<p>More content is added when the end of this page scrolls into view, and a button changes its label when it is focused.</p>
+<button id="b" type="button">Idle</button>
+<div class="spacer" aria-hidden="true"></div>
+<p>Text before the end.</p>
+<div id="more"></div>
+<div id="end" style="height:1px"></div>
+</main>
+<script>
+document.getElementById("b").addEventListener("focus", function (e) { e.target.textContent = "Focused"; });
+var added = 0;
+new IntersectionObserver(function (entries) {
+  if (!entries[0].isIntersecting || added >= 3) return;
+  added += 1;
+  var p = document.createElement("p");
+  p.textContent = "Loaded on scroll, number " + added + ".";
+  document.getElementById("more").appendChild(p);
+}).observe(document.getElementById("end"));
+</script>
+</body></html>
