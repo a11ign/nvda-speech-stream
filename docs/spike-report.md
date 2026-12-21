@@ -50,7 +50,7 @@ The stream clock agrees with the log's: paired lines are a median of 15 ms apart
 
 ## Time per step
 
-A step is a key and what NVDA said until the next gesture. Both sides are measured on the same 5,915 steps, from the same events.
+A step is a key and what NVDA said until the next gesture. Both sides are measured from the same events, over 5,915 key steps. The time sums below (guidepup's floor, the stream's, and the saving) are over the 5,759 of them that have a Control press to pair with and a `settled` event.
 
 - **guidepup's floor**, per step: the gap from its Control press to the key, plus the key to the first utterance (or plus 1,000 ms if the step is silent). The Control-to-key gap is **265 ms** at the median (90th percentile 273 ms) on both boxes. This is `CANCEL_DEBOUNCE_TIMEOUT`, paid before every action. Mean floor: **313 ms (box B) and 318 ms (box A) for a spoken step, 1,218 ms and 1,248 ms for a silent one.** It is a floor: it leaves out the worker's own work.
 - **the stream's**, per step: the key to `idle`, under a settle window. No Control press comes first. The key reaches its first utterance in **33 ms at the median** (90th percentile 107 to 114 ms, largest 427 ms).
