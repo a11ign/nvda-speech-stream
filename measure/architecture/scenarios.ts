@@ -85,7 +85,7 @@ export async function runDirect(scenario: Scenario): Promise<Run> {
   return { calls, reads };
 }
 
-/** The same scenario through an adapter. `wrap` lets a test substitute a faulty adapter over the same fake. */
+/** The same scenario through an adapter. `makeSession` lets a test substitute a faulty adapter over the same fake. */
 export async function runThroughInterface(
   scenario: Scenario,
   makeSession: (nvda: GuidepupNvda) => ScreenReaderSession,

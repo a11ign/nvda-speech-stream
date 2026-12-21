@@ -50,37 +50,45 @@ async function reachDocument(page) {
   throw new Error(`NVDA never showed ${page} as a browse-mode document`);
 }
 
+/** One run of one page: the one-go read, the real-key walk, and the buffer again. Errors are kept in the entry, not thrown. */
+async function measureRun(page, run) {
+closeEdge();
+openEdge(page);
+const entry = { page, run };
+try {
+  entry.stateBefore = await reachDocument(page);
+  // The one-go read first, with no key pressed: the page is exactly as it loaded.
+  entry.buffer = await ask("buffer");
+  const lineCount = entry.buffer.lines?.length ?? 0;
+  // The walk: real key presses, one per line, recorded by the probe from NVDA's own speech hook.
+  await ask("walk-start");
+  const walkBegan = Date.now();
+  await nvda.press("Control+Home");
+  for (let i = 1; i < lineCount; i++) await nvda.press("ArrowDown");
+  entry.walkWallMs = Date.now() - walkBegan;
+  entry.walkKeys = lineCount;
+  await sleep(1500);
+  entry.walk = await ask("walk-stop");
+  // And the buffer once more, after the walk: did walking change what is in it?
+  entry.bufferAfter = await ask("buffer");
+} catch (error) {
+  entry.error = String(error?.stack ?? error).slice(0, 1500);
+}
+return entry;
+}
+
+const describe = (entry) =>
+entry.error ? "ERROR " + entry.error.split("\n")[0] : `${entry.buffer.lines.length} lines, walk ${entry.walkWallMs} ms, ${entry.walk.utterances.length} utterances`;
+
 const results = { startedAt: new Date().toISOString(), runs: [] };
 mkdirSync(FOLDER, { recursive: true });
 await nvda.start();
 try {
   for (const page of PAGES) {
     for (let run = 1; run <= RUNS; run++) {
-      closeEdge();
-      openEdge(page);
-      const entry = { page, run };
-      try {
-        entry.stateBefore = await reachDocument(page);
-        // The one-go read first, with no key pressed: the page is exactly as it loaded.
-        const buffer = await ask("buffer");
-        entry.buffer = buffer;
-        const lineCount = buffer.lines?.length ?? 0;
-        // The walk: real key presses, one per line, recorded by the probe from NVDA's own speech hook.
-        await ask("walk-start");
-        const walkBegan = Date.now();
-        await nvda.press("Control+Home");
-        for (let i = 1; i < lineCount; i++) await nvda.press("ArrowDown");
-        entry.walkWallMs = Date.now() - walkBegan;
-        entry.walkKeys = lineCount;
-        await sleep(1500);
-        entry.walk = await ask("walk-stop");
-        // And the buffer once more, after the walk: did walking change what is in it?
-        entry.bufferAfter = await ask("buffer");
-      } catch (error) {
-        entry.error = String(error?.stack ?? error).slice(0, 1500);
-      }
+      const entry = await measureRun(page, run);
       results.runs.push(entry);
-      console.log(`${page} run ${run}: ${entry.error ? "ERROR " + entry.error.split("\n")[0] : `${entry.buffer.lines.length} lines, walk ${entry.walkWallMs} ms, ${entry.walk.utterances.length} utterances`}`);
+      console.log(`${page} run ${run}: ${describe(entry)}`);
       writeFileSync(OUT, JSON.stringify(results));
     }
   }

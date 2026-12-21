@@ -323,7 +323,7 @@ It is the smallest change that fixes the problem we know we have. If a fleet box
 
 - **The Windows runner result** is reported above under angle 3 only if the workflow ran; a failure there is reported as "not measured".
 - **No fleet box was used.** No buffer was read from a real fleet page. Every richer-trace answer in angle 4 is a counterfactual.
-- **A11-799's live test of the client** was not used; its questions remain open (the client's own keys on a real box).
+- **A11-799's live test of the client** was not used. Its step 1 (the drive harness and an offline baseline from A11-794's evidence, `measure/drive/`, `measure/results/drive_baseline.json`) is on `main`; **no live result is**, so the questions stay open: whether an emulated key cancels speech like a physical one, and the client's own keys on a real box.
 - **Whether any fleet box can be reached** for the advisories: not checked, by the plan's instruction.
 - **The licence section** is a reading of texts, not advice.
 - **Angle 5's silent synthesiser** and **NVDA's watchdog state as a hang signal** were not run.
