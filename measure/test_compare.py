@@ -82,8 +82,8 @@ class StreamAgainstLog(unittest.TestCase):
         ])
         result = compare.match_stream_to_log(self.log, events, 43200.5, 43203.5)
         self.assertEqual((2, 1, 1), (result["matched"], result["missing"], result["extra"]))
-        self.assertEqual(["['Footer', 'landmark']"], result["extra_examples"])
-        self.assertEqual(["['About', ' ', 'link']"], [m.replace("PitchCommand(multiplier=1.5), ", "") for m in result["missing_examples"]])
+        self.assertEqual([("Footer", "landmark")], result["extra_examples"])
+        self.assertEqual([("\x00PitchCommand", "About", " ", "link")], result["missing_examples"])
 
     def test_a_stream_without_a_hello_cannot_be_put_on_the_logs_clock(self):
         with self.assertRaises(ValueError):

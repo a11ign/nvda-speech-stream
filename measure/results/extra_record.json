@@ -1,0 +1,115 @@
+{
+ "by_key": {
+  "NVDA+tab": {
+   "later": 0,
+   "multi_steps": 0,
+   "silent": 0,
+   "steps": 1067,
+   "utterances": 1067
+  },
+  "downArrow": {
+   "later": 0,
+   "multi_steps": 0,
+   "silent": 0,
+   "steps": 1613,
+   "utterances": 1613
+  },
+  "f": {
+   "later": 0,
+   "multi_steps": 0,
+   "silent": 0,
+   "steps": 175,
+   "utterances": 175
+  },
+  "k": {
+   "later": 0,
+   "multi_steps": 0,
+   "silent": 4,
+   "steps": 357,
+   "utterances": 353
+  },
+  "shift+f": {
+   "later": 0,
+   "multi_steps": 0,
+   "silent": 0,
+   "steps": 183,
+   "utterances": 183
+  },
+  "shift+h": {
+   "later": 0,
+   "multi_steps": 0,
+   "silent": 0,
+   "steps": 159,
+   "utterances": 159
+  },
+  "shift+k": {
+   "later": 0,
+   "multi_steps": 0,
+   "silent": 0,
+   "steps": 443,
+   "utterances": 443
+  },
+  "tab": {
+   "later": 29,
+   "multi_steps": 20,
+   "silent": 20,
+   "steps": 1004,
+   "utterances": 1013
+  }
+ },
+ "source_how": {
+  "caret": {
+   "n": 4726,
+   "share": 0.7952
+  },
+  "event": {
+   "n": 1103,
+   "share": 0.1856
+  },
+  "focus": {
+   "n": 114,
+   "share": 0.0192
+  }
+ },
+ "source_read_ms": {
+  "max": 68.247,
+  "mean": 8.167,
+  "n": 5943,
+  "p95": 39.71,
+  "sum_s": 48.53
+ },
+ "tab_examples": [
+  {
+   "key": "tab",
+   "utterances": [
+    "main landmark",
+    "search landmark",
+    "Search OpenCourseWare, edit, Search OpenCourseWare, blank"
+   ]
+  },
+  {
+   "key": "tab",
+   "utterances": [
+    "main landmark",
+    "search landmark",
+    "Search OpenCourseWare, edit, Search OpenCourseWare, blank"
+   ]
+  },
+  {
+   "key": "tab",
+   "utterances": [
+    "list",
+    "search landmark",
+    "Search for:, edit, Search\u2026, blank"
+   ]
+  },
+  {
+   "key": "tab",
+   "utterances": [
+    "list",
+    "search landmark",
+    "Search for:, edit, Search\u2026, blank"
+   ]
+  }
+ ]
+}

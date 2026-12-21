@@ -96,6 +96,21 @@ def normalise_raw(raw):
     return re.sub(r"\s+", " ", raw).strip()
 
 
+def canonical(raw):
+    """A sequence as a tuple, without its language-change commands and its empty strings.
+
+    NVDA changes both between `pre_speech`, where the add-on takes `raw`, and the `Speaking` log line (it adds or moves
+    language-change commands and drops empty strings), so a byte-for-byte comparison fails on most lines. Every non-empty
+    string and every other command is kept, in order.
+    """
+    text = COMMAND_CALL.sub(lambda m: repr("\x00" + m.group(1)), raw.strip())
+    try:
+        items = ast.literal_eval(text)
+    except (ValueError, SyntaxError):
+        return (normalise_raw(raw),)
+    return tuple(item for item in items if item and not (isinstance(item, str) and item.startswith("\x00LangChange")))
+
+
 def unmatched_indexes(length, blocks):
     covered = set()
     for first, size in blocks:
@@ -111,14 +126,15 @@ def match_stream_to_log(log_events, stream_events, start, end, slack=2.0):
     """
     on_clock = stream_time_of_day(stream_events)
     wanted = [e for e in log_events if e["kind"] == "speak" and phrase(e["strs"]) and start - slack <= e["t"] <= end + slack]
-    got = [e for e in stream_events if e.get("type") == "speech" and start - slack <= on_clock(e) <= end + slack]
-    left = [normalise_raw(e["raw"]) for e in wanted]
-    right = [normalise_raw(e["raw"]) for e in got]
+    got = [e for e in stream_events if e.get("type") == "speech" and phrase(strings_of(e["raw"])) and start - slack <= on_clock(e) <= end + slack]
+    left = [canonical(e["raw"]) for e in wanted]
+    right = [canonical(e["raw"]) for e in got]
     blocks = [b for b in difflib.SequenceMatcher(None, left, right, autojunk=False).get_matching_blocks() if b.size]
     missing = [left[i] for i in unmatched_indexes(len(left), [(b.a, b.size) for b in blocks])]
     extra = [right[i] for i in unmatched_indexes(len(right), [(b.b, b.size) for b in blocks])]
     return {"log": len(left), "stream": len(right), "matched": sum(b.size for b in blocks),
-            "missing": len(missing), "extra": len(extra), "missing_examples": missing[:5], "extra_examples": extra[:5]}
+            "missing": len(missing), "extra": len(extra), "missing_examples": missing[:5], "extra_examples": extra[:5],
+            "byte_equal": sum(1 for a, b in zip(wanted, got) if normalise_raw(a["raw"]) == normalise_raw(b["raw"]))}
 
 
 # ---- A11-790's read-through count: first utterance of each downArrow step against the record's transcript ----

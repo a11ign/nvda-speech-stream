@@ -31,8 +31,10 @@ one JSON object on one line, ending in `\n`. A client is registered when it has 
 ### `speech`
 
 - `raw` is the `repr` of the sequence NVDA passed to `speech.speak`, taken at `pre_speech`. NVDA's `Speaking [...]` log line holds
-  the sequence a few lines later, after NVDA adds or drops language-change commands, so the two agree whenever the language
-  handling changes nothing. A `pre_speech` that never reaches `pre_speechQueued` (speech off, beeps, on-demand) was never spoken and is not sent.
+  the sequence a few lines later, **after NVDA has added or moved language-change commands and dropped empty strings**, so the two are
+  not byte-for-byte equal (0 of 5,932 were in the A11-794 hold). They are equal once both lose their language-change commands and their
+  empty strings: compare the non-empty strings and the other commands, in order (`measure/compare.py`, `canonical`); then 5,932 of 5,932 were.
+  A `pre_speech` that never reaches `pre_speechQueued` (speech off, beeps, on-demand) was never spoken and is not sent.
 - `text` joins the strings of the sequence with one space.
 - `commands` lists every item that is not a string, as `{ "command": "<class name>", <public fields> }`.
 - `trigger` is what NVDA was doing: `{"kind":"event","name":"gainFocus"}` (also `focusEntered`, `liveRegionChange`, `alert`,

@@ -1,0 +1,170 @@
+[
+ {
+  "beyond_noise": [
+   "transcript"
+  ],
+  "box": "16",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log",
+   "transcript"
+  ],
+  "explained_by_debug": [
+   "transcript"
+  ],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log"
+  ],
+  "gate_passes": 2,
+  "lists": 19,
+  "page": "18135",
+  "status": "done"
+ },
+ {
+  "beyond_noise": [],
+  "box": "16",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log",
+   "interaction.formChanges"
+  ],
+  "explained_by_debug": [],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log",
+   "interaction.formChanges"
+  ],
+  "gate_passes": 2,
+  "lists": 19,
+  "page": "18117",
+  "status": "done"
+ },
+ {
+  "beyond_noise": [
+   "interaction.focusEvents.log"
+  ],
+  "box": "16",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log"
+  ],
+  "explained_by_debug": [],
+  "gate_pass_to_pass_differing": [],
+  "gate_passes": 1,
+  "lists": 19,
+  "page": "18103",
+  "status": "done"
+ },
+ {
+  "beyond_noise": [],
+  "box": "16",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log",
+   "interaction.formChanges"
+  ],
+  "explained_by_debug": [],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log",
+   "interaction.formChanges"
+  ],
+  "gate_passes": 2,
+  "lists": 18,
+  "page": "18181",
+  "status": "done"
+ },
+ {
+  "beyond_noise": [],
+  "box": "16",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log"
+  ],
+  "explained_by_debug": [],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log"
+  ],
+  "gate_passes": 2,
+  "lists": 19,
+  "page": "18118",
+  "status": "done"
+ },
+ {
+  "beyond_noise": [
+   "transcript"
+  ],
+  "box": "14",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log",
+   "transcript"
+  ],
+  "explained_by_debug": [
+   "transcript"
+  ],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log"
+  ],
+  "gate_passes": 2,
+  "lists": 19,
+  "page": "18182",
+  "status": "done"
+ },
+ {
+  "beyond_noise": [],
+  "box": "14",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log"
+  ],
+  "explained_by_debug": [],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log",
+   "structure.graphics",
+   "structure.links",
+   "transcript"
+  ],
+  "gate_passes": 2,
+  "lists": 19,
+  "page": "18174",
+  "status": "done"
+ },
+ {
+  "box": "14",
+  "compared": false,
+  "page": "18501",
+  "status": "failed"
+ },
+ {
+  "beyond_noise": [],
+  "box": "14",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log"
+  ],
+  "explained_by_debug": [],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log"
+  ],
+  "gate_passes": 2,
+  "lists": 19,
+  "page": "18118",
+  "status": "done"
+ },
+ {
+  "beyond_noise": [],
+  "box": "14",
+  "compared": true,
+  "differing": [
+   "interaction.focusEvents.log"
+  ],
+  "explained_by_debug": [],
+  "gate_pass_to_pass_differing": [
+   "interaction.focusEvents.log",
+   "interaction.formChanges"
+  ],
+  "gate_passes": 2,
+  "lists": 18,
+  "page": "18181",
+  "status": "done"
+ }
+]
