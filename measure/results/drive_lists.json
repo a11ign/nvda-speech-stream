@@ -1,0 +1,739 @@
+{
+ "18117@16": {
+  "baseline": {
+   "interaction.focusOrder": {
+    "changed": 0,
+    "equal": 150,
+    "extra": 15,
+    "missing": 0,
+    "rebuilt": 165,
+    "record": 150
+   },
+   "structure.formFields": {
+    "changed": 0,
+    "equal": 8,
+    "extra": 2,
+    "missing": 1,
+    "rebuilt": 10,
+    "record": 9
+   },
+   "structure.frames": {
+    "changed": 0,
+    "equal": 0,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0
+   },
+   "structure.graphics": {
+    "changed": 0,
+    "equal": 24,
+    "extra": 0,
+    "missing": 19,
+    "rebuilt": 24,
+    "record": 43
+   },
+   "structure.headings": {
+    "changed": 0,
+    "equal": 23,
+    "extra": 0,
+    "missing": 12,
+    "rebuilt": 23,
+    "record": 35
+   },
+   "structure.landmarks": {
+    "changed": 0,
+    "equal": 5,
+    "extra": 0,
+    "missing": 2,
+    "rebuilt": 5,
+    "record": 7
+   },
+   "structure.links": {
+    "changed": 1,
+    "equal": 46,
+    "extra": 1,
+    "missing": 11,
+    "rebuilt": 48,
+    "record": 58
+   },
+   "structure.lists": {
+    "changed": 0,
+    "equal": 6,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 6,
+    "record": 6
+   },
+   "structure.tableCells": {
+    "changed": 0,
+    "equal": 0,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0
+   },
+   "transcript": {
+    "changed": 2,
+    "equal": 315,
+    "extra": 7,
+    "missing": 1,
+    "rebuilt": 324,
+    "record": 318
+   }
+  },
+  "box": "16",
+  "crashed": false,
+  "later_utterance_steps": 7,
+  "lists": {
+   "interaction.focusOrder": {
+    "changed": 0,
+    "equal": 150,
+    "extra": 15,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 165,
+    "record": 150,
+    "steps_with_later_utterances": 0
+   },
+   "structure.formFields": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 8,
+    "extra": 2,
+    "later_utterances": 0,
+    "missing": 1,
+    "rebuilt": 10,
+    "record": 9,
+    "steps_with_later_utterances": 0
+   },
+   "structure.frames": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 0,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0,
+    "steps_with_later_utterances": 0
+   },
+   "structure.graphics": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 24,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 19,
+    "rebuilt": 24,
+    "record": 43,
+    "steps_with_later_utterances": 0
+   },
+   "structure.headings": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 23,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 12,
+    "rebuilt": 23,
+    "record": 35,
+    "steps_with_later_utterances": 0
+   },
+   "structure.landmarks": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 5,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 2,
+    "rebuilt": 5,
+    "record": 7,
+    "steps_with_later_utterances": 0
+   },
+   "structure.links": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 47,
+    "extra": 1,
+    "later_utterances": 0,
+    "missing": 11,
+    "rebuilt": 48,
+    "record": 58,
+    "steps_with_later_utterances": 0
+   },
+   "structure.lists": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 6,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 6,
+    "record": 6,
+    "steps_with_later_utterances": 0
+   },
+   "structure.tableCells": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 0,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0,
+    "steps_with_later_utterances": 0
+   },
+   "transcript": {
+    "changed": 0,
+    "equal": 317,
+    "extra": 7,
+    "later_utterances": 0,
+    "missing": 1,
+    "rebuilt": 324,
+    "record": 318,
+    "steps_with_later_utterances": 0
+   }
+  },
+  "lists_unlike_the_baseline": [
+   "structure.links",
+   "transcript"
+  ],
+  "plan_from_box": "16",
+  "read_through": {
+   "matched": 317,
+   "of": 317,
+   "steps": 324
+  },
+  "read_through_steps_by_run": {
+   "first_run": 1,
+   "rerun": 329
+  },
+  "step_ms_by_key": {
+   "NVDA+tab": {
+    "max": 384.8780000000261,
+    "median": 300.9749999999767,
+    "min": 271.8510000000242,
+    "n": 165
+   },
+   "downArrow": {
+    "max": 513.9419999998063,
+    "median": 293.7,
+    "min": 269.06199999991804,
+    "n": 324
+   },
+   "h": {
+    "max": 345.6620000000112,
+    "median": 294.52799999999115,
+    "min": 270.31200000003446,
+    "n": 23
+   },
+   "k": {
+    "max": 593.0219999999972,
+    "median": 314.2,
+    "min": 271.62900000001537,
+    "n": 48
+   },
+   "tab": {
+    "max": 531.7269999999553,
+    "median": 418.3,
+    "min": 259.4319999999134,
+    "n": 160
+   }
+  },
+  "steps_planned": 920,
+  "steps_run": 920,
+  "steps_with_error": 0
+ },
+ "18135@16": {
+  "baseline": {
+   "interaction.focusOrder": {
+    "changed": 0,
+    "equal": 150,
+    "extra": 22,
+    "missing": 0,
+    "rebuilt": 172,
+    "record": 150
+   },
+   "structure.formFields": {
+    "changed": 0,
+    "equal": 43,
+    "extra": 0,
+    "missing": 3,
+    "rebuilt": 43,
+    "record": 46
+   },
+   "structure.frames": {
+    "changed": 0,
+    "equal": 0,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0
+   },
+   "structure.graphics": {
+    "changed": 0,
+    "equal": 2,
+    "extra": 1,
+    "missing": 0,
+    "rebuilt": 3,
+    "record": 2
+   },
+   "structure.headings": {
+    "changed": 0,
+    "equal": 1,
+    "extra": 1,
+    "missing": 0,
+    "rebuilt": 2,
+    "record": 1
+   },
+   "structure.landmarks": {
+    "changed": 0,
+    "equal": 1,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 1,
+    "record": 1
+   },
+   "structure.links": {
+    "changed": 0,
+    "equal": 49,
+    "extra": 8,
+    "missing": 2,
+    "rebuilt": 57,
+    "record": 51
+   },
+   "structure.lists": {
+    "changed": 0,
+    "equal": 1,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 1,
+    "record": 1
+   },
+   "structure.tableCells": {
+    "changed": 0,
+    "equal": 0,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0
+   },
+   "transcript": {
+    "changed": 1,
+    "equal": 203,
+    "extra": 59,
+    "missing": 1,
+    "rebuilt": 263,
+    "record": 205
+   }
+  },
+  "box": "16",
+  "crashed": false,
+  "later_utterance_steps": 10,
+  "lists": {
+   "interaction.focusOrder": {
+    "changed": 0,
+    "equal": 150,
+    "extra": 22,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 172,
+    "record": 150,
+    "steps_with_later_utterances": 0
+   },
+   "structure.formFields": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 43,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 3,
+    "rebuilt": 43,
+    "record": 46,
+    "steps_with_later_utterances": 0
+   },
+   "structure.frames": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 0,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0,
+    "steps_with_later_utterances": 0
+   },
+   "structure.graphics": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 2,
+    "extra": 1,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 3,
+    "record": 2,
+    "steps_with_later_utterances": 0
+   },
+   "structure.headings": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 1,
+    "extra": 1,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 2,
+    "record": 1,
+    "steps_with_later_utterances": 0
+   },
+   "structure.landmarks": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 1,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 1,
+    "record": 1,
+    "steps_with_later_utterances": 0
+   },
+   "structure.links": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 49,
+    "extra": 8,
+    "later_utterances": 0,
+    "missing": 2,
+    "rebuilt": 57,
+    "record": 51,
+    "steps_with_later_utterances": 0
+   },
+   "structure.lists": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 1,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 1,
+    "record": 1,
+    "steps_with_later_utterances": 0
+   },
+   "structure.tableCells": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 0,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0,
+    "steps_with_later_utterances": 0
+   },
+   "transcript": {
+    "changed": 0,
+    "equal": 203,
+    "extra": 60,
+    "later_utterances": 0,
+    "missing": 2,
+    "rebuilt": 263,
+    "record": 205,
+    "steps_with_later_utterances": 0
+   }
+  },
+  "lists_unlike_the_baseline": [
+   "transcript"
+  ],
+  "plan_from_box": "16",
+  "read_through": {
+   "matched": 203,
+   "of": 204,
+   "steps": 263
+  },
+  "read_through_steps_by_run": {
+   "first_run": 268,
+   "rerun": 0
+  },
+  "step_ms_by_key": {
+   "NVDA+tab": {
+    "max": 348.74800000013784,
+    "median": 291.4,
+    "min": 269.70000000018626,
+    "n": 172
+   },
+   "downArrow": {
+    "max": 560.5009999999311,
+    "median": 289.9079999998212,
+    "min": 267.8950000000186,
+    "n": 263
+   },
+   "h": {
+    "max": 283.9899999999907,
+    "median": 283.9899999999907,
+    "min": 283.9899999999907,
+    "n": 1
+   },
+   "k": {
+    "max": 352.01599999982864,
+    "median": 300.54000000003725,
+    "min": 270.41099999984726,
+    "n": 57
+   },
+   "tab": {
+    "max": 475.1450000000186,
+    "median": 381.3,
+    "min": 258.69900000002235,
+    "n": 160
+   }
+  },
+  "steps_planned": 868,
+  "steps_run": 868,
+  "steps_with_error": 0
+ },
+ "18182@16": {
+  "baseline": {
+   "interaction.focusOrder": {
+    "changed": 0,
+    "equal": 133,
+    "extra": 23,
+    "missing": 0,
+    "rebuilt": 156,
+    "record": 133
+   },
+   "structure.formFields": {
+    "changed": 0,
+    "equal": 22,
+    "extra": 0,
+    "missing": 10,
+    "rebuilt": 22,
+    "record": 32
+   },
+   "structure.frames": {
+    "changed": 0,
+    "equal": 3,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 3,
+    "record": 3
+   },
+   "structure.graphics": {
+    "changed": 0,
+    "equal": 3,
+    "extra": 1,
+    "missing": 0,
+    "rebuilt": 4,
+    "record": 3
+   },
+   "structure.headings": {
+    "changed": 0,
+    "equal": 21,
+    "extra": 1,
+    "missing": 0,
+    "rebuilt": 22,
+    "record": 21
+   },
+   "structure.landmarks": {
+    "changed": 0,
+    "equal": 6,
+    "extra": 0,
+    "missing": 1,
+    "rebuilt": 6,
+    "record": 7
+   },
+   "structure.links": {
+    "changed": 0,
+    "equal": 50,
+    "extra": 0,
+    "missing": 7,
+    "rebuilt": 50,
+    "record": 57
+   },
+   "structure.lists": {
+    "changed": 0,
+    "equal": 4,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 4,
+    "record": 4
+   },
+   "structure.tableCells": {
+    "changed": 0,
+    "equal": 0,
+    "extra": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0
+   },
+   "transcript": {
+    "changed": 0,
+    "equal": 279,
+    "extra": 29,
+    "missing": 1,
+    "rebuilt": 308,
+    "record": 280
+   }
+  },
+  "box": "16",
+  "crashed": false,
+  "later_utterance_steps": 9,
+  "lists": {
+   "interaction.focusOrder": {
+    "changed": 0,
+    "equal": 131,
+    "extra": 25,
+    "later_utterances": 2,
+    "missing": 2,
+    "rebuilt": 156,
+    "record": 133,
+    "steps_with_later_utterances": 2
+   },
+   "structure.formFields": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 22,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 10,
+    "rebuilt": 22,
+    "record": 32,
+    "steps_with_later_utterances": 0
+   },
+   "structure.frames": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 3,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 3,
+    "record": 3,
+    "steps_with_later_utterances": 0
+   },
+   "structure.graphics": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 3,
+    "extra": 1,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 4,
+    "record": 3,
+    "steps_with_later_utterances": 0
+   },
+   "structure.headings": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 21,
+    "extra": 1,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 22,
+    "record": 21,
+    "steps_with_later_utterances": 0
+   },
+   "structure.landmarks": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 6,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 1,
+    "rebuilt": 6,
+    "record": 7,
+    "steps_with_later_utterances": 0
+   },
+   "structure.links": {
+    "changed": 0,
+    "direction": "backward",
+    "equal": 50,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 7,
+    "rebuilt": 50,
+    "record": 57,
+    "steps_with_later_utterances": 0
+   },
+   "structure.lists": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 4,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 4,
+    "record": 4,
+    "steps_with_later_utterances": 0
+   },
+   "structure.tableCells": {
+    "changed": 0,
+    "direction": "forward",
+    "equal": 0,
+    "extra": 0,
+    "later_utterances": 0,
+    "missing": 0,
+    "rebuilt": 0,
+    "record": 0,
+    "steps_with_later_utterances": 0
+   },
+   "transcript": {
+    "changed": 0,
+    "equal": 279,
+    "extra": 21,
+    "later_utterances": 0,
+    "missing": 1,
+    "rebuilt": 300,
+    "record": 280,
+    "steps_with_later_utterances": 0
+   }
+  },
+  "lists_unlike_the_baseline": [
+   "interaction.focusOrder",
+   "transcript"
+  ],
+  "plan_from_box": "14",
+  "read_through": {
+   "matched": 278,
+   "of": 278,
+   "steps": 308
+  },
+  "read_through_steps_by_run": {
+   "first_run": 313,
+   "rerun": 313
+  },
+  "step_ms_by_key": {
+   "NVDA+tab": {
+    "max": 513.2749999999069,
+    "median": 287.6,
+    "min": 268.8390000000363,
+    "n": 156
+   },
+   "downArrow": {
+    "max": 471.1790000000037,
+    "median": 285.2,
+    "min": 268.4420000000391,
+    "n": 308
+   },
+   "h": {
+    "max": 296.5559999999823,
+    "median": 283.0,
+    "min": 269.4320000000298,
+    "n": 2
+   },
+   "k": {
+    "max": 356.1269999999786,
+    "median": 291.3050000000512,
+    "min": 268.2299999999814,
+    "n": 51
+   },
+   "tab": {
+    "max": 799.204000000027,
+    "median": 405.9120000000112,
+    "min": 255.29100000008475,
+    "n": 149
+   }
+  },
+  "steps_planned": 866,
+  "steps_run": 866,
+  "steps_with_error": 0
+ }
+}

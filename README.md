@@ -14,7 +14,7 @@ The add-on and the client are written and tested, and the measurement beside gui
 
 ## The client drive (A11-799)
 
-`measure/drive/` is a harness in which the client alone presses every key on a box: a settle policy per key (`policy.ts`), a page wait, a replay of the keys guidepup pressed, a pause mode that counts late utterances, a cancel test, and a fault runner with its proxy and a PowerShell helper. `measure/drive_compare.py` rebuilds a capture's lists from a saved stream and compares them with guidepup's. Run `python3 -I measure/drive_compare.py baseline --help`. The drive is for a hold of boxes under the fleet's own method, never for a worker's shell.
+`measure/drive/` is a harness in which the client alone presses every key on a box: a settle policy per key (`policy.ts`), a page wait, a replay of the keys guidepup pressed, a pause mode that counts late utterances, a cancel test, and a fault runner with its proxy and a PowerShell helper. `measure/drive_compare.py` rebuilds a capture's lists from a saved stream and compares them with guidepup's. Run `python3 -I measure/drive_compare.py baseline --help`. The drive is for a hold of boxes under the fleet's own method, never for a worker's shell. The hold's results are `docs/client-drive-report.md` and `measure/results/drive_*.json`; `python3 -I measure/drive_totals.py` recomputes the totals the report quotes.
 
 ## Running the tests
 

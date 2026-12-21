@@ -1,6 +1,6 @@
 // The drive (A11-799): our NVDA client presses every key. Started by a one-shot scheduled task on a box, interactive session, limited.
-//   node measure/drive/main.ts replay --url URL --plan FILE --out DIR [--pause 0]
-//   node measure/drive/main.ts pause  --url URL --tabs N --out DIR
+//   node measure/drive/main.ts replay --url URL --plan FILE [--parts read-through,tab-walk] --out DIR [--pause 0]
+//   node measure/drive/main.ts pause  --url URL --tabs N [--parts tab-walk,down-arrows,letters] --out DIR
 //   node measure/drive/main.ts cancel --url URL --out DIR
 //   node measure/drive/main.ts faults --url URL --out DIR
 // Common: --port 6850 (the add-on) --helper 6860 (helper.ps1) --scratch DIR. Everything goes to one JSON-lines file in --out.
@@ -20,7 +20,7 @@ import { PAUSE_MS, runPart, type RunEnv } from "./run.ts";
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { url: { type: "string" }, plan: { type: "string" }, out: { type: "string" }, scratch: { type: "string" }, port: { type: "string", default: "6850" }, helper: { type: "string", default: "6860" }, pause: { type: "string" }, tabs: { type: "string", default: "160" }, key: { type: "string", default: "tab" } },
+  options: { url: { type: "string" }, plan: { type: "string" }, out: { type: "string" }, scratch: { type: "string" }, port: { type: "string", default: "6850" }, helper: { type: "string", default: "6860" }, pause: { type: "string" }, tabs: { type: "string", default: "160" }, parts: { type: "string" }, key: { type: "string", default: "tab" } },
 });
 const mode = positionals[0];
 if (!mode || !values.url || !values.out) throw new Error("usage: main.ts replay|pause|cancel|faults --url URL --out DIR");
@@ -37,11 +37,13 @@ interface Run {
 }
 
 async function replay(run: Run, page: string): Promise<void> {
-  for (const part of toParts(parsePlan(readFileSync(values.plan ?? "", "utf8")))) await runPart(run.env, page, part);
+  const only = values.parts?.split(",");
+  for (const part of toParts(parsePlan(readFileSync(values.plan ?? "", "utf8")))) if (!only || only.includes(part.name)) await runPart(run.env, page, part);
 }
 
 async function pauseWalk(run: Run, page: string): Promise<void> {
-  for (const part of generatedParts(Number(values.tabs))) await runPart(run.env, page, part);
+  const only = values.parts?.split(",");
+  for (const part of generatedParts(Number(values.tabs))) if (!only || only.includes(part.name)) await runPart(run.env, page, part);
 }
 
 async function cancelTest(run: Run): Promise<void> {

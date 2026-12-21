@@ -163,6 +163,26 @@ describe("a step under the policy", () => {
   });
 });
 
+describe("a part whose step never goes quiet", () => {
+  test("one step that never goes quiet is a failed step and the part goes on; a second one in a row stops it", async () => {
+    const calls: string[] = [];
+    const slow = new Set(["a", "c", "d"]);
+    const client = {
+      press: async (key: string) => {
+        calls.push(key);
+        if (slow.has(key)) throw new Error("timed out after 10000 ms waiting for idle after key 1");
+        return { utterances: [], cancels: 0, durationMs: 1, idle: { type: "idle", t: 0, seq: 0 } };
+      },
+      waitUntilIdle: async () => undefined,
+      onEvent: () => () => undefined,
+    } as unknown as RunEnv["client"];
+    const env: RunEnv = { client, log: new JsonlLog(() => undefined), readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
+    const result = await runPart(env, "p", { name: "p", keys: ["a", "b", "c", "d", "e"] });
+    assert.deepEqual(calls, ["a", "b", "c", "d"]);
+    assert.equal(result.abortedAt, 3);
+  });
+});
+
 describe("the proxy", () => {
   test("it passes data, cuts every connection, and passes data again after heal", async () => {
     const r = await rig();
