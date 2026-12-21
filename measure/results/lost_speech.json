@@ -1,0 +1,243 @@
+{
+ "all_key_steps": {
+  "NVDA+f5": {
+   "21 to 100 ms": 14,
+   "6 to 20 ms": 19,
+   "over 100 ms": 3,
+   "spoken_steps": 59,
+   "up to 5 ms": 23
+  },
+  "NVDA+t": {
+   "one message": 227,
+   "over 100 ms": 1,
+   "spoken_steps": 228
+  },
+  "NVDA+tab": {
+   "one message": 2242,
+   "spoken_steps": 2242
+  },
+  "NVDA+upArrow": {
+   "one message": 19,
+   "spoken_steps": 19
+  },
+  "control+end": {
+   "one message": 142,
+   "spoken_steps": 142
+  },
+  "control+home": {
+   "one message": 163,
+   "over 100 ms": 2,
+   "spoken_steps": 165
+  },
+  "d": {
+   "one message": 84,
+   "spoken_steps": 84
+  },
+  "downArrow": {
+   "one message": 3348,
+   "spoken_steps": 3348
+  },
+  "enter": {
+   "21 to 100 ms": 2,
+   "6 to 20 ms": 8,
+   "one message": 27,
+   "over 100 ms": 1,
+   "spoken_steps": 49,
+   "up to 5 ms": 11
+  },
+  "f": {
+   "one message": 373,
+   "spoken_steps": 373
+  },
+  "g": {
+   "one message": 157,
+   "spoken_steps": 157
+  },
+  "h": {
+   "one message": 201,
+   "over 100 ms": 4,
+   "spoken_steps": 205
+  },
+  "k": {
+   "one message": 757,
+   "spoken_steps": 757
+  },
+  "l": {
+   "one message": 100,
+   "spoken_steps": 100
+  },
+  "m": {
+   "one message": 29,
+   "spoken_steps": 29
+  },
+  "shift+d": {
+   "one message": 78,
+   "spoken_steps": 78
+  },
+  "shift+f": {
+   "one message": 389,
+   "spoken_steps": 389
+  },
+  "shift+g": {
+   "one message": 257,
+   "spoken_steps": 257
+  },
+  "shift+h": {
+   "one message": 330,
+   "spoken_steps": 330
+  },
+  "shift+k": {
+   "one message": 936,
+   "spoken_steps": 936
+  },
+  "shift+l": {
+   "one message": 19,
+   "spoken_steps": 19
+  },
+  "shift+m": {
+   "one message": 19,
+   "spoken_steps": 19
+  },
+  "tab": {
+   "21 to 100 ms": 2,
+   "6 to 20 ms": 21,
+   "one message": 2021,
+   "over 100 ms": 9,
+   "spoken_steps": 2069,
+   "up to 5 ms": 16
+  }
+ },
+ "captures": 19,
+ "captures_without_log": 0,
+ "close_pair_steps": {
+  "by_key": {
+   "NVDA+f5": 23,
+   "enter": 11,
+   "tab": 16
+  },
+  "gap": "up to 5 ms",
+  "spoken_steps": 12054,
+  "total": 50
+ },
+ "lists": {
+  "focusOrder": {
+   "examples": [],
+   "lost_by_gap": {},
+   "outcomes": {
+    "first": 1815
+   },
+   "spoken_by_gap": {
+    "one message": 1815
+   },
+   "spoken_steps": 1815
+  },
+  "sweeps": {
+   "examples": [
+    {
+     "key": "h",
+     "outcome": "nothing",
+     "said": [
+      "main landmark, A US Cybersecurity Firm Sold the Secret to Ha"
+     ]
+    },
+    {
+     "key": "h",
+     "outcome": "nothing",
+     "said": [
+      "main landmark, A US Cybersecurity Firm Sold the Secret to Ha",
+      "Start, toggle button, not pressed"
+     ]
+    }
+   ],
+   "lost_by_gap": {
+    "one message": 1,
+    "over 100 ms": 1
+   },
+   "outcomes": {
+    "first": 3519,
+    "nothing": 2
+   },
+   "spoken_by_gap": {
+    "one message": 3520,
+    "over 100 ms": 1
+   },
+   "spoken_steps": 3521
+  },
+  "transcript": {
+   "examples": [
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "column 2, \u2190"
+     ]
+    },
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "link"
+     ]
+    },
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "link"
+     ]
+    },
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "column 2, \u2190"
+     ]
+    },
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "column 2, \u2190"
+     ]
+    },
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "link"
+     ]
+    },
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "link"
+     ]
+    },
+    {
+     "key": "downArrow",
+     "outcome": "nothing",
+     "said": [
+      "column 2, \u2190"
+     ]
+    }
+   ],
+   "lost_by_gap": {
+    "one message": 8
+   },
+   "outcomes": {
+    "first": 3052,
+    "nothing": 8,
+    "repeat": 250
+   },
+   "spoken_by_gap": {
+    "one message": 3310
+   },
+   "spoken_steps": 3310
+  }
+ },
+ "upper_bound_in_aligned_lists": {
+  "lost_steps": 8,
+  "spoken_steps": 5125
+ }
+}

@@ -1,0 +1,167 @@
+{
+ "by_kind": {
+  "NVDA commands": {
+   "ends_at_marker_by_trigger": 1469,
+   "ends_at_marker_first_settled": 163,
+   "script_speech": 1327,
+   "script_speech_after_first_settled": 1309,
+   "silent_steps": 145,
+   "steps": 1472,
+   "steps_whose_set_changes": 3,
+   "utterances": 1334,
+   "utterances in a step by time, in none by cause": 7
+  },
+  "arrows": {
+   "ends_at_marker_by_trigger": 1613,
+   "ends_at_marker_first_settled": 37,
+   "script_speech": 1613,
+   "script_speech_after_first_settled": 1576,
+   "silent_steps": 0,
+   "steps": 1613,
+   "utterances": 1613
+  },
+  "enter or space": {
+   "ends_at_marker_by_trigger": 0,
+   "ends_at_marker_first_settled": 0,
+   "script_speech": 0,
+   "script_speech_after_first_settled": 0,
+   "silent_steps": 0,
+   "steps": 23,
+   "utterances": 38
+  },
+  "letters": {
+   "ends_at_marker_by_trigger": 1771,
+   "ends_at_marker_first_settled": 23,
+   "script_speech": 1767,
+   "script_speech_after_first_settled": 1750,
+   "silent_steps": 6,
+   "steps": 1775,
+   "steps_whose_set_changes": 4,
+   "utterances": 1772,
+   "utterances in a step by time, in none by cause": 5
+  },
+  "page load": {
+   "ends_at_marker_by_trigger": 0,
+   "ends_at_marker_first_settled": 0,
+   "script_speech": 62,
+   "script_speech_after_first_settled": 61,
+   "silent_steps": 0,
+   "steps": 28,
+   "steps_whose_set_changes": 2,
+   "utterances": 74,
+   "utterances eaten by time, given to its step by cause": 12
+  },
+  "tab": {
+   "ends_at_marker_by_trigger": 0,
+   "ends_at_marker_first_settled": 25,
+   "script_speech": 0,
+   "script_speech_after_first_settled": 0,
+   "silent_steps": 20,
+   "steps": 1004,
+   "utterances": 1013
+  }
+ },
+ "captures": [
+  {
+   "box": "14",
+   "by_trigger_share": 0.821,
+   "first_settled_share": 0.037,
+   "page": "18182",
+   "steps": 866
+  },
+  {
+   "box": "14",
+   "by_trigger_share": 0.8453,
+   "first_settled_share": 0.0143,
+   "page": "18174",
+   "steps": 1047
+  },
+  {
+   "box": "14",
+   "by_trigger_share": 0.7741,
+   "first_settled_share": 0.0523,
+   "page": "18118",
+   "steps": 478
+  },
+  {
+   "box": "14",
+   "by_trigger_share": 0.879,
+   "first_settled_share": 0.0605,
+   "page": "18181",
+   "steps": 347
+  },
+  {
+   "box": "16",
+   "by_trigger_share": 0.8007,
+   "first_settled_share": 0.0541,
+   "page": "18135",
+   "steps": 868
+  },
+  {
+   "box": "16",
+   "by_trigger_share": 0.8228,
+   "first_settled_share": 0.0174,
+   "page": "18117",
+   "steps": 920
+  },
+  {
+   "box": "16",
+   "by_trigger_share": 0.8085,
+   "first_settled_share": 0.0816,
+   "page": "18103",
+   "steps": 564
+  },
+  {
+   "box": "16",
+   "by_trigger_share": 0.879,
+   "first_settled_share": 0.072,
+   "page": "18181",
+   "steps": 347
+  },
+  {
+   "box": "16",
+   "by_trigger_share": 0.772,
+   "first_settled_share": 0.0439,
+   "page": "18118",
+   "steps": 478
+  }
+ ],
+ "examples": [
+  {
+   "caused_by": null,
+   "change": "in a step by time, in none by cause",
+   "key": "k",
+   "said": "Start, toggle button, not pressed"
+  },
+  {
+   "caused_by": null,
+   "change": "in a step by time, in none by cause",
+   "key": "NVDA+t",
+   "said": "Start, toggle button, not pressed"
+  },
+  {
+   "caused_by": "NVDA+f5",
+   "change": "eaten by time, given to its step by cause",
+   "key": "NVDA+f5",
+   "said": "Loading complete"
+  },
+  {
+   "caused_by": "NVDA+f5",
+   "change": "eaten by time, given to its step by cause",
+   "key": "NVDA+f5",
+   "said": "Create LaTeX tables online \u2013 TablesGenerator.com, document"
+  },
+  {
+   "caused_by": "NVDA+f5",
+   "change": "eaten by time, given to its step by cause",
+   "key": "NVDA+f5",
+   "said": "main landmark"
+  },
+  {
+   "caused_by": "NVDA+f5",
+   "change": "eaten by time, given to its step by cause",
+   "key": "NVDA+f5",
+   "said": "Create LaTeX tables online \u2013 TablesGenerator.com, document"
+  }
+ ]
+}
