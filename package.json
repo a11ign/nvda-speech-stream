@@ -1,0 +1,33 @@
+{
+  "name": "@a11ign/nvda-speech-stream",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A spike: an NVDA add-on that streams everything NVDA says as JSON lines, and a small Node client for it.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "packageManager": "pnpm@10.34.5",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/a11ign/nvda-speech-stream.git"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "@a11ign/toolchain": "0.17.4",
+    "@eslint/js": "^10.0.1",
+    "@rstest/core": "0.12.6",
+    "@types/node": "^24.10.1",
+    "eslint": "10.14.0",
+    "globals": "^17.14.0",
+    "jiti": "2.7.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "8.72.1"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "rstest run",
+    "test:python": "python3 -m unittest discover -s addon -p 'test_*.py'"
+  }
+}

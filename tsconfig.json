@@ -1,0 +1,10 @@
+{
+  // The typecheck program: the client's sources, their tests and the config files. Nothing here is emitted: nothing is published.
+  "extends": "@a11ign/toolchain/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["client/**/*.ts", "measure/**/*.ts", "test/**/*.ts", "eslint.config.ts", "rstest.config.ts"]
+}

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/octo-sts/app/refs/heads/main/pkg/octosts/octosts.TrustPolicy.json
+#
+# THE TOKEN `dependabot-auto.yml` QUEUES, WITHDRAWS, RERUNS AND COMMENTS WITH (A11-254, under A11-251). Octo STS v0.11.2 syntax; every pattern is
+# matched against the WHOLE claim. `dependabot-config --check` reads this file and fails, naming the field, when a line below is not what it requires.
+#
+# WHAT IT DOES: dispatch `auto-arm.yml` (`actions: write`), dismiss this workflow's own approvals when someone else pushes to a Dependabot branch,
+# comment on a red Dependabot pull request (`pull_requests: write`), and rerun a failed `ci` run once (`actions: write`). It CANNOT approve: a
+# review is the approve policy's, and that one is pinned to dependabot[bot].
+#
+# WHAT BINDS IT: `job_workflow_ref` pinned to `@refs/heads/main` and `dependabot-auto.yml`, so a branch's copy of the workflow or any other workflow is
+# refused. It is not pinned to an actor, because `withdraw` runs when a PERSON pushes. Every job runs on `workflow_run` (not `pull_request_target`, which
+# GitHub refuses to start on a public repository by default: A11-534), which presents `...:ref:refs/heads/main`. `sub` carries IMMUTABLE ids.
+#
+# MEASURED: a Dependabot-triggered `workflow_run` mints under a policy of this shape (`red`'s mint step, a11ign/agent-org run 47400743809, 2026-12-04).
+issuer: https://token.actions.githubusercontent.com
+subject_pattern: repo:a11ign@320310787/nvda-speech-stream@1505489741:ref:refs/heads/main
+claim_pattern:
+  job_workflow_ref: a11ign/nvda-speech-stream/\.github/workflows/dependabot-auto\.yml@refs/heads/main
+  event_name: workflow_run
+permissions:
+  pull_requests: write
+  actions: write
