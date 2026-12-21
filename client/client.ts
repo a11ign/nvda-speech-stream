@@ -170,6 +170,7 @@ export class SpeechStreamClient {
   }
 
   close(): void {
+    this.listeners.clear();
     clearInterval(this.watchdog);
     this.failure ??= new SpeechStreamError("the client is closed");
     this.rejectAll(this.failure);
@@ -237,7 +238,13 @@ export class SpeechStreamClient {
     if (event.type === "gesture" || event.type === "speech" || event.type === "cancel") this.busy = true;
     if (event.type === "idle") this.busy = false;
     for (const waiter of [...this.waiters]) waiter.accept(event);
-    for (const listener of [...this.listeners]) listener(event);
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(event);
+      } catch {
+        // A listener that throws is its own bug: it must not stop the other lines of the chunk, or a step waiting for one of them.
+      }
+    }
   }
 
   private checkAlive(): void {
@@ -249,6 +256,7 @@ export class SpeechStreamClient {
   private fail(error: Error): void {
     if (this.failure) return;
     this.failure = error;
+    this.listeners.clear();
     clearInterval(this.watchdog);
     this.rejectAll(error);
     this.socket.destroy();

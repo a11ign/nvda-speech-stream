@@ -307,6 +307,7 @@ class IdleTracker:
         self._settle_ms = self._default_settle_ms
         self._lock = threading.Lock()
         self._pending = False
+        self._pending_before = False
         self._settled_sent = False
         self._last_activity = 0.0
         self._after = None
@@ -314,12 +315,18 @@ class IdleTracker:
 
     def note(self, kind, seq=None, command_id=None, settle_ms=None):
         with self._lock:
+            self._pending_before = self._pending
             self._pending = True
             self._settled_sent = False
             self._last_activity = self._streamer.now()
             if kind == "gesture":
                 self._after, self._command_id = seq, command_id
-                self._settle_ms = self._default_settle_ms if settle_ms is None else settle_ms
+                # A key of the client without a window of its own takes the setting. A hand-pressed key or a modifier (no command id)
+                # leaves the window of a step already running alone: it must not shorten what the client asked for.
+                if settle_ms is not None:
+                    self._settle_ms = settle_ms
+                elif command_id is not None or not self._pending_before:
+                    self._settle_ms = self._default_settle_ms
 
     def poll(self):
         with self._lock:
@@ -331,5 +338,6 @@ class IdleTracker:
             if self._streamer.now() - self._last_activity >= self._settle_ms:
                 self._pending = False
                 self._streamer.emit("idle", after=self._after, commandId=self._command_id, settleMs=self._settle_ms)
+                self._settle_ms = self._default_settle_ms  # a key's window is for its step only: speech nobody asked for uses the setting
                 if self._on_idle:
                     self._on_idle()

@@ -322,6 +322,28 @@ class Idle(unittest.TestCase):
         idles = [e for e in self.streamer._queue if e["type"] == "idle"]
         self.assertEqual([e["settleMs"] for e in idles], [250, 150])
 
+    def test_speech_after_the_step_uses_the_setting_not_the_last_keys_window(self):
+        self.tracker.note("gesture", seq=2, command_id=1, settle_ms=0)
+        self.tracker.poll()
+        self.tracker.note("speech", seq=3)  # nobody pressed anything: a focus announcement
+        self.clock.ms = 100
+        self.tracker.poll()
+        self.assertEqual(self.types().count("idle"), 1)  # 0 ms would have fired at once; the setting needs 150
+        self.clock.ms = 150
+        self.tracker.poll()
+        self.assertEqual([e["settleMs"] for e in self.streamer._queue if e["type"] == "idle"], [0, 150])
+
+    def test_a_hand_pressed_key_or_a_modifier_does_not_shorten_a_step_already_running(self):
+        self.tracker.note("gesture", seq=2, command_id=1, settle_ms=1000)
+        self.clock.ms = 10
+        self.tracker.note("gesture", seq=3)  # no command id
+        self.clock.ms = 500
+        self.tracker.poll()
+        self.assertNotIn("idle", self.types())
+        self.clock.ms = 1010
+        self.tracker.poll()
+        self.assertEqual([e["settleMs"] for e in self.streamer._queue if e["type"] == "idle"], [1000])
+
     def test_a_window_of_0_ends_the_step_at_once(self):
         self.tracker.note("gesture", seq=2, command_id=1, settle_ms=0)
         self.tracker.poll()

@@ -217,6 +217,20 @@ describe("sendKey and onEvent", () => {
   });
 });
 
+describe("a listener that throws", () => {
+  test("does not stop the step waiting for an idle in the same chunk", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket, { key, id }) => {
+      socket.write(line("gesture", { key, isModifier: false, commandId: id }, 100) + speech("a", 120) + line("idle", { after: seq, commandId: id, settleMs: 150 }, 300));
+    });
+    const client = await connect(server);
+    client.onEvent(() => {
+      throw new Error("a bad listener");
+    });
+    const step = await client.press("tab");
+    assert.deepEqual(client.phraseLog(step), ["a"]);
+  });
+});
+
 describe("press, when the stream is not tidy", () => {
   test("a key pressed by hand during the step does not leave it waiting for an idle that names another command", async () => {
     const server = await fake(
