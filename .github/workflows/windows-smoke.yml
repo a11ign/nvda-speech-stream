@@ -31,7 +31,7 @@ jobs:
         run: |
           $cacheRoot = if ($env:GUIDEPUP_SCREEN_READERS_PATH) { $env:GUIDEPUP_SCREEN_READERS_PATH } else { Join-Path $env:LOCALAPPDATA 'guidepup' }
           $configs = Get-ChildItem (Join-Path $cacheRoot 'nvda') -Recurse -Directory -Filter 'userConfig' | Where-Object { $_.FullName -match 'extracted' }
-          if (-not $configs) { throw "No extracted userConfig under $cacheRoot: the install step failed." }
+          if (-not $configs) { throw "No extracted userConfig under ${cacheRoot}: the install step failed." }
           foreach ($config in $configs) {
             $target = Join-Path $config.FullName 'addons\nvdaSpeechStream'
             New-Item -ItemType Directory -Force -Path $target | Out-Null
