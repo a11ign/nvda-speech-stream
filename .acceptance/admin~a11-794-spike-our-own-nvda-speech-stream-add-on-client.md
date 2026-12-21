@@ -1,27 +1,20 @@
-Step 1 of 3 of A11-794: this repository is set up like announcement-emulator, so that its next pull requests go through the same merge flow. The seed commit already on `main` holds the GPL-3.0 licence, a first README, the merge-queue ruleset file, `auto-arm` with its Octo STS policy and the `gate`. This pull request adds the toolchain (rstest, tsc, eslint at `@a11ign/toolchain` 0.17.4), the `node` and `python` jobs in `gate`, the generated `.github/dependabot.yml` with `dependabot-auto.yml` and its two policies, `scorecard.yml` and `SECURITY.md`. Nothing is released: the package is `private`.
+Step 2 of 3 of A11-794: the NVDA add-on (`addon/`, a global plugin that streams every speech sequence as JSON lines over a loopback socket, with `gesture`, `speech`, `cancel`, `settled`, `idle` and `audioDone` events, a trigger and a source object on each utterance) and the Node client (`client/`: `connect`, `press`, `perform`, `phraseLog`, `waitUntilIdle`, `close`). `docs/protocol.md` describes the messages and `test/fixtures/session.jsonl` is the one fixture both sides test against. Nothing is installed on a box in this step, and nothing is published: the package is `private`.
 
 Acceptance:
 ```bash
 set -euo pipefail
-R=a11ign/nvda-speech-stream
 pnpm install --frozen-lockfile
-# The Dependabot config and the auto-approval workflow are exactly what the toolchain generates, and the two policies bind this repository.
 pnpm exec dependabot-config --check
 pnpm run typecheck
 pnpm run lint
+# The client's tests, including the interop test that runs the add-on's own Python core against the client.
 pnpm test
-# The Python job's command, as ci.yml runs it.
+# The add-on's tests, as ci.yml's python job runs them. No NVDA, no Windows.
 python3 -m unittest discover -s addon -p 'test_*.py' -v
-# The repository is public, GPL-3.0, and unpublishable.
-test "$(gh api repos/$R --jq .private)" = false
-grep -q 'GNU GENERAL PUBLIC LICENSE' LICENSE
-test "$(node -p 'require("./package.json").private')" = true
-# The settings and the ruleset announcement-emulator has are applied (an admin did this once, on the ask in the pull request).
-test "$(gh api repos/$R --jq .allow_auto_merge)" = true
-test "$(gh api repos/$R/rulesets --jq '[.[]|select(.name=="merge-queue-main" and .enforcement=="active")]|length')" = 1
-test "$(gh api repos/$R/private-vulnerability-reporting --jq .enabled)" = true
-# The seed commit's auto-arm run minted its token (the Octo STS App reaches this repository).
-gh run list -R $R --workflow auto-arm --branch main --limit 1 --json conclusion --jq '.[0].conclusion' | grep -qx success
+# Every name the add-on uses from NVDA exists in NVDA's source at release-2026.1.1 (needs the network).
+NVDA_SOURCE_CHECK=1 python3 -m unittest discover -s addon -p 'test_nvda_names.py' -v
+# The protocol document names every event type the code sends.
+for type in hello gesture speech cancel settled idle audioDone dropped heartbeat error; do grep -q "\`$type\`" docs/protocol.md; done
 # Nothing private is committed.
-! git grep -n -E '192\.168\.|\.ts\.net' -- . ':!pnpm-lock.yaml' ':!.acceptance'
+! git grep -n -E '192\.168\.|\.ts\.net|100\.[0-9]+\.[0-9]+\.[0-9]+' -- . ':!pnpm-lock.yaml' ':!.acceptance'
 ```

@@ -1,0 +1,248 @@
+"""The add-on's core: events, the bounded sender, the socket, the idle tracker. No NVDA needed."""
+
+import json
+import socket
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from nvda_stubs import load_stream
+
+stream = load_stream()
+FIXTURE = Path(__file__).resolve().parent.parent / "test" / "fixtures" / "session.jsonl"
+
+
+def make(**overrides):
+    settings = {**stream.DEFAULTS, "port": 0, "heartbeatMs": 50, **overrides}
+    return stream.Streamer(settings, nvda_version="2026.1.1")
+
+
+def read_events(sock, count, timeout=3.0):
+    sock.settimeout(timeout)
+    buffer, events = b"", []
+    while len(events) < count:
+        chunk = sock.recv(65536)
+        if not chunk:
+            break
+        buffer += chunk
+        *lines, buffer = buffer.split(b"\n")
+        events += [json.loads(line) for line in lines]
+    return events
+
+
+class Fixture(unittest.TestCase):
+    def test_every_fixture_line_is_a_valid_event_and_every_type_appears(self):
+        events = [json.loads(line) for line in FIXTURE.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([stream.validate_event(event) for event in events], [None] * len(events))
+        self.assertEqual({event["type"] for event in events}, set(stream.EVENT_FIELDS))
+
+    def test_validate_names_what_is_wrong(self):
+        self.assertEqual(stream.validate_event({"v": 1, "seq": 1, "t": 0}), "missing type")
+        self.assertEqual(stream.validate_event({"v": 1, "seq": 1, "t": 0, "type": "idle"}), "idle lacks after")
+        self.assertEqual(stream.validate_event({"v": 1, "seq": 1, "t": 0, "type": "nope"}), "unknown type nope")
+
+
+class Settings(unittest.TestCase):
+    def test_a_missing_or_broken_file_means_the_defaults(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(stream.load_settings(Path(folder) / "absent.json"), stream.DEFAULTS)
+            broken = Path(folder) / "broken.json"
+            broken.write_text("{nope", encoding="utf-8")
+            self.assertEqual(stream.load_settings(broken), stream.DEFAULTS)
+
+    def test_a_value_of_the_wrong_type_is_ignored(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            path.write_text(json.dumps({"commands": True, "settleMs": "fast", "record": 1}), encoding="utf-8")
+            loaded = stream.load_settings(path)
+            self.assertIs(loaded["commands"], True)
+            self.assertEqual(loaded["settleMs"], stream.DEFAULTS["settleMs"])
+            self.assertIs(loaded["record"], False)
+
+
+class Command:
+    def __init__(self, multiplier):
+        self.multiplier = multiplier
+        self._private = "hidden"
+        self.odd = object()
+
+
+class Serialise(unittest.TestCase):
+    def test_raw_is_the_repr_text_joins_strings_and_commands_list_their_fields(self):
+        sequence = ["navigation landmark", Command(1.5), "", "Main"]
+        raw, text, commands = stream.serialise_sequence(sequence)
+        self.assertEqual(raw, repr(sequence))
+        self.assertEqual(text, "navigation landmark Main")
+        self.assertEqual(commands[0]["command"], "Command")
+        self.assertEqual(commands[0]["multiplier"], 1.5)
+        self.assertNotIn("_private", commands[0])
+        self.assertIsInstance(commands[0]["odd"], str)
+
+
+class Sending(unittest.TestCase):
+    def setUp(self):
+        self.streamer = make()
+        self.addCleanup(self.streamer.stop)
+
+    def test_a_client_gets_hello_first_then_every_event_in_order(self):
+        self.streamer.start()
+        client = socket.create_connection(("127.0.0.1", self.streamer.port))
+        self.addCleanup(client.close)
+        hello = read_events(client, 1)  # a client is registered once it has its hello: events before that are not its own
+        self.streamer.emit("cancel")
+        self.streamer.emit("audioDone")
+        events = hello + [e for e in read_events(client, 3) if e["type"] != "heartbeat"]
+        self.assertEqual([e["type"] for e in events][:3], ["hello", "cancel", "audioDone"])
+        self.assertEqual(events[0]["nvda"], "2026.1.1")
+        self.assertEqual([stream.validate_event(e) for e in events], [None] * len(events))
+        self.assertLess(events[1]["seq"], events[2]["seq"])
+
+    def test_the_socket_is_bound_to_loopback_only(self):
+        self.streamer.start()
+        self.assertEqual(self.streamer._server.getsockname()[0], "127.0.0.1")
+
+    def test_an_idle_stream_sends_heartbeats(self):
+        self.streamer.start()
+        client = socket.create_connection(("127.0.0.1", self.streamer.port))
+        self.addCleanup(client.close)
+        self.assertIn("heartbeat", [e["type"] for e in read_events(client, 3)])
+
+    def test_a_full_buffer_drops_the_oldest_and_says_how_many(self):
+        streamer = make(bufferLimit=3)
+        self.addCleanup(streamer.stop)
+        for _ in range(5):
+            streamer.emit("cancel")
+        batch, _ = streamer._take()
+        self.assertEqual([e["type"] for e in batch], ["dropped", "cancel", "cancel", "cancel"])
+        dropped = batch[0]
+        self.assertEqual((dropped["count"], dropped["fromSeq"], dropped["toSeq"]), (2, 2, 3))
+        self.assertEqual([e["seq"] for e in batch[1:]], [4, 5, 6])
+
+    def test_emit_never_waits_for_a_client_that_does_not_read(self):
+        self.streamer.start()
+        client = socket.create_connection(("127.0.0.1", self.streamer.port))
+        self.addCleanup(client.close)
+        started = time.perf_counter()
+        for _ in range(20000):
+            self.streamer.emit("speech", raw="x" * 200, text="x", commands=[], priority="NORMAL", trigger={}, source={})
+        self.assertLess(time.perf_counter() - started, 2.0)
+
+    def test_a_key_while_commands_are_off_is_an_error_event_not_a_press(self):
+        self.streamer.start()
+        seen = []
+        self.streamer.on_command = seen.append
+        client = socket.create_connection(("127.0.0.1", self.streamer.port))
+        self.addCleanup(client.close)
+        client.sendall(b'{"type":"key","key":"tab","id":4}\n')
+        errors = [e for e in read_events(client, 4) if e["type"] == "error"]
+        self.assertEqual(seen, [])
+        self.assertEqual((errors[0]["where"], errors[0]["commandId"]), ("command", 4))
+
+    def test_a_key_while_commands_are_on_reaches_the_handler_and_a_bad_line_is_an_error(self):
+        streamer = make(commands=True)
+        self.addCleanup(streamer.stop)
+        seen = []
+        streamer.on_command = seen.append
+        streamer.start()
+        client = socket.create_connection(("127.0.0.1", streamer.port))
+        self.addCleanup(client.close)
+        client.sendall(b'{"type":"key","key":"tab","id":4}\nnot json\n')
+        errors = [e for e in read_events(client, 3) if e["type"] == "error"]
+        self.assertEqual(seen, [{"type": "key", "key": "tab", "id": 4}])
+        self.assertEqual(errors[0]["message"], "not a JSON line")
+
+    def test_record_writes_the_same_lines_to_a_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "stream.jsonl"
+            streamer = stream.Streamer({**stream.DEFAULTS, "port": 0, "record": True, "heartbeatMs": 50}, record_path=str(path))
+            streamer.start()
+            streamer.emit("audioDone")
+            for _ in range(100):
+                if "audioDone" in path.read_text(encoding="utf-8"):
+                    break
+                time.sleep(0.02)
+            streamer.stop()
+            types = [json.loads(line)["type"] for line in path.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(types[:2], ["hello", "audioDone"])
+
+    def test_a_port_in_use_is_an_error_event_and_the_streamer_still_runs(self):
+        taken = socket.socket()
+        taken.bind(("127.0.0.1", 0))
+        taken.listen(1)
+        self.addCleanup(taken.close)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "stream.jsonl"
+            streamer = stream.Streamer({**stream.DEFAULTS, "port": taken.getsockname()[1], "record": True, "heartbeatMs": 50}, record_path=str(path))
+            streamer.start()
+            for _ in range(100):
+                if "listen" in path.read_text(encoding="utf-8"):
+                    break
+                time.sleep(0.02)
+            streamer.stop()
+            errors = [e for e in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if e["type"] == "error"]
+            self.assertEqual([e["where"] for e in errors], ["listen"])
+
+
+class Clock:
+    def __init__(self):
+        self.ms = 0.0
+
+    def __call__(self):
+        return self.ms
+
+
+class Idle(unittest.TestCase):
+    def setUp(self):
+        self.clock = Clock()
+        self.streamer = stream.Streamer({**stream.DEFAULTS, "port": 0}, clock=self.clock)
+        self.busy = False
+        self.tracker = stream.IdleTracker(self.streamer, lambda: self.busy, settle_ms=150)
+
+    def types(self):
+        return [e["type"] for e in self.streamer._queue]
+
+    def test_a_silent_step_still_gets_settled_and_idle(self):
+        self.tracker.note("gesture", seq=2, command_id=9)
+        self.tracker.poll()
+        self.assertEqual(self.types(), ["settled"])
+        self.clock.ms = 149
+        self.tracker.poll()
+        self.assertEqual(self.types(), ["settled"])
+        self.clock.ms = 150
+        self.tracker.poll()
+        idle = list(self.streamer._queue)[-1]
+        self.assertEqual((idle["type"], idle["after"], idle["commandId"], idle["settleMs"]), ("idle", 2, 9, 150))
+
+    def test_a_late_utterance_inside_the_window_pushes_idle_back(self):
+        self.tracker.note("gesture", seq=2)
+        self.clock.ms = 100
+        self.tracker.note("speech", seq=3)
+        self.clock.ms = 200
+        self.tracker.poll()
+        self.assertNotIn("idle", self.types())
+        self.clock.ms = 250
+        self.tracker.poll()
+        self.assertEqual(self.types().count("idle"), 1)
+
+    def test_nothing_is_settled_while_nvda_has_events_queued(self):
+        self.tracker.note("gesture", seq=2)
+        self.busy = True
+        self.clock.ms = 5000
+        self.tracker.poll()
+        self.assertEqual(self.types(), [])
+        self.busy = False
+        self.tracker.poll()
+        self.assertEqual(self.types(), ["settled", "idle"])
+
+    def test_a_cancelled_step_ends_in_idle_and_idle_is_sent_once(self):
+        self.tracker.note("gesture", seq=2)
+        self.tracker.note("cancel", seq=3)
+        self.clock.ms = 300
+        self.tracker.poll()
+        self.tracker.poll()
+        self.assertEqual(self.types(), ["settled", "idle"])
+
+
+if __name__ == "__main__":
+    unittest.main()

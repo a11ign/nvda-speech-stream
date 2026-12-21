@@ -1,0 +1,114 @@
+"""Stand-ins for the NVDA modules the add-on imports, so its tests run on any machine. They model only what the add-on touches."""
+
+import sys
+import types
+
+
+class Action:
+    def __init__(self):
+        self.handlers = []
+
+    def register(self, handler):
+        self.handlers.append(handler)
+
+    def unregister(self, handler):
+        self.handlers.remove(handler)
+
+    def notify(self, **kwargs):
+        for handler in list(self.handlers):
+            handler(**kwargs)
+
+
+class Decider(Action):
+    def decide(self, **kwargs):
+        return all(handler(**kwargs) is not False for handler in list(self.handlers))
+
+
+class Named:
+    def __init__(self, name):
+        self.name = name
+
+
+class Obj:
+    def __init__(self, name, role="LINK", states=("FOCUSABLE",)):
+        self.name, self.role, self.states = name, Named(role), [Named(state) for state in states]
+
+
+class Nvda:
+    """One fake NVDA: the modules, the queues and the objects a test steers."""
+
+    def __init__(self):
+        self.pending_events = False
+        self.queue = []
+        self.focus = Obj("Home")
+        self.caret = self.focus
+        self.emulated = []
+        self.modules = self._modules()
+
+    def _modules(self):
+        nvda = self
+        module = lambda name, **attrs: types.SimpleNamespace(__name__=name, **attrs)  # noqa: E731
+        extensions = module("speech.extensions", pre_speech=Action(), pre_speechQueued=Action(), speechCanceled=Action())
+        manager = module("manager", emulateGesture=lambda gesture: nvda.emulated.append(gesture) or nvda.on_emulate(gesture))
+        input_core = module("inputCore", decide_executeGesture=Decider(), manager=manager)
+        keyboard = module("keyboardHandler", KeyboardInputGesture=module("KeyboardInputGesture", fromName=lambda name: Gesture(name)))
+        queue = module("queueHandler", eventQueue=nvda.queue, isPendingItems=lambda q: bool(q), queueFunction=lambda q, f, *a, **k: q.append((f, a, k)))
+        event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events)
+        api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret)
+        plugin = module("globalPluginHandler", GlobalPlugin=GlobalPlugin)
+        synth = module("synthDriverHandler", synthDoneSpeaking=Action())
+        speech = types.ModuleType("speech")
+        speech.extensions = extensions
+        return {
+            "speech": speech, "speech.extensions": extensions, "inputCore": input_core, "keyboardHandler": keyboard,
+            "queueHandler": queue, "eventHandler": event_handler, "api": api, "globalPluginHandler": plugin,
+            "synthDriverHandler": synth, "versionInfo": module("versionInfo", version="2026.1.1"),
+        }
+
+    def on_emulate(self, gesture):
+        """What the fake NVDA does with an emulated key: run the deciders, like NVDA's executeGesture."""
+        self.modules["inputCore"].decide_executeGesture.decide(gesture=gesture)
+
+    def run_queue(self):
+        while self.queue:
+            func, args, kwargs = self.queue.pop(0)
+            func(*args, **kwargs)
+
+    def install(self):
+        self._saved = {name: sys.modules.get(name) for name in self.modules}
+        sys.modules.update(self.modules)
+
+    def uninstall(self):
+        for name, old in self._saved.items():
+            if old is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = old
+        for name in [n for n in sys.modules if n.startswith("nvdaSpeechStream") or n == "globalPlugins"]:
+            del sys.modules[name]
+
+
+class GlobalPlugin:
+    def terminate(self):
+        pass
+
+
+class Gesture:
+    isModifier = False
+
+    def __init__(self, name):
+        self.identifiers = ["kb:" + name]
+        self.displayName = name
+
+
+def load_stream():
+    """The add-on's core module, loaded on its own (it imports no NVDA)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent / "globalPlugins" / "nvdaSpeechStream" / "stream.py"
+    spec = importlib.util.spec_from_file_location("nvda_speech_stream_core", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
