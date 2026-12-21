@@ -1,0 +1,46 @@
+# Loads the add-on into a real NVDA on a GitHub Windows runner and reads one utterance and its idle through the client (A11-794).
+# NOT part of `gate`: a failed NVDA install must not hold a merge. It runs only when the add-on, the client or this file change.
+# NVDA is set up the way a11ign/a11ign's registry-consumer-gate does it (@guidepup/setup), and the add-on is copied into the
+# `extracted\userConfig` folder guidepup copies to its session config at every start.
+name: windows-smoke
+
+on:
+  pull_request:
+    paths: ["addon/**", "client/**", "test/windows-smoke.mjs", ".github/workflows/windows-smoke.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event.pull_request.draft == false
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24.21.0 }
+      - name: Set up NVDA (guidepup's installer)
+        shell: bash
+        run: |
+          npm install --no-save @guidepup/guidepup@0.31.0 @guidepup/setup
+          npx --no-install @guidepup/setup setup
+          npx --no-install @guidepup/setup install nvda
+      - name: Put the add-on into NVDA's config and turn commands on
+        shell: pwsh
+        run: |
+          $cacheRoot = if ($env:GUIDEPUP_SCREEN_READERS_PATH) { $env:GUIDEPUP_SCREEN_READERS_PATH } else { Join-Path $env:LOCALAPPDATA 'guidepup' }
+          $configs = Get-ChildItem (Join-Path $cacheRoot 'nvda') -Recurse -Directory -Filter 'userConfig' | Where-Object { $_.FullName -match 'extracted' }
+          if (-not $configs) { throw "No extracted userConfig under $cacheRoot: the install step failed." }
+          foreach ($config in $configs) {
+            $target = Join-Path $config.FullName 'addons\nvdaSpeechStream'
+            New-Item -ItemType Directory -Force -Path $target | Out-Null
+            Copy-Item addon\manifest.ini $target
+            Copy-Item addon\globalPlugins $target -Recurse
+            Remove-Item (Join-Path $target 'globalPlugins\nvdaSpeechStream\__pycache__') -Recurse -ErrorAction SilentlyContinue
+            Set-Content -Path (Join-Path $target 'globalPlugins\nvdaSpeechStream\settings.json') -Value '{"commands": true, "record": true}'
+            Write-Host "add-on in $target"
+          }
+      - name: The add-on says hello, NVDA speaks, the client reads it
+        shell: bash
+        run: node test/windows-smoke.mjs
