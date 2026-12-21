@@ -81,6 +81,11 @@ describe("the protocol", () => {
     assert.deepEqual(splitter.push('{"a":1}\n{"b"'), ['{"a":1}']);
     assert.deepEqual(splitter.push(':2}\n{"c":3}\n'), ['{"b":2}', '{"c":3}']);
   });
+
+  test("a blank line is kept, and parseEvent refuses it", () => {
+    assert.deepEqual(new LineSplitter().push('{"a":1}\n\n'), ['{"a":1}', ""]);
+    assert.throws(() => parseEvent(""), /not JSON/);
+  });
 });
 
 describe("press", () => {
@@ -205,6 +210,20 @@ describe("waitUntilIdle", () => {
     await (await connect(server)).waitUntilIdle(200);
   });
 
+  test("returns at once again once the idle has arrived", async () => {
+    const server = await fake((socket) => {
+      socket.write(hello());
+      setTimeout(() => socket.write(speech("busy", 1)), 10);
+      setTimeout(() => socket.write(line("idle", { after: null, commandId: null, settleMs: 150 }, 2)), 40);
+    });
+    const client = await connect(server, { stepTimeoutMs: 1500 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await client.waitUntilIdle(1000); // busy: waits for the idle
+    const started = Date.now();
+    await client.waitUntilIdle(1000); // quiet now: must not wait for another idle that never comes
+    assert.ok(Date.now() - started < 200);
+  });
+
   test("waits for the idle after speech that has started", async () => {
     const server = await fake((socket) => {
       socket.write(hello());
@@ -242,6 +261,11 @@ describe("a socket that is closed or silent", () => {
     const client = await connect(server, { heartbeatTimeoutMs: 150 });
     await new Promise((resolve) => setTimeout(resolve, 400));
     await client.waitUntilIdle(100);
+  });
+
+  test("a blank line from the add-on fails the client too", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket) => socket.write("\n"));
+    await assert.rejects((await connect(server)).press("tab"), /malformed line/);
   });
 
   test("a line that is not an event fails the client rather than being skipped", async () => {

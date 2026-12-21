@@ -96,6 +96,6 @@ export class LineSplitter {
   push(chunk: string): string[] {
     const parts = (this.rest + chunk).split("\n");
     this.rest = parts.pop() ?? "";
-    return parts.filter((line) => line.trim() !== "");
+    return parts; // a blank line is kept: parseEvent refuses it, so malformed input is never skipped silently
   }
 }

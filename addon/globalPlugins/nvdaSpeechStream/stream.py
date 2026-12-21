@@ -246,15 +246,21 @@ class Streamer:
                 self._command(line)
 
     def _command(self, line):
+        command_id = None
         try:
             message = json.loads(line)
-            command_id = message.get("id") if isinstance(message, dict) else None
+            if not isinstance(message, dict):
+                raise ValueError("a command is a JSON object")
+            command_id = message.get("id")
             if not self.settings["commands"]:
-                self.emit("error", where="command", message="commands are off in the add-on's settings", commandId=command_id)
-            elif self.on_command:
+                raise PermissionError("commands are off in the add-on's settings")
+            if self.on_command:
                 self.on_command(message)
-        except ValueError:
-            self.emit("error", where="command", message="not a JSON line", commandId=None)
+        except PermissionError as error:
+            self.emit("error", where="command", message=str(error), commandId=command_id)
+        except ValueError as error:  # includes a line that is not JSON
+            text = "not a JSON line" if isinstance(error, json.JSONDecodeError) else str(error)
+            self.emit("error", where="command", message=text, commandId=command_id)
 
     def stop(self):
         self._stop.set()

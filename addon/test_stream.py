@@ -214,6 +214,17 @@ class Sending(unittest.TestCase):
         self.assertEqual(seen, [{"type": "key", "key": "tab", "id": 4}])
         self.assertEqual(errors[0]["message"], "not a JSON line")
 
+    def test_a_json_line_that_is_not_an_object_is_an_error_not_a_dead_reader(self):
+        self.streamer.start()
+        client = socket.create_connection(("127.0.0.1", self.streamer.port))
+        self.addCleanup(client.close)
+        read_events(client, 1)
+        client.sendall(b'[]\n"text"\n3\nnull\n')
+        errors = [e for e in read_events(client, 4) if e["type"] == "error"]
+        self.assertEqual([e["message"] for e in errors], ["a command is a JSON object"] * 4)
+        client.sendall(b'{"type":"key","key":"a","id":1}\n')  # the reader is still alive
+        self.assertTrue([e for e in read_events(client, 1) if e["type"] == "error"])
+
     def test_record_writes_the_same_lines_to_a_file(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "stream.jsonl"
