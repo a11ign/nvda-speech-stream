@@ -194,6 +194,15 @@ class DocumentTests(unittest.TestCase):
         for heading in ("### The case against", "### The strongest argument for the runner-up", "### What needs the chairman"):
             self.assertIn(heading, text)
 
+    def test_the_runner_result_is_in_the_document_and_the_results_file(self):
+        self.assertNotIn("PENDING", document_text())
+        with open(os.path.join(HERE, "results", "architecture_buffer.json"), encoding="utf-8") as handle:
+            runner = json.load(handle)["windowsRunner"]
+        self.assertEqual(runner["status"], "measured")
+        for page, row in runner["pages"].items():
+            self.assertEqual(row["errors"], 0, page)
+            self.assertIn("%d ms median" % round(row["median"]["oneGoMainThreadMs"]), document_text(), page)
+
     def test_nothing_that_identifies_a_host_is_committed(self):
         for name in ("docs/architecture-review.md", "measure/results/architecture_misses.json", "measure/results/architecture_buffer.json", "measure/results/architecture_calls.json"):
             with open(os.path.join(ROOT, name), encoding="utf-8") as handle:

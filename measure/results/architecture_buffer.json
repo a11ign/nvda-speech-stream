@@ -20,7 +20,60 @@
     "note": "from the same two streams: where NVDA says `off screen`, the source object carries OFFSCREEN in 26 of 27"
   },
   "windowsRunner": {
-    "status": "pending",
-    "note": "the workflow had not yet run when this file was written"
+    "status": "measured",
+    "run": "https://github.com/a11ign/nvda-speech-stream/actions/runs/50860423247",
+    "attempts": 2,
+    "attempt1": "failed before measuring: msedge.exe not on PATH",
+    "note": "guidepup 0.31.0, NVDA from its installer, 3 hand-written pages, 3 runs each, real ArrowDown walk after Control+Home. The one differing line on 'nested' and 'dynamic' is line 1: the walk omits the landmark prefix NVDA's own state suppresses, the one-go read (fresh SpeakTextInfoState) says it.",
+    "pages": {
+      "plain": {
+        "runs": 3,
+        "errors": 0,
+        "median": {
+          "equal": 10,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0,
+          "oneGoMainThreadMs": 9.21,
+          "walkWallMs": 3048
+        },
+        "lines": 10,
+        "linesAfterWalkRun1": 10,
+        "allRunsPassFrozenLimit": true,
+        "maxOneGoMainThreadMs": 18.7
+      },
+      "nested": {
+        "runs": 3,
+        "errors": 0,
+        "median": {
+          "equal": 22,
+          "changed": 1,
+          "missing": 0,
+          "extra": 0,
+          "oneGoMainThreadMs": 30.25,
+          "walkWallMs": 7653
+        },
+        "lines": 23,
+        "linesAfterWalkRun1": 23,
+        "allRunsPassFrozenLimit": true,
+        "maxOneGoMainThreadMs": 37.56
+      },
+      "dynamic": {
+        "runs": 3,
+        "errors": 0,
+        "median": {
+          "equal": 5,
+          "changed": 1,
+          "missing": 0,
+          "extra": 0,
+          "oneGoMainThreadMs": 7.55,
+          "walkWallMs": 1810
+        },
+        "lines": 6,
+        "linesAfterWalkRun1": 7,
+        "allRunsPassFrozenLimit": true,
+        "maxOneGoMainThreadMs": 8.23
+      }
+    }
   }
 }

@@ -100,7 +100,18 @@ Two things planning found change the review, and neither was in the ticket:
 
 **The evidence.**
 - **Read: the upgrade gets most of the silent-step saving without the stream.** guidepup 0.41.1 adds `captureOptions.initialTimeout`, a limit on the wait for the first phrase (`NVDAClient.js`, `#processQueue`; `NVDA.d.ts`). The 138 silent steps wait 1,000 ms today. At an `initialTimeout` of 250 ms they would wait 250 ms: 138 × 0.75 s ≈ **103 s of the 132 s**. *Judgement/derived*, not run: it is arithmetic on A11-794's counts. The 250 ms wait after every Control press is **still in 0.41.1** (`CANCEL_DEBOUNCE_TIMEOUT = 250`), so the per-key cost on spoken steps does not move.
-- **The one-go read, on a real NVDA: RUNNER RESULT PENDING.** `measure/architecture/buffer_probe/` is a throwaway add-on (not the speech stream add-on, which A11-799 is changing) that reads the focused page's buffer in one call and, with real keys driven by guidepup 0.31.0, records what a walk says. The workflow `architecture-prototype.yml` runs it on GitHub's Windows runner over three hand-written pages, three runs each. `measure/architecture/buffer_compare.py` reports equal, changed, missing and extra lines per page, compared as `measure/compare.py`'s `canonical` does, and the time on NVDA's main thread against NVDA's 0.5 s frozen limit (`watchdog.py:47`, `MIN_CORE_ALIVE_TIMEOUT = 0.5`, **Read**).
+- **Measured: the one-go read, on a real NVDA** ([run 50860423247](https://github.com/a11ign/nvda-speech-stream/actions/runs/50860423247), second attempt; the first failed before measuring because Edge was not on the path). `measure/architecture/buffer_probe/` is a throwaway add-on (not the speech stream add-on, which A11-799 changed) that reads the focused page's buffer in one call and, with real keys driven by guidepup 0.31.0, records what a walk says. Three hand-written pages, three runs each, 0 errors; compared as `compare.canonical` does (`buffer_compare.py`, `measure/results/architecture_buffer.json`).
+
+| page | lines | equal / changed / missing / extra (same in all 3 runs) | one-go read on NVDA's main thread | the walk, wall clock |
+|---|---|---|---|---|
+| plain text and headings | 10 | 10 / 0 / 0 / 0 | 9 ms median (max 19) | about 3.0 s |
+| landmarks, lists, table, form | 23 | 22 / 1 / 0 / 0 | 30 ms median (max 38) | about 7.7 s |
+| loads on scroll, changes on focus | 6 | 5 / 1 / 0 / 0 | 8 ms median (max 8) | about 1.8 s |
+
+  - **Every read was far under NVDA's 0.5 s limit** (`watchdog.py:47`, **Read**): the largest was 38 ms for 23 lines. Reading the whole buffer's fields took 1 to 5 ms; the would-be speech for every line took 4 to 32 ms. Small pages only: a real page has hundreds of lines, and the time has not been measured at that size.
+  - **The one changed line is line 1, on both pages that have a landmark**: the one-go read says `banner landmark, heading, level 1` and the walk says `heading, level 1`. The walk's first line is spoken after Control+Home with NVDA's own memory of what it last said; the probe's fresh `SpeakTextInfoState` has none. **The one-go read cannot reproduce NVDA's memory unless it is carried through the same sequence**, which is the point of keeping real keys for evidence.
+  - **Page 3 shows the case the plan built it for.** The buffer had 6 lines before the walk and **7 after it**: moving the caret scrolled the page and loaded a paragraph that the one-go read never saw. On the other two pages the buffer was the same after the walk (10, 23).
+  - **What this does not show:** nothing about real fleet pages, long pages, or Edge's behaviour with a busy page; no run was taken twice with a different NVDA.
 - **What must stay a real key press.** Judgement, argued from what each kind of evidence claims:
 
 | the worker's evidence | must it be a real key? | why |
@@ -270,7 +281,7 @@ No total score. A reason in each cell.
 |---|---|---|---|---|
 | **1 boundary** | no seam; 93 calls on guidepup's own surface; a change to it is a change at every site | **the seam, built**: 6 scenarios keep call order; the cost is in the move | the seam is the whole thing, with nothing to fall back on | no seam; a fork changes the surface under the 93 calls |
 | **2 meaning** | none: words only, guidepup's own #183 is the nearest ask | **yes, additive and labelled**: the buffer, caret, focus; not in the evidence fields | yes, and it could also shape what counts as evidence | only if upstream accepts a record that is not its model |
-| **3 speed** | **most of the silent-step saving**: `initialTimeout`, about 103 of 132 s, derived; spoken steps unchanged | as 1 for the walk; the one-go read is a cross-check, not evidence (runner result pending) | the stream's 175 s; drops the Control press; needs our own idle rule | as 1 if merged; as 3 if forked |
+| **3 speed** | **most of the silent-step saving**: `initialTimeout`, about 103 of 132 s, derived; spoken steps unchanged | as 1 for the walk; the one-go read took 9 to 38 ms on small pages and equals the walk except line 1; a cross-check, never evidence | the stream's 175 s; drops the Control press; needs our own idle rule | as 1 if merged; as 3 if forked |
 | **4 Foresay** | no help: 0 of 48 explained | **8 of 20 directly** (judgement), 0 today | same 8, no more than 2 | no help unless upstream takes the buffer |
 | **5 lifecycle** | the shim is silently retired and the fault it covers remains (no keepalive) | we write reset, settings-as-code and the main-thread ping on the NVDA side, and keep guidepup's start and stop | we own start, stop and reset, and must restart NVDA when it exits (it did once in A11-794's hold) | upstream owns start and stop; our fixes wait on its pace |
 | **6 other readers** | VoiceOver and Orca stay; JAWS, Narrator absent | VoiceOver and Orca stay under the adapter; others are new work | **lost**: VoiceOver and Orca drivers | stay, and #123 and #125 could be worked on |
@@ -321,7 +332,7 @@ It is the smallest change that fixes the problem we know we have. If a fleet box
 
 ## What was not checked
 
-- **The Windows runner result** is reported above under angle 3 only if the workflow ran; a failure there is reported as "not measured".
+- **The Windows runner** measured three small hand-written pages only (angle 3). Nothing about page size, or a real fleet page.
 - **No fleet box was used.** No buffer was read from a real fleet page. Every richer-trace answer in angle 4 is a counterfactual.
 - **A11-799's live test of the client** was not used. Its step 1 (the drive harness and an offline baseline from A11-794's evidence, `measure/drive/`, `measure/results/drive_baseline.json`) is on `main`; **no live result is**, so the questions stay open: whether an emulated key cancels speech like a physical one, and the client's own keys on a real box.
 - **Whether any fleet box can be reached** for the advisories: not checked, by the plan's instruction.
