@@ -10,11 +10,11 @@ Streams everything the NVDA screen reader says, as it says it. Not affiliated wi
 - **A small Node client** (`client/`, TypeScript, no runtime dependencies) with the calls a screen-reader test worker uses most: press a key, perform a keyboard command, read the phrases of a step, wait until idle.
 - **A measurement** (`docs/spike-report.md`) against NVDA's own debug log and against guidepup, so that the choice to adopt it or not rests on numbers.
 
-The add-on and the client are written and tested; the measurement beside guidepup is the next step of the spike, so `docs/spike-report.md` does not exist yet. `docs/protocol.md` is the one description of the messages.
+The add-on and the client are written and tested, and the measurement beside guidepup is done: `docs/spike-report.md` has the figures and the recommendation, and `measure/` the scripts and the derived results behind it. `docs/protocol.md` is the one description of the messages.
 
 ## Running the tests
 
-`pnpm install --frozen-lockfile`, then `pnpm test` for the Node client and `python3 -m unittest discover -s addon -p 'test_*.py'` for the add-on. Neither needs NVDA or Windows: the add-on's tests run against stand-ins for the NVDA modules. `NVDA_SOURCE_CHECK=1` adds a test that reads NVDA's source at the tag the add-on was tested against (`release-2026.1.1`) and checks every name the add-on uses from NVDA; it needs the network.
+`pnpm install --frozen-lockfile`, then `pnpm test` for the Node client and `python3 -m unittest discover -s addon -p 'test_*.py'` for the add-on, and `python3 -I -m unittest discover -s measure -p 'test_*.py'` for the measurement scripts. None needs NVDA or Windows: the add-on's tests run against stand-ins for the NVDA modules. `NVDA_SOURCE_CHECK=1` adds a test that reads NVDA's source at the tag the add-on was tested against (`release-2026.1.1`) and checks every name the add-on uses from NVDA; it needs the network.
 
 ## Licence and credit
 

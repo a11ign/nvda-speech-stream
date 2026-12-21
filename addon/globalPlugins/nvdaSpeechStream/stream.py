@@ -76,8 +76,8 @@ def _plain(value):
 def serialise_sequence(sequence):
     """(raw, text, commands) of one speech sequence.
 
-    `raw` is the sequence's repr: what NVDA's `Speaking [...]` log line holds, before NVDA's own language-command
-    normalisation. `text` joins the strings with one space. `commands` lists every non-string item with its public fields.
+    `raw` is the sequence's repr, taken before NVDA adds language-change commands and drops empty strings, so it is not
+    byte-for-byte what NVDA's `Speaking [...]` log line holds (see docs/protocol.md). `text` joins the strings with one space. `commands` lists every non-string item with its public fields.
     """
     items = list(sequence)
     commands = []

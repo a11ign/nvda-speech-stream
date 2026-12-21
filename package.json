@@ -28,6 +28,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "test": "rstest run",
-    "test:python": "python3 -m unittest discover -s addon -p 'test_*.py'"
+    "test:python": "python3 -m unittest discover -s addon -p 'test_*.py' && python3 -I -m unittest discover -s measure -p 'test_*.py'"
   }
 }

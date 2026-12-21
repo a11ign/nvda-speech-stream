@@ -1,22 +1,31 @@
-Step 2 of 3 of A11-794: the NVDA add-on (`addon/`, a global plugin that streams every speech sequence as JSON lines over a loopback socket, with `gesture`, `speech`, `cancel`, `settled`, `idle` and `audioDone` events, a trigger and a source object on each utterance) and the Node client (`client/`: `connect`, `press`, `perform`, `phraseLog`, `waitUntilIdle`, `close`). `docs/protocol.md` describes the messages and `test/fixtures/session.jsonl` is the one fixture both sides test against. Nothing is installed on a box in this step, and nothing is published: the package is `private`.
-
-The Windows smoke workflow (`.github/workflows/windows-smoke.yml`) is on the plan's Paths (`.github/workflows/`). Its `permissions:` block is `contents: read` only, the least a checkout needs; it runs on `pull_request`, uses no secret, and is not part of `gate`.
+Step 3 of 3 of A11-794: the measurement and the report. `docs/spike-report.md` gives the utterance match (5,932 of 5,932 against NVDA's own log), the time per step, what the stream records beyond guidepup, a RESILIENCE section, and one recommendation (do not switch yet; what it would take). `measure/` holds the scripts that produced it (`compare.py`, `report.py`, `totals.py`, with Python tests) and `measure/results/`, which is derived counts and a few short examples only. The two boxes of the hold were restored and read back (quoted in the report).
 
 Acceptance:
 ```bash
 set -euo pipefail
 pnpm install --frozen-lockfile
-pnpm exec dependabot-config --check
 pnpm run typecheck
 pnpm run lint
-# The client's tests, including the interop test that runs the add-on's own Python core against the client.
 pnpm test
-# The add-on's tests, as ci.yml's python job runs them. No NVDA, no Windows.
-python3 -m unittest discover -s addon -p 'test_*.py' -v
-# Every name the add-on uses from NVDA exists in NVDA's source at release-2026.1.1 (needs the network).
-NVDA_SOURCE_CHECK=1 python3 -m unittest discover -s addon -p 'test_nvda_names.py' -v
-# The protocol document names every event type the code sends.
-for type in hello gesture speech cancel settled idle audioDone dropped heartbeat error; do grep -q "\`$type\`" docs/protocol.md; done
+# The add-on's tests and the measurement scripts' tests, as ci.yml's python job runs them.
+python3 -m unittest discover -s addon -p 'test_*.py'
+python3 -I -m unittest discover -s measure -p 'test_*.py' -v
+# The report's totals are recomputed from measure/results/ and each one appears in the report.
+tr -d ',' < docs/spike-report.md > "${TMPDIR:-/tmp}/spike-report.nocommas"
+python3 -I measure/totals.py | while IFS= read -r line; do value="${line##*: }"; grep -q -F -w -- "$value" "${TMPDIR:-/tmp}/spike-report.nocommas" || { echo "not in the report: $line"; exit 1; }; done
+# The match is complete, and the bar is 99.9%.
+python3 -I measure/totals.py | grep -E '^utterances (missing|extra): 0$' | wc -l | grep -qx 2
+# Every page has a row, or is named missing.
+for page in 18135 18103 18117 18118 18182 18174 18501 18181; do grep -q "^| \**$page" docs/spike-report.md; done
+# The comparison script reproduces A11-790's own figure, and the results can be recomputed, on a host that kept the hold's files.
+E=/home/agent/.local/state/atomaut/tickets/A11-794/evidence
+if [ -d "$E/logs794" ]; then
+  A790=/home/agent/.local/state/atomaut/tickets/A11-790/evidence
+  python3 -I measure/compare.py readthrough --witness "$A790/witness" --logs "$A790/logs" | grep -qx '1585 of 1587 read-through utterances matched'
+  OUT=$(mktemp -d)
+  python3 -I measure/report.py --logs "$E/logs794" --jobs "$E/fetched" --gate "$E/gate793" --debug-only "$A790/witness" --out "$OUT"
+  diff -r "$OUT" measure/results
+fi
 # Nothing private is committed.
 ! git grep -n -E '192\.168\.|\.ts\.net|100\.[0-9]+\.[0-9]+\.[0-9]+' -- . ':!pnpm-lock.yaml' ':!.acceptance'
 ```
