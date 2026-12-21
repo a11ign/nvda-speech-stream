@@ -59,6 +59,13 @@ describe("the page wait", () => {
     assert.equal(states.length, 0);
   });
 
+  test("a page that is complete but whose NVDA never goes quiet is a failed wait, never a success", async () => {
+    const c = clock();
+    const result = await waitForPage({ ...c, readyState: async () => "complete", settle: async () => Promise.reject(new Error("timed out after 29500 ms waiting for idle")), limitMs: 5000 });
+    assert.equal(result.ok, false);
+    assert.equal(!result.ok && result.lastState, "complete, but NVDA never went quiet");
+  });
+
   test("CDP that cannot answer counts as not complete, never as complete", async () => {
     const c = clock();
     const result = await waitForPage({ ...c, readyState: async () => Promise.reject(new Error("no target")), settle: async () => undefined, limitMs: 1000 });

@@ -29,8 +29,12 @@ export async function waitForPage(env: PageWaitEnv): Promise<PageWaitResult> {
     if ((await read()) === "complete") {
       await env.sleep(quiet);
       const left = Math.max(1, limit - (env.now() - started));
-      await env.settle(left).catch(() => undefined); // a settle that runs out shows as the limit below
-      if ((await read()) === "complete") return { ok: true, waitedMs: env.now() - started };
+      const wentQuiet = await env.settle(left).then(() => true, () => false);
+      if (!wentQuiet) {
+        // NVDA never went quiet (or the client failed): the page is not done, however complete it says it is. The limit ends the wait.
+        last = "complete, but NVDA never went quiet";
+        await env.sleep(poll);
+      } else if ((await read()) === "complete") return { ok: true, waitedMs: env.now() - started };
     } else {
       await env.sleep(poll);
     }
