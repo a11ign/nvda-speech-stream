@@ -1,5 +1,7 @@
 Step 2 of 3 of A11-794: the NVDA add-on (`addon/`, a global plugin that streams every speech sequence as JSON lines over a loopback socket, with `gesture`, `speech`, `cancel`, `settled`, `idle` and `audioDone` events, a trigger and a source object on each utterance) and the Node client (`client/`: `connect`, `press`, `perform`, `phraseLog`, `waitUntilIdle`, `close`). `docs/protocol.md` describes the messages and `test/fixtures/session.jsonl` is the one fixture both sides test against. Nothing is installed on a box in this step, and nothing is published: the package is `private`.
 
+The Windows smoke workflow (`.github/workflows/windows-smoke.yml`) is on the plan's Paths (`.github/workflows/`). Its `permissions:` block is `contents: read` only, the least a checkout needs; it runs on `pull_request`, uses no secret, and is not part of `gate`.
+
 Acceptance:
 ```bash
 set -euo pipefail
