@@ -191,15 +191,19 @@ def plans(logs_dir, jobs_dir, pages):
 # ---- the hold's own records (step 2): the drive's JSON-lines files, summarised into derived counts ----
 
 def read_jsonl(path):
+    """The records of a JSON-lines file. Only a cut-off LAST line (a crash or a kill) is skipped; a malformed line before it is an error."""
     if not os.path.exists(path):
         return []
-    rows = []
     with open(path, encoding="utf-8") as handle:
-        for line in handle:
-            try:
-                rows.append(json.loads(line))
-            except ValueError:
-                continue  # the last line of a file cut off by a crash or a kill
+        lines = [line for line in handle if line.strip()]
+    rows = []
+    for number, line in enumerate(lines, 1):
+        try:
+            rows.append(json.loads(line))
+        except ValueError as error:
+            if number == len(lines):
+                continue
+            raise ValueError("%s line %d is not JSON, and it is not the last line: %s" % (path, number, error)) from error
     return rows
 
 
