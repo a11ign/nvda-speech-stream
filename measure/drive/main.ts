@@ -13,7 +13,7 @@ import { openEdge } from "./edge.ts";
 import { FAULT_TIMES, type FaultKind, runFault } from "./faults.ts";
 import { TcpHelper } from "./helper.ts";
 import { JsonlLog } from "./log.ts";
-import { generatedParts, parsePlan, toParts } from "./plan.ts";
+import { chooseParts, generatedParts, parsePlan, toParts } from "./plan.ts";
 import { FaultProxy } from "./proxy.ts";
 import { PAUSE_MS, runPart, type RunEnv } from "./run.ts";
 
@@ -36,22 +36,13 @@ interface Run {
   helperPort: number;
 }
 
-/** The parts `--parts` names, in the plan's order. A name no part has is a mistake, not an empty run. */
-function chosen<T extends { name: string }>(parts: T[]): T[] {
-  if (values.parts === undefined) return parts;
-  const names = values.parts.split(",");
-  const unknown = names.filter((name) => !parts.some((part) => part.name === name));
-  if (unknown.length > 0) throw new Error(`--parts names no part: ${unknown.join(", ")} (this run has ${parts.map((part) => part.name).join(", ")})`);
-  return parts.filter((part) => names.includes(part.name));
-}
-
 async function replay(run: Run, page: string): Promise<void> {
   const parts = toParts(parsePlan(readFileSync(values.plan ?? "", "utf8")));
-  for (const part of chosen(parts)) await runPart(run.env, page, part);
+  for (const part of chooseParts(parts, values.parts)) await runPart(run.env, page, part);
 }
 
 async function pauseWalk(run: Run, page: string): Promise<void> {
-  for (const part of chosen(generatedParts(Number(values.tabs)))) await runPart(run.env, page, part);
+  for (const part of chooseParts(generatedParts(Number(values.tabs)), values.parts)) await runPart(run.env, page, part);
 }
 
 async function cancelTest(run: Run): Promise<void> {
