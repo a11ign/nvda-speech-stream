@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Nested page</title></head>
+<body>
+<header><h1>Nested page</h1><nav aria-label="Main menu"><ul><li><a href="#a">Home</a></li><li><a href="#b">News</a></li></ul></nav></header>
+<main>
+  <section aria-label="Intro"><h2>Intro</h2><p>Text in a labelled region.</p>
+    <ul><li>One</li><li>Two<ul><li>Two point one</li></ul></li><li>Three</li></ul>
+  </section>
+  <section aria-label="Data"><h2>Data</h2>
+    <table><caption>Scores</caption>
+      <thead><tr><th>Name</th><th>Score</th></tr></thead>
+      <tbody><tr><td>Ada</td><td>10</td></tr><tr><td>Grace</td><td>12</td></tr></tbody>
+    </table>
+  </section>
+  <form aria-label="Contact"><h2>Contact</h2>
+    <label for="n">Name</label><input id="n" type="text">
+    <label for="e">Email</label><input id="e" type="email">
+    <fieldset><legend>Colour</legend><label><input type="radio" name="c" checked> Red</label><label><input type="radio" name="c"> Blue</label></fieldset>
+    <button type="button">Send</button>
+  </form>
+</main>
+<footer><p>Footer text</p></footer>
+</body></html>
