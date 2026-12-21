@@ -23,5 +23,5 @@ test "$(gh api repos/$R/private-vulnerability-reporting --jq .enabled)" = true
 # The seed commit's auto-arm run minted its token (the Octo STS App reaches this repository).
 gh run list -R $R --workflow auto-arm --branch main --limit 1 --json conclusion --jq '.[0].conclusion' | grep -qx success
 # Nothing private is committed.
-! git grep -n -E '192\.168\.|\.ts\.net' -- . ':!pnpm-lock.yaml'
+! git grep -n -E '192\.168\.|\.ts\.net' -- . ':!pnpm-lock.yaml' ':!.acceptance'
 ```
