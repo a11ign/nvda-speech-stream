@@ -287,7 +287,8 @@ def hold_cancel(results):
             row["cancelled"] += bool(t["cancelled"])
             row["long_read_not_speaking"] += "note" in t
             if t["cancelled"]:
-                row["ms"].append(t["cancelMs"]) if t["cancelMs"] is not None else None
+                if t["cancelMs"] is not None:
+                    row["ms"].append(t["cancelMs"])
                 key = "no_speech" if t["beforeNewSpeech"] is None else ("before_new_speech" if t["beforeNewSpeech"] else "after_new_speech")
                 row[key] += 1
         out[box] = {"%s/%s" % k: {**{f: v for f, v in row.items() if f != "ms"}, "cancel_ms": spread(row["ms"])} for k, row in sorted(table.items())}
