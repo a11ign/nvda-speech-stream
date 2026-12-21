@@ -1,0 +1,370 @@
+{
+ "14": {
+  "cut": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 5,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 866,
+    "median": 634,
+    "min": 462,
+    "n": 5
+   },
+   "seconds_to_detect": {
+    "max": 0,
+    "median": 0,
+    "min": 0,
+    "n": 5
+   },
+   "silent": 0,
+   "trials": 5,
+   "uncounted": 0,
+   "via": {
+    "closed socket": 5
+   }
+  },
+  "kill": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 3,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 8269,
+    "median": 4597,
+    "min": 4284,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 0.29,
+    "median": 0.05,
+    "min": 0.04,
+    "n": 3
+   },
+   "silent": 0,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "closed socket": 3
+   }
+  },
+  "restart": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 3,
+   "checked_unknown": 0,
+   "detected": 0,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 6484,
+    "median": 5488,
+    "min": 4570,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": null,
+    "median": null,
+    "min": null,
+    "n": 0
+   },
+   "silent": 3,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {}
+  },
+  "stall": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 5,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 602,
+    "median": 395,
+    "min": 372,
+    "n": 5
+   },
+   "seconds_to_detect": {
+    "max": 3.75,
+    "median": 3.02,
+    "min": 3,
+    "n": 5
+   },
+   "silent": 0,
+   "trials": 5,
+   "uncounted": 0,
+   "via": {
+    "heartbeat": 5
+   }
+  },
+  "suspend-after-utterance": {
+   "checked_cut_off": 2,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 1,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 11013,
+    "median": 10934,
+    "min": 527,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 3.59,
+    "median": 3.59,
+    "min": 3.59,
+    "n": 1
+   },
+   "silent": 2,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "heartbeat": 1
+   }
+  },
+  "suspend-before-key": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 3,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 474,
+    "median": 405,
+    "min": 389,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 10.8,
+    "median": 10.34,
+    "min": 10.33,
+    "n": 3
+   },
+   "silent": 0,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "step timeout": 3
+   }
+  },
+  "suspend-on-gesture": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 2,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 676,
+    "median": 539,
+    "min": 493,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 9.99,
+    "median": 6.5,
+    "min": 3.02,
+    "n": 2
+   },
+   "silent": 0,
+   "trials": 3,
+   "uncounted": 1,
+   "via": {
+    "heartbeat": 1,
+    "step timeout": 1
+   }
+  }
+ },
+ "16": {
+  "cut": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 5,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 956,
+    "median": 571,
+    "min": 521,
+    "n": 5
+   },
+   "seconds_to_detect": {
+    "max": 0,
+    "median": 0,
+    "min": 0,
+    "n": 5
+   },
+   "silent": 0,
+   "trials": 5,
+   "uncounted": 0,
+   "via": {
+    "closed socket": 5
+   }
+  },
+  "kill": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 1,
+   "checked_unknown": 0,
+   "detected": 2,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 6405,
+    "median": 4729,
+    "min": 4272,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 0.04,
+    "median": 0.0,
+    "min": 0.03,
+    "n": 2
+   },
+   "silent": 1,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "closed socket": 2
+   }
+  },
+  "restart": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 2,
+   "checked_unknown": 0,
+   "detected": 1,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 5855,
+    "median": 4935,
+    "min": 4907,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 0.73,
+    "median": 0.73,
+    "min": 0.73,
+    "n": 1
+   },
+   "silent": 2,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "closed socket": 1
+   }
+  },
+  "stall": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 5,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 481,
+    "median": 403,
+    "min": 379,
+    "n": 5
+   },
+   "seconds_to_detect": {
+    "max": 3.75,
+    "median": 3.03,
+    "min": 3,
+    "n": 5
+   },
+   "silent": 0,
+   "trials": 5,
+   "uncounted": 0,
+   "via": {
+    "heartbeat": 5
+   }
+  },
+  "suspend-after-utterance": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 3,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 537,
+    "median": 510,
+    "min": 506,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 3.66,
+    "median": 3.62,
+    "min": 3.62,
+    "n": 3
+   },
+   "silent": 0,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "heartbeat": 3
+   }
+  },
+  "suspend-before-key": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 3,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 433,
+    "median": 392,
+    "min": 387,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 10.43,
+    "median": 10.36,
+    "min": 10.32,
+    "n": 3
+   },
+   "silent": 0,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "step timeout": 3
+   }
+  },
+  "suspend-on-gesture": {
+   "checked_cut_off": 0,
+   "checked_finished_before_the_fault": 0,
+   "checked_unknown": 0,
+   "detected": 3,
+   "never_recovered": 0,
+   "no_effect": 0,
+   "recovered_ms": {
+    "max": 656,
+    "median": 493,
+    "min": 434,
+    "n": 3
+   },
+   "seconds_to_detect": {
+    "max": 10,
+    "median": 9.99,
+    "min": 3.02,
+    "n": 3
+   },
+   "silent": 0,
+   "trials": 3,
+   "uncounted": 0,
+   "via": {
+    "heartbeat": 1,
+    "step timeout": 2
+   }
+  }
+ }
+}

@@ -97,7 +97,7 @@ export interface PartResult {
   page: string;
   part: string;
   steps: StepRecord[];
-  /** The part stopped at this step because the client failed. A page wait that ran out does not stop it. */
+  /** The part stopped at this step because the client failed. A page wait that ran out, or one step that timed out, does not stop it. */
   abortedAt: number | null;
 }
 
@@ -105,10 +105,15 @@ export interface PartResult {
 export async function runPart(env: RunEnv, page: string, part: Part): Promise<PartResult> {
   const steps: StepRecord[] = [];
   if (part.resetFocusFirst && env.resetFocus) env.log.write("resetFocus", { page, part: part.name, result: await env.resetFocus().catch((e) => ({ error: (e as Error).message })) });
+  let timedOutBefore = false;
   for (const [index, key] of part.keys.entries()) {
     const record = await runStep(env, page, part.name, index, key);
     steps.push(record);
-    if (record.error && !record.pageWait) return { page, part: part.name, steps, abortedAt: index };
+    // One step that never went quiet (a key that starts a long read) is a failed step, and the next key goes on. A closed or half-open
+    // socket, or a second step in a row that timed out, is the client failing: a later key would only repeat the error.
+    const timedOut = /timed out after/.test(record.error ?? "");
+    if (record.error && !record.pageWait && !(timedOut && !timedOutBefore)) return { page, part: part.name, steps, abortedAt: index };
+    timedOutBefore = timedOut;
   }
   return { page, part: part.name, steps, abortedAt: null };
 }

@@ -34,3 +34,12 @@ export function generatedParts(tabStops: number, downArrows = 100, letters = 60)
     { name: "letters", keys: sweep },
   ];
 }
+
+/** The parts `--parts` names (comma separated), in the plan's order; all of them when it is absent. A name no part has is a mistake, not an empty run. */
+export function chooseParts<T extends { name: string }>(parts: T[], option: string | undefined): T[] {
+  if (option === undefined) return parts;
+  const names = option.split(",");
+  const unknown = names.filter((name) => !parts.some((part) => part.name === name));
+  if (unknown.length > 0) throw new Error(`--parts names no part: ${unknown.join(", ")} (this run has ${parts.map((part) => part.name).join(", ")})`);
+  return parts.filter((part) => names.includes(part.name));
+}

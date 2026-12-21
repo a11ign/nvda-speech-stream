@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { generatedParts, parsePlan, SWEEP_LETTERS, toParts } from "./plan.ts";
+import { chooseParts, generatedParts, parsePlan, SWEEP_LETTERS, toParts } from "./plan.ts";
 
 describe("plans", () => {
   test("a plan names its page and its parts, and a bad one says what is wrong", () => {
@@ -22,5 +22,21 @@ describe("plans", () => {
     assert.equal(letters?.keys.length, 60);
     assert.ok(letters?.keys.every((k) => SWEEP_LETTERS.includes(k)));
     assert.equal(walk?.resetFocusFirst, true);
+  });
+});
+
+describe("--parts", () => {
+  const parts = [{ name: "read-through" }, { name: "letters-h" }, { name: "tab-walk" }];
+  test("no option keeps every part; names keep the plan's order, whatever order they are given in", () => {
+    assert.deepEqual(chooseParts(parts, undefined), parts);
+    assert.deepEqual(chooseParts(parts, "tab-walk,read-through").map((p) => p.name), ["read-through", "tab-walk"]);
+  });
+  test("a name no part has, a misspelling or an empty option is an error that lists what the run has", () => {
+    assert.throws(() => chooseParts(parts, "tab_walk"), /names no part: tab_walk .*read-through, letters-h, tab-walk/);
+    assert.throws(() => chooseParts(parts, ""), /names no part: /);
+    assert.throws(() => chooseParts(parts, "read-through,nope"), /names no part: nope/);
+  });
+  test("the generated parts for pause mode can be chosen by name", () => {
+    assert.deepEqual(chooseParts(generatedParts(3), "tab-walk").map((p) => p.name), ["tab-walk"]);
   });
 });
