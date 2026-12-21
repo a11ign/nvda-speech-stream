@@ -10,6 +10,8 @@ pnpm exec dependabot-config --check
 pnpm run typecheck
 pnpm run lint
 pnpm test
+# The Python job's command, as ci.yml runs it.
+python3 -m unittest discover -s addon -p 'test_*.py' -v
 # The repository is public, GPL-3.0, and unpublishable.
 test "$(gh api repos/$R --jq .private)" = false
 grep -q 'GNU GENERAL PUBLIC LICENSE' LICENSE
