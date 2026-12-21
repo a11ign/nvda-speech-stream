@@ -12,6 +12,10 @@ Streams everything the NVDA screen reader says, as it says it. Not affiliated wi
 
 The add-on and the client are written and tested, and the measurement beside guidepup is done: `docs/spike-report.md` has the figures and the recommendation, and `measure/` the scripts and the derived results behind it. `docs/protocol.md` is the one description of the messages.
 
+## The client drive (A11-799)
+
+`measure/drive/` is a harness in which the client alone presses every key on a box: a settle policy per key (`policy.ts`), a page wait, a replay of the keys guidepup pressed, a pause mode that counts late utterances, a cancel test, and a fault runner with its proxy and a PowerShell helper. `measure/drive_compare.py` rebuilds a capture's lists from a saved stream and compares them with guidepup's. Run `python3 -I measure/drive_compare.py baseline --help`. The drive is for a hold of boxes under the fleet's own method, never for a worker's shell.
+
 ## Running the tests
 
 `pnpm install --frozen-lockfile`, then `pnpm test` for the Node client and `python3 -m unittest discover -s addon -p 'test_*.py'` for the add-on, and `python3 -I -m unittest discover -s measure -p 'test_*.py'` for the measurement scripts. None needs NVDA or Windows: the add-on's tests run against stand-ins for the NVDA modules. `NVDA_SOURCE_CHECK=1` adds a test that reads NVDA's source at the tag the add-on was tested against (`release-2026.1.1`) and checks every name the add-on uses from NVDA; it needs the network.

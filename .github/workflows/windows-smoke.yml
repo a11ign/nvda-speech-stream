@@ -6,7 +6,7 @@ name: windows-smoke
 
 on:
   pull_request:
-    paths: ["addon/**", "client/**", "test/windows-smoke.mjs", ".github/workflows/windows-smoke.yml"]
+    paths: ["addon/**", "client/**", "measure/drive/**", "test/windows-smoke.mjs", ".github/workflows/windows-smoke.yml"]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
   smoke:
     if: github.event.pull_request.draft == false
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

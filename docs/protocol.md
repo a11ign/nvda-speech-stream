@@ -69,7 +69,10 @@ Only when `commands` is on. One line each:
 
 ```json
 {"type":"key","key":"NVDA+downArrow","id":7}
+{"type":"key","key":"tab","id":8,"settleMs":250}
 ```
+
+`settleMs` is optional. When present it is the quiet window of this key's step only, and the `idle` that ends the step reports it in its own `settleMs`; without it the setting applies, as before. A value that is not a whole number from 0 to 5000 (a string, a decimal, a boolean, a negative number) is an `error` event carrying the key's `id`, and the key is not pressed. It adds an optional field to a message the add-on reads, so the protocol stays at version 1: a client that never sends it behaves as before, and an add-on that predates it ignores it.
 
 `key` is a name `KeyboardInputGesture.fromName` accepts. The add-on queues the key on NVDA's main thread and emulates it with
 `inputCore.manager.emulateGesture`; the `gesture` event that follows carries `commandId: 7`, and so does the `idle` that ends the step.
@@ -79,6 +82,6 @@ No Control press comes first: NVDA cancels speech on a key by itself. A line tha
 
 A key's trigger (`{"kind":"key"}`) lasts from its `gesture` to the `idle` that ends the step, because NVDA runs a key's script after the gesture's decider has returned.
 
-`SpeechStreamClient` (`client/`): `connect`, `press(key)`, `perform(chords)`, `phraseLog(step)`, `waitUntilIdle()` and `close()`.
+`SpeechStreamClient` (`client/`): `connect`, `press(key, { settleMs })`, `perform(chords)`, `phraseLog(step)`, `waitUntilIdle()` and `close()`. Two lower calls exist for tests that must act while a step is running: `sendKey(key, { settleMs })` sends at once and returns the command id (no queue, no step), and `onEvent(listener)` hears every event, heartbeats included.
 `press` calls run one at a time. A step ends at the first `idle` whose `after` is at or past the step's own `gesture`, so a key pressed by hand meanwhile does not leave it waiting; a `dropped` event rejects the step in progress, because its record is no longer whole. It splits the stream on newlines, so two messages in one chunk or one over two chunks are both read. A closed socket, a half-open one
 (nothing for `heartbeatTimeoutMs`), a malformed line and a step that never reaches `idle` are all errors, never a hang.

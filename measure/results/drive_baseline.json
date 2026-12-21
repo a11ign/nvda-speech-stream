@@ -1,0 +1,1094 @@
+{
+ "boxes": {
+  "14": {
+   "captures": [
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 0,
+       "equal": 133,
+       "extra": 23,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 156,
+       "record": 133,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 22,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 10,
+       "rebuilt": 22,
+       "record": 32,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 3,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 3,
+       "record": 3,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 3,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 4,
+       "record": 3,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 21,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 22,
+       "record": 21,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 6,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 6,
+       "record": 7,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 50,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 7,
+       "rebuilt": 50,
+       "record": 57,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 4,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 4,
+       "record": 4,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 0,
+       "equal": 279,
+       "extra": 29,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 308,
+       "record": 280,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18182",
+     "read_through": {
+      "matched": 278,
+      "of": 278
+     }
+    },
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 0,
+       "equal": 150,
+       "extra": 10,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 160,
+       "record": 150,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 10,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 10,
+       "record": 11,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 15,
+       "extra": 3,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 18,
+       "record": 15,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 22,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 3,
+       "rebuilt": 23,
+       "record": 25,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 5,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 5,
+       "record": 6,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 48,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 13,
+       "rebuilt": 48,
+       "record": 61,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 6,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 6,
+       "record": 6,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 1,
+       "equal": 467,
+       "extra": 21,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 489,
+       "record": 469,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18174",
+     "read_through": {
+      "matched": 468,
+      "of": 468
+     }
+    },
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 2,
+       "equal": 86,
+       "extra": 22,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 110,
+       "record": 88,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 2,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 2,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 2,
+       "direction": "backward",
+       "equal": 22,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 24,
+       "record": 24,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 23,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 23,
+       "record": 23,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 3,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 2,
+       "rebuilt": 4,
+       "record": 5,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 2,
+       "direction": "backward",
+       "equal": 46,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 3,
+       "rebuilt": 48,
+       "record": 51,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 3,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 3,
+       "record": 3,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 0,
+       "equal": 1,
+       "extra": 3,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 4,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18118",
+     "read_through": {
+      "matched": 1,
+      "of": 1
+     }
+    },
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 0,
+       "equal": 20,
+       "extra": 22,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 42,
+       "record": 20,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 2,
+       "direction": "backward",
+       "equal": 35,
+       "extra": 2,
+       "later_utterances": 0,
+       "missing": 18,
+       "rebuilt": 39,
+       "record": 55,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 1,
+       "direction": "backward",
+       "equal": 9,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 11,
+       "record": 10,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 2,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 2,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 44,
+       "extra": 2,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 46,
+       "record": 44,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 1,
+       "direction": "forward",
+       "equal": 5,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 6,
+       "record": 6,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 0,
+       "equal": 44,
+       "extra": 9,
+       "later_utterances": 0,
+       "missing": 3,
+       "rebuilt": 53,
+       "record": 47,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18181",
+     "read_through": {
+      "matched": 43,
+      "of": 44
+     }
+    }
+   ],
+   "late_outside_captures": {},
+   "late_utterances": {
+    "18174": {
+     "NVDA+t": 1
+    },
+    "18181": {
+     "enter": 4,
+     "h": 2
+    },
+    "18182": {
+     "tab": 7
+    }
+   }
+  },
+  "16": {
+   "captures": [
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 0,
+       "equal": 150,
+       "extra": 22,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 172,
+       "record": 150,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 43,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 3,
+       "rebuilt": 43,
+       "record": 46,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 2,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 3,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 1,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 2,
+       "record": 1,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 1,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 1,
+       "record": 1,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 49,
+       "extra": 8,
+       "later_utterances": 0,
+       "missing": 2,
+       "rebuilt": 57,
+       "record": 51,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 1,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 1,
+       "record": 1,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 1,
+       "equal": 203,
+       "extra": 59,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 263,
+       "record": 205,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18135",
+     "read_through": {
+      "matched": 204,
+      "of": 204
+     }
+    },
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 0,
+       "equal": 150,
+       "extra": 15,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 165,
+       "record": 150,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 8,
+       "extra": 2,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 10,
+       "record": 9,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 24,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 19,
+       "rebuilt": 24,
+       "record": 43,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 23,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 12,
+       "rebuilt": 23,
+       "record": 35,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 5,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 2,
+       "rebuilt": 5,
+       "record": 7,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 1,
+       "direction": "backward",
+       "equal": 46,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 11,
+       "rebuilt": 48,
+       "record": 58,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 6,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 6,
+       "record": 6,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 2,
+       "equal": 315,
+       "extra": 7,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 324,
+       "record": 318,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18117",
+     "read_through": {
+      "matched": 317,
+      "of": 317
+     }
+    },
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 0,
+       "equal": 76,
+       "extra": 34,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 110,
+       "record": 76,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 8,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 2,
+       "rebuilt": 8,
+       "record": 10,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 2,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 2,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 15,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 16,
+       "record": 15,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 15,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 16,
+       "record": 15,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 4,
+       "extra": 2,
+       "later_utterances": 0,
+       "missing": 3,
+       "rebuilt": 6,
+       "record": 7,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 50,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 4,
+       "rebuilt": 50,
+       "record": 54,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 5,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 5,
+       "record": 5,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 0,
+       "equal": 112,
+       "extra": 3,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 115,
+       "record": 113,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18103",
+     "read_through": {
+      "matched": 112,
+      "of": 112
+     }
+    },
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 0,
+       "equal": 20,
+       "extra": 22,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 42,
+       "record": 20,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 2,
+       "direction": "backward",
+       "equal": 35,
+       "extra": 2,
+       "later_utterances": 0,
+       "missing": 18,
+       "rebuilt": 39,
+       "record": 55,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 1,
+       "direction": "backward",
+       "equal": 9,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 11,
+       "record": 10,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 2,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 2,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 44,
+       "extra": 2,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 46,
+       "record": 44,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 1,
+       "direction": "forward",
+       "equal": 5,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 6,
+       "record": 6,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 0,
+       "equal": 44,
+       "extra": 9,
+       "later_utterances": 0,
+       "missing": 3,
+       "rebuilt": 53,
+       "record": 47,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18181",
+     "read_through": {
+      "matched": 43,
+      "of": 44
+     }
+    },
+    {
+     "lists": {
+      "interaction.focusOrder": {
+       "changed": 2,
+       "equal": 86,
+       "extra": 22,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 110,
+       "record": 88,
+       "steps_with_later_utterances": 0
+      },
+      "structure.formFields": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 2,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 2,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      },
+      "structure.frames": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "structure.graphics": {
+       "changed": 2,
+       "direction": "backward",
+       "equal": 22,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 24,
+       "record": 24,
+       "steps_with_later_utterances": 0
+      },
+      "structure.headings": {
+       "changed": 0,
+       "direction": "backward",
+       "equal": 23,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 23,
+       "record": 23,
+       "steps_with_later_utterances": 0
+      },
+      "structure.landmarks": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 3,
+       "extra": 1,
+       "later_utterances": 0,
+       "missing": 2,
+       "rebuilt": 4,
+       "record": 5,
+       "steps_with_later_utterances": 0
+      },
+      "structure.links": {
+       "changed": 2,
+       "direction": "backward",
+       "equal": 46,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 3,
+       "rebuilt": 48,
+       "record": 51,
+       "steps_with_later_utterances": 0
+      },
+      "structure.lists": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 3,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 3,
+       "record": 3,
+       "steps_with_later_utterances": 0
+      },
+      "structure.tableCells": {
+       "changed": 0,
+       "direction": "forward",
+       "equal": 0,
+       "extra": 0,
+       "later_utterances": 0,
+       "missing": 0,
+       "rebuilt": 0,
+       "record": 0,
+       "steps_with_later_utterances": 0
+      },
+      "transcript": {
+       "changed": 0,
+       "equal": 1,
+       "extra": 3,
+       "later_utterances": 0,
+       "missing": 1,
+       "rebuilt": 4,
+       "record": 2,
+       "steps_with_later_utterances": 0
+      }
+     },
+     "page": "18118",
+     "read_through": {
+      "matched": 1,
+      "of": 1
+     }
+    }
+   ],
+   "late_outside_captures": {},
+   "late_utterances": {
+    "18117": {
+     "NVDA+t": 1
+    },
+    "18135": {
+     "NVDA+t": 1,
+     "control+home": 4,
+     "enter": 1
+    },
+    "18181": {
+     "enter": 4,
+     "h": 1
+    }
+   }
+  }
+ },
+ "window_ms": 250
+}
