@@ -312,7 +312,7 @@ At 0.41.1 with `initialTimeout = 250`, a silent step would be about 515 ms (**De
 
 ### 2.3 Time budget for one typical capture
 
-**Derived** from the spike report's 9 captures, 5,915 key steps. The floor is summed over 5,759 of them (those with a Control press to pair with and an `idle`, `measure/report.py` `saving_by_page`), with 138 silent steps:
+**Derived** from the spike report's 9 captures, 5,915 key steps. The floor is summed over 5,759 of them (those with a Control press to pair with and a `settled` event, `measure/report.py` `saving_by_page`), with 138 silent steps:
 
 | item | over 9 captures | per capture |
 |---|---|---|

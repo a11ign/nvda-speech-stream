@@ -92,7 +92,7 @@ Two things planning found change the review, and neither was in the ticket:
 
 *Can the add-on read the buffer in one go, instead of arrowing line by line?*
 
-**What we have today.** The worker walks the page: one real key per line. **Measured** (spike report): over 5,915 key steps, guidepup's floor sums to 1,943.4 s, mean 313 to 318 ms for a spoken step and 1,218 to 1,248 ms for a silent one (138 of 5,775 measured steps were silent). Our stream's idle settle (250 ms) saves **175.3 s over 9 captures, about 20 s a capture, 4 to 9% of a capture**, and **about 132 s of it comes from silent steps**.
+**What we have today.** The worker walks the page: one real key per line. **Measured** (spike report): over the 5,759 of 5,915 key steps that the time sums cover, guidepup's floor sums to 1,943.4 s, mean 313 to 318 ms for a spoken step and 1,218 to 1,248 ms for a silent one (138 of 5,775 measured steps were silent). Our stream's idle settle (250 ms) saves **175.3 s over 9 captures, about 20 s a capture, 4 to 9% of a capture**, and **about 132 s of it comes from silent steps**.
 
 **What owning it would allow.** Two different things, which should not be mixed:
 1. *A faster honest walk.* The same real keys, without the Control press and the silent wait. That is the stream's claim, already measured.
