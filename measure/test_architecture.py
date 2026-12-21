@@ -128,5 +128,78 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(sum(len(inventory.CALL.findall(line)) for line in lines), 1)
 
 
+class MissesTests(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(HERE, "results", "architecture_misses.json"), encoding="utf-8") as handle:
+            self.doc = json.load(handle)
+
+    def test_exactly_twenty_rows_numbered_one_to_twenty(self):
+        self.assertEqual([row["n"] for row in self.doc["rows"]], list(range(1, 21)))
+
+    def test_every_answer_is_one_of_the_three_and_has_the_field_it_rests_on(self):
+        for row in self.doc["rows"]:
+            for who in ("current", "richer"):
+                self.assertIn(row[who]["answer"], self.doc["answers"], row["n"])
+                self.assertTrue(row[who]["field"].strip(), row["n"])
+
+    def test_rows_one_to_eleven_are_observed_and_the_rest_are_reasoned(self):
+        for row in self.doc["rows"]:
+            self.assertEqual(row["kind"], "observed" if row["n"] <= 11 else "reasoned", row["n"])
+
+    def test_the_summary_is_what_the_rows_add_up_to(self):
+        for who in ("current", "richer"):
+            counted = {answer: sum(1 for row in self.doc["rows"] if row[who]["answer"] == answer) for answer in self.doc["answers"]}
+            self.assertEqual(self.doc["summary"][who], counted)
+
+    def test_the_document_quotes_the_summary(self):
+        text = document_text()
+        richer = self.doc["summary"]["richer"]
+        self.assertIn("| plus the buffer and the caret | **%d** | %d | %d |" % (richer["explained directly"], richer["narrowed"], richer["not explained"]), text)
+        current = self.doc["summary"]["current"]
+        self.assertIn("| the stream as it is | **%d** | %d | %d |" % (current["explained directly"], current["narrowed"], current["not explained"]), text)
+
+
+def document_text():
+    with open(os.path.join(ROOT, "docs", "architecture-review.md"), encoding="utf-8") as handle:
+        return handle.read()
+
+
+FIVE_PARTS = ("**What we have today", "**What owning it would allow", "**The evidence", "**The cost", "**What would prove it wrong")
+
+
+class DocumentTests(unittest.TestCase):
+    def sections(self):
+        parts = re.split(r"^## ", document_text(), flags=re.MULTILINE)
+        return {part.split("\n", 1)[0]: part for part in parts[1:]}
+
+    def test_all_eight_angles_have_their_five_parts(self):
+        angles = [(title, body) for title, body in self.sections().items() if title.startswith("Angle ")]
+        self.assertEqual([title.split(":")[0] for title, _ in angles], ["Angle %d" % n for n in range(1, 9)])
+        for title, body in angles:
+            for part in FIVE_PARTS:
+                self.assertIn(part, body, "%s lacks %s" % (title, part))
+
+    def test_all_four_options_appear_in_the_comparison(self):
+        comparison = next(body for title, body in self.sections().items() if title.startswith("The four options"))
+        for option in ("stay and upgrade", "interface + listen-only", "full replacement", "contribute or fork"):
+            self.assertIn(option, comparison.lower().replace("**", ""))
+
+    def test_the_recommendation_comes_first_and_is_under_two_hundred_words(self):
+        titles = list(self.sections())
+        self.assertEqual(titles[0], "Recommendation")
+        self.assertLess(len(self.sections()["Recommendation"].split()), 200)
+
+    def test_the_case_against_and_what_needs_the_chairman_are_there(self):
+        text = document_text()
+        for heading in ("### The case against", "### The strongest argument for the runner-up", "### What needs the chairman"):
+            self.assertIn(heading, text)
+
+    def test_nothing_that_identifies_a_host_is_committed(self):
+        for name in ("docs/architecture-review.md", "measure/results/architecture_misses.json", "measure/results/architecture_buffer.json", "measure/results/architecture_calls.json"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertIsNone(re.search(r"192\.168\.|\.ts\.net|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", text.replace("127.0.0.1", "")), name)
+
+
 if __name__ == "__main__":
     unittest.main()
