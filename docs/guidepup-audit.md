@@ -140,7 +140,7 @@ For each subsystem: what it does, the problem, what our version would do, the ro
 
 - `speak` carries `sequence` with SynthCommands serialised as `[className, fields]` (`serializer.py:113-136`), plus `priority` (`session.py:436-447`).
 - `wave` and `tone` (`session.py:333-341`), `pause_speech`, `index`, `client_joined`, `client_left` and `ping` (`protocol.py:14-44`).
-- Speech is taken at `pre_speechQueued` (`session.py:343`), which is queue time.
+- Speech is taken at `pre_speechQueued` (`session.py:344`), which is queue time.
 - Callback and cancellable commands are removed before sending (`session.py:88-92, 425-434`).
 - The follower ignores `scan_code` and sends keys through `wx.CallAfter(input.sendKey, vk, None, …)` (`localMachine.py:327-339`), which goes through Windows' input path.
 - The protocol has **no timestamp and no object information.**
@@ -312,19 +312,19 @@ At 0.41.1 with `initialTimeout = 250`, a silent step would be about 515 ms (**De
 
 ### 2.3 Time budget for one typical capture
 
-**Derived** from the spike report's 9 captures, 5,915 key steps and 138 silent steps:
+**Derived** from the spike report's 9 captures, 5,915 key steps. The floor is summed over 5,759 of them (those with a Control press to pair with and an `idle`, `measure/report.py` `saving_by_page`), with 138 silent steps:
 
 | item | over 9 captures | per capture |
 |---|---|---|
-| key steps | 5,915 | about 657 |
+| key steps in the floor | 5,759 | about 640 |
 | guidepup floor, measured sum | 1,943.4 s | **about 216 s** |
-| of which the fixed 250 ms after Control | 5,915 × 0.25 = 1,479 s | **about 164 s** |
+| of which the fixed 250 ms after Control | 5,759 × 0.25 = 1,440 s | **about 160 s** |
 | of which the silent 1,000 ms | 138 × 1.0 = 138 s | **about 15 s** |
-| the rest: cancel round-trips and key-to-first-speech | about 326 s | about 36 s |
+| the rest: cancel round-trips and key-to-first-speech | about 366 s | about 41 s |
 | capture wall clock | | **224 to 467 s** (job manifests, Measured) |
 | cold NVDA start, when not reused | | about 19 s (worker comment, Measured) |
 
-**The fixed 250 ms is the largest single cost in a capture**: about 164 s of about 216 s of key-step floor. The capture is 224 to 467 s in all. Removing the 1,000 ms silent wait (the upgrade's `initialTimeout`) is worth about 15 s a capture.
+**The fixed 250 ms is the largest single cost in a capture**: about 160 s of about 216 s of key-step floor. The capture is 224 to 467 s in all. Removing the 1,000 ms silent wait (the upgrade's `initialTimeout`) is worth about 15 s a capture.
 
 ### 2.4 Against an event-driven design
 
@@ -337,7 +337,7 @@ The design: a continuous speech stream timed by NVDA, waits ended by observed ev
   - **278 ms** for a silent step, against 1,218 to 1,248 ms.
 
   That saves about 20 s a capture (175.3 s over 9), and **132 of the 175 s are silent steps**. At 150 ms it would save about 84 s a capture but lose Tab's landmark context. A single window moves the timer; it does not remove it.
-- **With the window chosen per kind of key** (Part 3's contract): for caret and quick-navigation keys, whose speech is queued inside the script, the step can end when NVDA's queue is empty, with no window. *Judgement:* that saves up to about 250 ms on each such step. If, say, 400 of a capture's 657 steps are caret or quick-nav keys, that is **on the order of 100 s a capture**. The split by key, and the true no-window lateness for arrows, have **not been computed**. A11-794's recorded `settled` and `speech` events are enough to compute them offline (the next step below).
+- **With the window chosen per kind of key** (Part 3's contract): for caret and quick-navigation keys, whose speech is queued inside the script, the step can end when NVDA's queue is empty, with no window. *Judgement:* that saves up to about 250 ms on each such step. If, say, 400 of a capture's 640 floor steps are caret or quick-nav keys, that is **on the order of 100 s a capture**. The split by key, and the true no-window lateness for arrows, have **not been computed**. A11-794's recorded `settled` and `speech` events are enough to compute them offline (the next step below).
 - **Keys sent without waiting for the reply.** NVDA's source rules this out for caret navigation (summary finding 8; `cursorManager.py:150-153`). It is open only for keys whose effect we do not record: positioning (`Control+Home`), mode switches, and typed text where per-character speech is not evidence. *Judgement:* a few seconds a capture, from typing and positioning.
 
 **What it would risk:**
@@ -483,12 +483,12 @@ A Tab focus event can still arrive after the queue is empty, because the browser
 
 A design on this contract would:
 
-- remove the Control press and the 250 ms: about 164 s a capture of fixed wait, **Derived**;
+- remove the Control press and the 250 ms: about 160 s a capture of fixed wait, **Derived**;
 - remove every fixed silent wait: about 15 s;
 - remove the single settle window for script-spoken keys, which is about 250 ms a step on those keys and **not yet counted by key**;
 - keep bounded, event-ended waits only for Tab, activation and page loads.
 
-The 164 s is not all saved: each step still costs NVDA's own script and event time, about 33 ms median from key to first speech (Measured). *Judgement:* a realistic floor per capture is the key-to-marker time plus the Tab and page waits. That may be under half of today's about 216 s, but **it is not measured**.
+The 160 s is not all saved: each step still costs NVDA's own script and event time, about 33 ms median from key to first speech (Measured). *Judgement:* a realistic floor per capture is the key-to-marker time plus the Tab and page waits. That may be under half of today's about 216 s, but **it is not measured**.
 
 **The true remaining risks:**
 
@@ -522,7 +522,7 @@ Both advisories apply to 0.31.0 as stated. These are additional, or specific to 
 ### Reasons to own (ranked)
 
 1. **Per-step control: keys and speech through the add-on.**
-   - It removes the largest fixed cost, about 164 s a capture of 250 ms waits (Derived), and the 15 s of silent waits.
+   - It removes the largest fixed cost, about 160 s a capture of 250 ms waits (Derived), and the 15 s of silent waits.
    - It stops sending Control to the page.
    - It gives exact attribution of script speech by a queue marker (Read, NVDA's FIFO), and keeps late speech labelled by cause.
    - It is mostly built already.
