@@ -71,11 +71,17 @@ class Speech(PluginCase):
         self.assertEqual(event["trigger"], {"kind": "unknown"})
         self.assertEqual(event["source"]["how"], "focus")
 
-    def test_the_key_context_ends_when_nvda_has_run_its_queue(self):
+    def test_a_script_queued_after_the_key_still_speaks_under_that_key_and_the_context_ends_at_idle(self):
         self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:tab"], "isModifier": False})())
-        self.nvda.run_queue()
+        self.nvda.run_queue()  # NVDA's own queue runs before the script it queued after the decider: the key must still be the trigger
+        self.say("from the script")
+        deadline = time.time() + 3
+        while time.time() < deadline and not self.queued("idle"):
+            time.sleep(0.01)
         self.say("Later")
-        self.assertEqual(self.queued("speech")[0]["trigger"], {"kind": "unknown"})
+        first, later = self.queued("speech")
+        self.assertEqual(first["trigger"]["key"], "tab")
+        self.assertEqual(later["trigger"], {"kind": "unknown"})
 
     def test_a_pre_speech_that_never_queued_is_not_sent_and_does_not_leak_into_the_next(self):
         self.extensions.pre_speech.notify(speechSequence=["muted"], symbolLevel=None, priority=None)
@@ -173,6 +179,14 @@ class Commands(PluginCase):
         self.assertEqual([g.displayName for g in self.nvda.emulated], ["tab"])
         (event,) = self.queued("gesture")
         self.assertEqual(event["commandId"], 41)
+
+    def test_a_command_that_fails_names_its_id_and_does_not_mark_the_next_key(self):
+        self.plugin._streamer.on_command({"type": "launch", "id": 2})
+        self.nvda.run_queue()
+        (error,) = self.queued("error")
+        self.assertEqual(error["commandId"], 2)
+        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:a"], "isModifier": False})())
+        self.assertIsNone(self.queued("gesture")[0]["commandId"])
 
     def test_a_malformed_command_is_an_error_carrying_nothing_pressed(self):
         self.plugin._streamer.on_command({"type": "launch", "id": 2})

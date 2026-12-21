@@ -75,6 +75,8 @@ No Control press comes first: NVDA cancels speech on a key by itself. A line tha
 
 ## The client's side
 
+A key's trigger (`{"kind":"key"}`) lasts from its `gesture` to the `idle` that ends the step, because NVDA runs a key's script after the gesture's decider has returned.
+
 `SpeechStreamClient` (`client/`): `connect`, `press(key)`, `perform(chords)`, `phraseLog(step)`, `waitUntilIdle()` and `close()`.
-It splits the stream on newlines, so two messages in one chunk or one over two chunks are both read. A closed socket, a half-open one
+`press` calls run one at a time. A step ends at the first `idle` whose `after` is at or past the step's own `gesture`, so a key pressed by hand meanwhile does not leave it waiting; a `dropped` event rejects the step in progress, because its record is no longer whole. It splits the stream on newlines, so two messages in one chunk or one over two chunks are both read. A closed socket, a half-open one
 (nothing for `heartbeatTimeoutMs`), a malformed line and a step that never reaches `idle` are all errors, never a hang.

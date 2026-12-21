@@ -118,7 +118,7 @@ describe("press", () => {
         socket.write(line("gesture", { key, isModifier: false, commandId: id }, 100));
         socket.write(speech("early", 120));
         setTimeout(() => socket.write(speech("late", 260)), 30);
-        setTimeout(() => socket.write(line("idle", { after: 1, commandId: id, settleMs: 150 }, 410)), 80);
+        setTimeout(() => socket.write(line("idle", { after: seq, commandId: id, settleMs: 150 }, 410)), 80);
       },
     );
     const step = await (await connect(server)).press("tab");
@@ -131,7 +131,7 @@ describe("press", () => {
       (socket, { key, id }) => {
         const gesture = line("gesture", { key, isModifier: false, commandId: id }, 100);
         const utterance = speech("whole", 150);
-        const idle = line("idle", { after: 1, commandId: id, settleMs: 150 }, 300);
+        const idle = line("idle", { after: seq, commandId: id, settleMs: 150 }, 300);
         socket.write(gesture + utterance.slice(0, 20));
         setTimeout(() => socket.write(utterance.slice(20) + idle), 20);
       },
@@ -146,6 +146,43 @@ describe("press", () => {
       (socket, { id }) => socket.write(line("error", { where: "command", message: "commands are off in the add-on's settings", commandId: id })),
     );
     await assert.rejects((await connect(server)).press("tab"), /commands are off/);
+  });
+
+});
+
+describe("press, when the stream is not tidy", () => {
+  test("a key pressed by hand during the step does not leave it waiting for an idle that names another command", async () => {
+    const server = await fake(
+      (socket) => socket.write(hello()),
+      (socket, { key, id }) => {
+        socket.write(line("gesture", { key, isModifier: false, commandId: id }, 100));
+        const mine = seq;
+        socket.write(line("gesture", { key: "x", isModifier: false, commandId: null }, 110));
+        socket.write(speech("both", 120));
+        socket.write(line("idle", { after: mine + 1, commandId: null, settleMs: 150 }, 300));
+      },
+    );
+    const step = await (await connect(server)).press("tab");
+    assert.deepEqual(step.utterances.map((u) => u.text), ["both"]);
+  });
+
+  test("keys pressed together run one after the other, each with its own utterances", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket, message) => setTimeout(() => answer(message.key)(socket, message), 20));
+    const client = await connect(server);
+    const [first, second] = await Promise.all([client.press("a"), client.press("b")]);
+    assert.deepEqual([first.utterances[0]?.text, second.utterances[0]?.text], ["a", "b"]);
+    assert.ok(first.idle.seq < second.gesture.seq);
+  });
+
+  test("events lost to a full buffer reject the step instead of shortening it silently", async () => {
+    const server = await fake(
+      (socket) => socket.write(hello()),
+      (socket, { key, id }) => {
+        socket.write(line("gesture", { key, isModifier: false, commandId: id }, 100));
+        socket.write(line("dropped", { count: 3, fromSeq: 10, toSeq: 12 }, 110));
+      },
+    );
+    await assert.rejects((await connect(server)).press("tab"), /3 events were lost/);
   });
 
   test("a key that never reaches idle is a timeout error, not a hang", async () => {

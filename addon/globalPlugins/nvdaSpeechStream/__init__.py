@@ -53,15 +53,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         settings = stream.load_settings(os.path.join(folder, "settings.json"))
         self._streamer = stream.Streamer(settings, nvda_version=getattr(versionInfo, "version", ""), record_path=os.path.join(folder, settings["recordPath"]))
         self._streamer.on_command = self._queue_command
-        self._tracker = stream.IdleTracker(self._streamer, self._busy)
+        self._tracker = stream.IdleTracker(self._streamer, self._busy, on_idle=self._end_key)
         self._pending_raw = None
         self._contexts = []
         self._key = None
         self._command_id = None
         self._stopped = threading.Event()
         self._hooks = []
-        self._register()
         self._streamer.start()
+        self._register()  # last: nothing is hooked into NVDA unless everything before it worked
         threading.Thread(target=self._poll, name="nvdaSpeechStreamIdle", daemon=True).start()
 
     # --- wiring -------------------------------------------------------------------------------------------------
@@ -91,7 +91,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._streamer.stop()
         super().terminate()
 
-    def _guard(self, where, func, *args, default=None, **kwargs):
+    def _guard(self, where, func, *args, **kwargs):
         try:
             return func(*args, **kwargs)
         except Exception as error:
@@ -99,7 +99,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 self._streamer.emit("error", where=where, message=repr(error), commandId=self._command_id)
             except Exception:
                 pass
-            return default
+            return None
 
     def _busy(self):
         import eventHandler
@@ -126,15 +126,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         raw, self._pending_raw = self._pending_raw, None
         _, text, commands = stream.serialise_sequence(sequence)
         trigger, source = self._resolve()
+        self._tracker.note("speech")  # first: a poll between the two must not send an idle that this speech then re-arms
         event = self._streamer.emit("speech", raw=raw, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source)
-        self._tracker.note("speech", event["seq"])
 
     def _on_canceled(self, **_):
         self._guard("speechCanceled", self._send_cancel)
 
     def _send_cancel(self):
-        event = self._streamer.emit("cancel")
-        self._tracker.note("cancel", event["seq"])
+        self._tracker.note("cancel")
+        self._streamer.emit("cancel")
 
     def _on_audio_done(self, **_):
         self._guard("synthDoneSpeaking", self._streamer.emit, "audioDone")
@@ -150,13 +150,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         event = self._streamer.emit("gesture", key=key, isModifier=bool(getattr(gesture, "isModifier", False)), commandId=command_id)
         self._key = {"kind": "key", "key": key, "commandId": command_id}
         self._tracker.note("gesture", event["seq"], command_id)
-        import queueHandler
 
-        queueHandler.queueFunction(queueHandler.eventQueue, self._end_key, self._key)
-
-    def _end_key(self, key):
-        if self._key is key:
-            self._key = None
+    def _end_key(self):
+        """The key's context lasts until the step is idle: NVDA queues the key's script after the decider, so ending it sooner would miss the script's speech."""
+        self._key = None
 
     # --- trigger and source -------------------------------------------------------------------------------------
 
@@ -191,10 +188,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         import inputCore
         import keyboardHandler
 
-        if message.get("type") != "key" or not isinstance(message.get("key"), str):
-            raise ValueError("unknown command " + repr(message))
-        self._command_id = message.get("id")
-        inputCore.manager.emulateGesture(keyboardHandler.KeyboardInputGesture.fromName(message["key"]))
+        self._command_id = message.get("id")  # the gesture's decider takes it
+        try:
+            if message.get("type") != "key" or not isinstance(message.get("key"), str):
+                raise ValueError("unknown command " + repr(message))
+            inputCore.manager.emulateGesture(keyboardHandler.KeyboardInputGesture.fromName(message["key"]))
+        except Exception as error:
+            self._streamer.emit("error", where="command", message=repr(error), commandId=message.get("id"))
+        finally:
+            self._command_id = None  # a key that never ran must not mark the next, hand-pressed one
 
 
 def _event_handler(name):

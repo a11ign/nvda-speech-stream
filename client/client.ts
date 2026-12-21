@@ -41,6 +41,7 @@ export class SpeechStreamClient {
   private busy = false;
   private nextId = 0;
   private lastStep: Step | undefined;
+  private queue: Promise<unknown> = Promise.resolve();
   private lastData = Date.now();
   private readonly watchdog: NodeJS.Timeout;
 
@@ -100,7 +101,14 @@ export class SpeechStreamClient {
   }
 
   /** Presses one key or chord (NVDA's own names, such as `tab` or `NVDA+downArrow`) and resolves at `idle`. */
-  async press(key: string): Promise<Step> {
+  press(key: string): Promise<Step> {
+    // One key at a time: a second gesture would overwrite the command id the first step ends on.
+    const run = this.queue.then(() => this.pressNow(key));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async pressNow(key: string): Promise<Step> {
     this.assertOpen();
     const commandId = ++this.nextId;
     const step = this.collect(commandId);
@@ -141,11 +149,13 @@ export class SpeechStreamClient {
     let cancels = 0;
     return this.wait<Step>((event) => {
       if (event.type === "error" && event.commandId === commandId) throw new SpeechStreamError(`${event.where}: ${event.message}`);
+      if (event.type === "dropped") throw new SpeechStreamError(`${event.count} events were lost (seq ${event.fromSeq} to ${event.toSeq}): the step cannot be trusted`);
       if (event.type === "gesture" && event.commandId === commandId) gesture = event;
       if (!gesture) return undefined;
       if (event.type === "speech") utterances.push(event);
       if (event.type === "cancel") cancels += 1;
-      if (event.type === "idle" && event.commandId === commandId) {
+      // The first idle that follows our gesture: another key pressed meanwhile gives it a different commandId, never a missing step.
+      if (event.type === "idle" && event.after !== null && event.after >= gesture.seq) {
         return { commandId, gesture, utterances, cancels, idle: event, durationMs: event.t - gesture.t };
       }
       return undefined;

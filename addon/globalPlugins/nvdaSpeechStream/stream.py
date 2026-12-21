@@ -50,6 +50,9 @@ def load_settings(path):
         for key, default in DEFAULTS.items():
             if key in loaded and type(loaded[key]) is type(default):
                 settings[key] = loaded[key]
+    for key in ("bufferLimit", "heartbeatMs"):
+        settings[key] = max(1, settings[key])  # 0 would make the queue pop from nothing, or the sender spin
+    settings["settleMs"] = max(0, settings["settleMs"])
     return settings
 
 
@@ -123,8 +126,8 @@ class Streamer:
 
     def emit(self, event_type, **fields):
         """Queue one event for sending and return it. Never blocks on a client, never raises on a full queue."""
-        event = self._build(event_type, **fields)
-        with self._cv:
+        with self._cv:  # reentrant: building and queueing under one hold keeps `seq` in queue order across threads
+            event = self._build(event_type, **fields)
             if len(self._queue) >= self.settings["bufferLimit"]:
                 self._lost.append(self._queue.popleft()["seq"])
             self._queue.append(event)
@@ -157,31 +160,53 @@ class Streamer:
 
     def _sender(self):
         while not self._stop.is_set():
-            batch, fresh = self._take()
-            hello = (json.dumps(self.hello) + "\n").encode("utf-8")
-            for client in fresh:
-                try:
-                    client.sendall(hello)
-                    self._clients.append(client)
-                except OSError:
-                    _close(client)
-            if batch:
-                self._write("".join(json.dumps(event, ensure_ascii=False) + "\n" for event in batch).encode("utf-8"))
+            try:
+                self._send_once()
+            except Exception as error:  # a full disk or a bad value must not end the stream
+                self.emit("error", where="sender", message=repr(error), commandId=None)
+                time.sleep(0.1)
+
+    def _encode(self, event):
+        """One line, or an empty string and an error event when this one event cannot be written: the rest of the batch still goes."""
+        try:
+            return json.dumps(event, ensure_ascii=False) + "\n"
+        except (TypeError, ValueError) as error:
+            self.emit("error", where="encode", message=f"{event.get('type')} seq {event.get('seq')}: {error}", commandId=None)
+            return ""
+
+    def _send_once(self):
+        batch, fresh = self._take()
+        lines = [self._encode(event) for event in batch]
+        if any(lines):  # events before a client's hello are not its own: they go to the clients already registered
+            self._write("".join(lines).encode("utf-8"))
+        hello = (json.dumps(self.hello) + "\n").encode("utf-8")
+        for client in fresh:
+            try:
+                client.sendall(hello)
+                self._clients.append(client)
+            except OSError:
+                _close(client)
 
     def start(self):
         """Open the record file and the socket, start the threads. A port in use is an error event, not an exception."""
-        if self.settings["record"] and self._record_path:
-            self._record = open(self._record_path, "a", encoding="utf-8")
-            self._record.write(json.dumps(self.hello) + "\n")
         try:
-            server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if self.settings["record"] and self._record_path:
+                self._record = open(self._record_path, "a", encoding="utf-8")
+                self._record.write(json.dumps(self.hello) + "\n")
+        except OSError as error:
+            self.emit("error", where="record", message=str(error), commandId=None)
+        server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            # On Windows SO_REUSEADDR lets a second process share the port, so a port in use would go unnoticed.
+            exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+            server.setsockopt(socket.SOL_SOCKET, exclusive or socket.SO_REUSEADDR, 1)
             server.bind((HOST, self.settings["port"]))
             server.listen(4)
             server.settimeout(0.2)
             self._server = server
             self._spawn(self._accept)
         except OSError as error:
+            _close(server)
             self.emit("error", where="listen", message=str(error), commandId=None)
         self._spawn(self._sender)
 
@@ -198,7 +223,7 @@ class Streamer:
                 continue
             except OSError:
                 return
-            client.settimeout(2.0)
+            client.settimeout(0.5)  # a client that does not read must not stall the others for long
             with self._cv:
                 self._fresh.append(client)
                 self._cv.notify()
@@ -259,9 +284,10 @@ class IdleTracker:
     never touches NVDA except through `busy`, which only reads two queues.
     """
 
-    def __init__(self, streamer, busy, settle_ms=None):
+    def __init__(self, streamer, busy, settle_ms=None, on_idle=None):
         self._streamer = streamer
         self._busy = busy
+        self._on_idle = on_idle
         self._settle_ms = settle_ms if settle_ms is not None else streamer.settings["settleMs"]
         self._lock = threading.Lock()
         self._pending = False
@@ -288,3 +314,5 @@ class IdleTracker:
             if self._streamer.now() - self._last_activity >= self._settle_ms:
                 self._pending = False
                 self._streamer.emit("idle", after=self._after, commandId=self._command_id, settleMs=self._settle_ms)
+                if self._on_idle:
+                    self._on_idle()

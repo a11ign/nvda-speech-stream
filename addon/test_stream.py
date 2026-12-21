@@ -61,6 +61,15 @@ class Settings(unittest.TestCase):
             self.assertIs(loaded["record"], False)
 
 
+class Clamp(unittest.TestCase):
+    def test_a_zero_buffer_or_heartbeat_is_raised_to_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            path.write_text(json.dumps({"bufferLimit": 0, "heartbeatMs": 0, "settleMs": -5}), encoding="utf-8")
+            loaded = stream.load_settings(path)
+        self.assertEqual((loaded["bufferLimit"], loaded["heartbeatMs"], loaded["settleMs"]), (1, 1, 0))
+
+
 class Command:
     def __init__(self, multiplier):
         self.multiplier = multiplier
@@ -98,6 +107,57 @@ class Sending(unittest.TestCase):
         self.assertEqual([stream.validate_event(e) for e in events], [None] * len(events))
         self.assertLess(events[1]["seq"], events[2]["seq"])
 
+    def test_seq_follows_queue_order_when_two_threads_emit(self):
+        import threading
+
+        streamer = make(bufferLimit=100000)
+        self.addCleanup(streamer.stop)
+        threads = [threading.Thread(target=lambda: [streamer.emit("cancel") for _ in range(3000)]) for _ in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        seqs = [event["seq"] for event in streamer._queue]
+        self.assertEqual(seqs, sorted(seqs))
+
+    def test_a_bad_record_path_is_an_error_event_and_streaming_goes_on(self):
+        with tempfile.TemporaryDirectory() as folder:
+            streamer = stream.Streamer({**stream.DEFAULTS, "port": 0, "record": True}, record_path=str(Path(folder) / "absent" / "stream.jsonl"))
+            self.addCleanup(streamer.stop)
+            streamer.start()
+            self.assertIsNotNone(streamer.port)
+            client = socket.create_connection(("127.0.0.1", streamer.port))
+            self.addCleanup(client.close)
+            read_events(client, 1)
+            streamer.emit("audioDone")
+            self.assertIn("audioDone", [e["type"] for e in read_events(client, 2)])
+
+    def test_an_error_while_sending_does_not_end_the_sender(self):
+        self.streamer.start()
+        client = socket.create_connection(("127.0.0.1", self.streamer.port))
+        self.addCleanup(client.close)
+        read_events(client, 1)
+        self.streamer.emit("speech", raw=object(), text="", commands=[], priority="", trigger={}, source={})  # not JSON-able
+        self.streamer.emit("audioDone")
+        types = [e["type"] for e in read_events(client, 3, timeout=3)]
+        self.assertIn("audioDone", types)
+        self.assertIn("error", types)
+
+    def test_a_new_client_does_not_get_events_from_before_its_hello(self):
+        streamer = make()
+        self.addCleanup(streamer.stop)
+        old, new = socket.socketpair()
+        self.addCleanup(old.close)
+        self.addCleanup(new.close)
+        streamer.emit("cancel")
+        streamer._fresh.append(new)
+        streamer._send_once()
+        old.settimeout(1)
+        self.assertEqual(json.loads(old.recv(65536).split(b"\n")[0])["type"], "hello")
+        old.setblocking(False)
+        with self.assertRaises(BlockingIOError):
+            old.recv(65536)  # the earlier cancel was not sent to it
+
     def test_the_socket_is_bound_to_loopback_only(self):
         self.streamer.start()
         self.assertEqual(self.streamer._server.getsockname()[0], "127.0.0.1")
@@ -134,8 +194,9 @@ class Sending(unittest.TestCase):
         self.streamer.on_command = seen.append
         client = socket.create_connection(("127.0.0.1", self.streamer.port))
         self.addCleanup(client.close)
+        read_events(client, 1)  # a client waits for its hello before sending, as the Node client does
         client.sendall(b'{"type":"key","key":"tab","id":4}\n')
-        errors = [e for e in read_events(client, 4) if e["type"] == "error"]
+        errors = [e for e in read_events(client, 3) if e["type"] == "error"]
         self.assertEqual(seen, [])
         self.assertEqual((errors[0]["where"], errors[0]["commandId"]), ("command", 4))
 
@@ -147,6 +208,7 @@ class Sending(unittest.TestCase):
         streamer.start()
         client = socket.create_connection(("127.0.0.1", streamer.port))
         self.addCleanup(client.close)
+        read_events(client, 1)
         client.sendall(b'{"type":"key","key":"tab","id":4}\nnot json\n')
         errors = [e for e in read_events(client, 3) if e["type"] == "error"]
         self.assertEqual(seen, [{"type": "key", "key": "tab", "id": 4}])
