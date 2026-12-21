@@ -221,7 +221,7 @@ def idle_with_window(step, window_ms):
     firing = None
     for moment, kind, payload in events:
         if firing is None and moment - last <= window_ms:
-            last = moment
+            last = max(last, moment)
         else:
             firing = last + window_ms if firing is None else firing
             if kind == "speech":

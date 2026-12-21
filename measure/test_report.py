@@ -77,6 +77,16 @@ class Idle(unittest.TestCase):
         self.assertEqual(2, report.never_idle(session))  # the first key, and the last one, which the session ends on
 
 
+class SpeechBeforeSettled(unittest.TestCase):
+    def test_idle_never_fires_before_the_settle_it_follows(self):
+        step = {"t": 0.0, "settled": [150.0], "speech": [{"t": 100.0, "raw": "['a']"}]}
+        self.assertEqual((150.0, []), report.idle_with_window(step, 0))
+
+    def test_an_utterance_after_an_early_one_is_still_absorbed_by_the_window(self):
+        step = {"t": 0.0, "settled": [150.0, 300.0], "speech": [{"t": 100.0, "raw": "['a']"}, {"t": 200.0, "raw": "['b']"}]}
+        self.assertEqual((250.0, []), report.idle_with_window(step, 50))  # 100 absorbed, 200 within 50 of the settle at 150, the settle at 300 is 100 on
+
+
 class Sessions(unittest.TestCase):
     def test_a_stream_file_splits_at_each_hello(self):
         events = [hello(), event(2, 1.0, "cancel"), hello(), event(2, 1.0, "cancel")]

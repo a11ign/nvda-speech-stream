@@ -85,6 +85,12 @@ class StreamAgainstLog(unittest.TestCase):
         self.assertEqual([("Footer", "landmark")], result["extra_examples"])
         self.assertEqual([("\x00PitchCommand", "About", " ", "link")], result["missing_examples"])
 
+    def test_byte_equal_counts_matched_pairs_not_positions(self):
+        log = [{"kind": "speak", "t": 43201.0 + i, "raw": "['%s']" % word, "strs": [word]} for i, word in enumerate("abc")]
+        events = self.stream([(2.1, "speech", "['b']"), (3.1, "speech", "['c']")])
+        result = compare.match_stream_to_log(log, events, 43200.5, 43203.5)
+        self.assertEqual((2, 2), (result["matched"], result["byte_equal"]))
+
     def test_a_stream_without_a_hello_cannot_be_put_on_the_logs_clock(self):
         with self.assertRaises(ValueError):
             compare.stream_time_of_day([{"type": "speech", "t": 1.0}])

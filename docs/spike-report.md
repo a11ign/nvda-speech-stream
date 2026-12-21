@@ -83,9 +83,9 @@ Late utterances, by window, over both boxes' steps. A late utterance comes after
 
 Over the 9 finished captures (5,915 key steps), at the chosen 250 ms:
 
-- guidepup's floor sums to **1,943.4 s**, the stream's to **1,767.7 s**, so the stream saves **175.8 s, about 20 s per capture**. A capture takes 224 to 467 s of wall clock (from the job manifests), so that is 4 to 9%.
-- **About 132 s of the 175.8 s comes from the 138 silent steps** (the 1 s wait). On spoken steps the saving at 250 ms is close to nothing (about 7 to 9 ms a step).
-- At 150 ms the stream's floor would sum to 1,184.3 s and the saving to 759.0 s, about 84 s per capture, and it would lose Tab's context. Per page, in the table above.
+- guidepup's floor sums to **1,943.4 s**, the stream's to **1,768.1 s**, so the stream saves **175.3 s, about 20 s per capture**. A capture takes 224 to 467 s of wall clock (from the job manifests), so that is 4 to 9%.
+- **About 132 s of the 175.3 s comes from the 138 silent steps** (the 1 s wait). On spoken steps the saving at 250 ms is close to nothing (about 7 to 9 ms a step).
+- At 150 ms the stream's floor would sum to 1,184.6 s and the saving to 758.6 s, about 84 s per capture, and it would lose Tab's context. Per page, in the table above.
 - The stream's saving comes from dropping the Control press and the silent wait. Neither is measured against a run that did so; this is the two sides' floors from the same events, not a stopwatch on a worker.
 - The worker's own comment says `{capture: true}` (a full 1 s debounce on every key, for complete announcements) "costs 3x". **That is the comparison the stream wins**: complete announcements at about the cost of `"initial"` (about 306 ms a step against about 313 ms), where `true` would cost about 1,265 ms. This run did not run `true`, so that figure is derived (265 ms plus 1,000 ms), not measured.
 

@@ -121,8 +121,10 @@ def unmatched_indexes(length, blocks):
 def match_stream_to_log(log_events, stream_events, start, end, slack=2.0):
     """Every `Speaking` line with text in [start - slack, end + slack] against the stream's `raw`, in order.
 
-    Returns matched, missing (in the log, not in the stream) and extra (in the stream, not in the log). A `Speaking` line
-    with no string in it (a sequence of commands alone) is not counted: nothing was said.
+    Returns matched, missing (in the log, not in the stream) and extra (in the stream, not in the log), and `byte_equal`:
+    how many matched pairs are also equal before `canonical`. Lines are compared by `canonical`, and the examples are its tuples
+    (a command shows as "\\x00" and its class name). A `Speaking` line with no string in it (a sequence of commands alone) is
+    not counted: nothing was said.
     """
     on_clock = stream_time_of_day(stream_events)
     wanted = [e for e in log_events if e["kind"] == "speak" and phrase(e["strs"]) and start - slack <= e["t"] <= end + slack]
@@ -132,9 +134,10 @@ def match_stream_to_log(log_events, stream_events, start, end, slack=2.0):
     blocks = [b for b in difflib.SequenceMatcher(None, left, right, autojunk=False).get_matching_blocks() if b.size]
     missing = [left[i] for i in unmatched_indexes(len(left), [(b.a, b.size) for b in blocks])]
     extra = [right[i] for i in unmatched_indexes(len(right), [(b.b, b.size) for b in blocks])]
+    byte_equal = sum(normalise_raw(wanted[b.a + k]["raw"]) == normalise_raw(got[b.b + k]["raw"]) for b in blocks for k in range(b.size))
     return {"log": len(left), "stream": len(right), "matched": sum(b.size for b in blocks),
             "missing": len(missing), "extra": len(extra), "missing_examples": missing[:5], "extra_examples": extra[:5],
-            "byte_equal": sum(1 for a, b in zip(wanted, got) if normalise_raw(a["raw"]) == normalise_raw(b["raw"]))}
+            "byte_equal": byte_equal}
 
 
 # ---- A11-790's read-through count: first utterance of each downArrow step against the record's transcript ----

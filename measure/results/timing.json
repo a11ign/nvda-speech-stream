@@ -13,7 +13,7 @@
     "late_utterances": 2676,
     "silent_mean_ms": 27.9,
     "silent_steps": 67,
-    "spoken_mean_ms": 17.7,
+    "spoken_mean_ms": 17.8,
     "spoken_steps": 2668
    },
    "50": {
@@ -42,7 +42,7 @@
     "late_utterances": 118,
     "silent_mean_ms": 127.9,
     "silent_steps": 67,
-    "spoken_mean_ms": 149.8,
+    "spoken_mean_ms": 149.9,
     "spoken_steps": 2668
    },
    "150": {
@@ -56,7 +56,7 @@
     "late_utterances": 35,
     "silent_mean_ms": 177.9,
     "silent_steps": 67,
-    "spoken_mean_ms": 204.3,
+    "spoken_mean_ms": 204.4,
     "spoken_steps": 2668
    },
    "250": {
@@ -80,7 +80,7 @@
     "late_utterances": 3,
     "silent_mean_ms": 527.9,
     "silent_steps": 67,
-    "spoken_mean_ms": 556.8,
+    "spoken_mean_ms": 556.9,
     "spoken_steps": 2668
    }
   },
@@ -111,10 +111,10 @@
     },
     "18174": {
      "guidepup_s": 328.3,
-     "saved_s": 115.2,
+     "saved_s": 115.1,
      "silent": 6,
      "steps": 1036,
-     "stream_s": 213.0
+     "stream_s": 213.1
     },
     "18181": {
      "guidepup_s": 115.5,
@@ -125,10 +125,10 @@
     },
     "18182": {
      "guidepup_s": 282.4,
-     "saved_s": 109.8,
+     "saved_s": 109.7,
      "silent": 17,
      "steps": 849,
-     "stream_s": 172.6
+     "stream_s": 172.7
     }
    },
    "250": {
@@ -141,10 +141,10 @@
     },
     "18174": {
      "guidepup_s": 328.3,
-     "saved_s": 11.3,
+     "saved_s": 11.1,
      "silent": 6,
      "steps": 1036,
-     "stream_s": 317.0
+     "stream_s": 317.1
     },
     "18181": {
      "guidepup_s": 115.5,
@@ -155,10 +155,10 @@
     },
     "18182": {
      "guidepup_s": 282.4,
-     "saved_s": 21.7,
+     "saved_s": 21.6,
      "silent": 17,
      "steps": 849,
-     "stream_s": 260.8
+     "stream_s": 260.9
     }
    },
    "500": {
@@ -171,10 +171,10 @@
     },
     "18174": {
      "guidepup_s": 328.3,
-     "saved_s": -247.7,
+     "saved_s": -247.9,
      "silent": 6,
      "steps": 1036,
-     "stream_s": 576.0
+     "stream_s": 576.1
     },
     "18181": {
      "guidepup_s": 115.5,
@@ -185,10 +185,10 @@
     },
     "18182": {
      "guidepup_s": 282.4,
-     "saved_s": -192.7,
+     "saved_s": -192.8,
      "silent": 17,
      "steps": 849,
-     "stream_s": 475.2
+     "stream_s": 475.3
     }
    }
   },
@@ -208,7 +208,7 @@
     "late_utterances": 3076,
     "silent_mean_ms": 28.9,
     "silent_steps": 106,
-    "spoken_mean_ms": 18.2,
+    "spoken_mean_ms": 18.3,
     "spoken_steps": 3058
    },
    "50": {
@@ -251,7 +251,7 @@
     "late_utterances": 37,
     "silent_mean_ms": 178.9,
     "silent_steps": 106,
-    "spoken_mean_ms": 207.8,
+    "spoken_mean_ms": 207.9,
     "spoken_steps": 3058
    },
    "250": {
@@ -300,10 +300,10 @@
    "150": {
     "18103": {
      "guidepup_s": 195.5,
-     "saved_s": 82.7,
+     "saved_s": 82.6,
      "silent": 25,
      "steps": 534,
-     "stream_s": 112.8
+     "stream_s": 112.9
     },
     "18117": {
      "guidepup_s": 305.8,
@@ -328,7 +328,7 @@
     },
     "18181": {
      "guidepup_s": 114.6,
-     "saved_s": 48.5,
+     "saved_s": 48.4,
      "silent": 15,
      "steps": 329,
      "stream_s": 66.2
@@ -337,10 +337,10 @@
    "250": {
     "18103": {
      "guidepup_s": 195.5,
-     "saved_s": 28.5,
+     "saved_s": 28.4,
      "silent": 25,
      "steps": 534,
-     "stream_s": 167.0
+     "stream_s": 167.1
     },
     "18117": {
      "guidepup_s": 305.8,
@@ -361,11 +361,11 @@
      "saved_s": 30.5,
      "silent": 24,
      "steps": 840,
-     "stream_s": 255.7
+     "stream_s": 255.8
     },
     "18181": {
      "guidepup_s": 114.6,
-     "saved_s": 15.6,
+     "saved_s": 15.5,
      "silent": 15,
      "steps": 329,
      "stream_s": 99.1
@@ -374,10 +374,10 @@
    "500": {
     "18103": {
      "guidepup_s": 195.5,
-     "saved_s": -105.0,
+     "saved_s": -105.1,
      "silent": 25,
      "steps": 534,
-     "stream_s": 300.5
+     "stream_s": 300.6
     },
     "18117": {
      "guidepup_s": 305.8,
@@ -391,7 +391,7 @@
      "saved_s": -99.1,
      "silent": 13,
      "steps": 463,
-     "stream_s": 256.4
+     "stream_s": 256.5
     },
     "18135": {
      "guidepup_s": 286.2,
