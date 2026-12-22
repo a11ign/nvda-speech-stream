@@ -117,12 +117,12 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24.21.0 }
-      - name: The built NVDA starts, the add-on says hello, and it speaks
+      - name: The built NVDA starts, the add-on says hello, and protocol 2 works against a page in Edge
         shell: pwsh
         run: |
           # A copy, so that nothing NVDA or this test writes reaches the archive's files.
           Copy-Item portable smoke -Recurse
-          Set-Content smoke/userConfig/addons/nvdaSpeechStream/globalPlugins/nvdaSpeechStream/settings.json '{"commands": true}'
+          Set-Content smoke/userConfig/addons/nvdaSpeechStream/globalPlugins/nvdaSpeechStream/settings.json '{"commands": true, "token": "smoke-test-token"}'
           node test/built-nvda-smoke.mjs "$PWD/smoke/nvda.exe" "$PWD/smoke/userConfig" '${{ steps.pin.outputs.version }}'
           exit $LASTEXITCODE
 

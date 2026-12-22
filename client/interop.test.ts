@@ -17,12 +17,16 @@ test("the client reads what the add-on's own Python core sends, and its keys rea
     child?.once("error", reject);
     child?.stdout?.once("data", (chunk: Buffer) => resolve(Number(chunk.toString().trim())));
   });
-  const client = await SpeechStreamClient.connect({ port });
+  const client = await SpeechStreamClient.connect({ port, token: "interop-token" });
   try {
     assert.equal(client.hello.nvda, "interop");
     const step = await client.press("tab");
     assert.deepEqual(client.phraseLog(step), ["landmark context", "tab"]);
     assert.equal(step.gesture.commandId, step.idle.commandId);
+    const scripted = await client.pressScript("h");
+    assert.deepEqual(client.phraseLog({ ...step, utterances: scripted.utterances }), ["landmark context", "h"]);
+    await client.ping(2000);
+    await assert.rejects(SpeechStreamClient.connect({ port, token: "guess" }), /refused: wrong session token/);
   } finally {
     client.close();
   }

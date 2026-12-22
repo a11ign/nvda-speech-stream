@@ -6,8 +6,8 @@ Streams everything the NVDA screen reader says, as it says it. Not affiliated wi
 
 ## What it does
 
-- **An NVDA add-on** (Python, `addon/`) that runs inside NVDA and sends every speech sequence as one JSON line over a local socket: a monotonic timestamp, the text, the speech commands, the NVDA object it came from (role, states, name), what triggered it (key, focus, caret, live region), and an `idle` event when NVDA has nothing left to say.
-- **A small Node client** (`client/`, TypeScript, no runtime dependencies) with the calls a screen-reader test worker uses most: press a key, perform a keyboard command, read the phrases of a step, wait until idle.
+- **An NVDA add-on** (Python, `addon/`) that runs inside NVDA and sends every speech sequence as one JSON line over a local socket: a monotonic timestamp, the text, the speech commands, the NVDA object it came from (role, states, name) and what caused it (a key or an NVDA event). It also reports when a key's script has finished, when NVDA has run a browser event, when a page's buffer is loaded, cancellations, the mode sounds and the synthesiser's indexes, so that a client waits on events and not on silence. A client needs the session's token.
+- **A small Node client** (`client/`, TypeScript, no runtime dependencies) with the calls a screen-reader test worker uses most: press a key, perform a keyboard command, read the phrases of a step, wait for what NVDA does next.
 - **A measurement** (`docs/spike-report.md`) against NVDA's own debug log and against guidepup, so that the choice to adopt it or not rests on numbers.
 
 The add-on and the client are written and tested, and the measurement beside guidepup is done: `docs/spike-report.md` has the figures and the recommendation, and `measure/` the scripts and the derived results behind it. `docs/protocol.md` is the one description of the messages.
@@ -26,7 +26,7 @@ The add-on and the client are written and tested, and the measurement beside gui
 
 ## Running the tests
 
-`pnpm install --frozen-lockfile`, then `pnpm test` for the Node client and `python3 -m unittest discover -s addon -p 'test_*.py'` for the add-on, `python3 -I -m unittest discover -s measure -p 'test_*.py'` for the measurement scripts, and the same with `-s nvda` for our NVDA build's configuration and scripts. None needs NVDA or Windows: the add-on's tests run against stand-ins for the NVDA modules. `NVDA_SOURCE_CHECK=1` adds a test that reads NVDA's source at the tag the add-on was tested against (`release-2026.1.1`) and checks every name the add-on uses from NVDA; it needs the network.
+`pnpm install --frozen-lockfile`, then `pnpm test` for the Node client and `python3 -m unittest discover -s addon -p 'test_*.py'` for the add-on, `python3 -I -m unittest discover -s measure -p 'test_*.py'` for the measurement scripts, and the same with `-s nvda` for our NVDA build's configuration and scripts. None needs NVDA or Windows: the add-on's tests run against stand-ins for the NVDA modules. `NVDA_SOURCE_CHECK=1` adds a test that reads NVDA's source at the tag we build (`release-2026.3.2`) and checks every name the add-on uses from NVDA; it needs the network.
 
 ## Licence and credit
 

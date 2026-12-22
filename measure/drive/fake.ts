@@ -4,6 +4,13 @@ import type { Helper } from "./helper.ts";
 /** What a suspended NVDA looks like from outside: `dead` sends nothing (the thread holds Python's lock), `idle-only` still sends `idle`. */
 export type Suspension = "none" | "dead" | "idle-only";
 
+interface Message {
+  type: "auth" | "key";
+  key: string;
+  id: number;
+  settleMs?: number;
+}
+
 /**
  * A stand-in for the add-on, for the drive's tests: it answers each key with a gesture, the scripted utterances and an idle, sends
  * heartbeats, and can be killed, restarted and suspended by `FakeHelper`. Its events are what `docs/protocol.md` lists, nothing more.
@@ -32,7 +39,7 @@ export class FakeAddon {
   }
 
   line(type: string, fields: Record<string, unknown> = {}): string {
-    return `${JSON.stringify({ v: 1, seq: ++this.seq, t: performance.now(), type, ...fields })}\n`;
+    return `${JSON.stringify({ v: 2, seq: ++this.seq, t: performance.now(), type, ...fields })}\n`;
   }
 
   private accept(socket: Socket): void {
@@ -42,16 +49,21 @@ export class FakeAddon {
     }
     this.sockets.add(socket);
     socket.on("error", () => undefined).on("close", () => this.sockets.delete(socket));
-    if (this.suspension !== "dead") socket.write(this.line("hello", { nvda: "fake", wallClock: 1, commands: true, settleMs: 150 }));
     let buffer = "";
     socket.on("data", (chunk) => {
       const lines = (buffer + chunk.toString()).split("\n");
       buffer = lines.pop() ?? "";
-      for (const text of lines.filter(Boolean)) this.onKey(socket, JSON.parse(text) as { key: string; id: number; settleMs?: number });
+      for (const text of lines.filter(Boolean)) this.onMessage(socket, JSON.parse(text) as Message);
     });
   }
 
-  private onKey(socket: Socket, message: { key: string; id: number; settleMs?: number }): void {
+  /** The add-on reads the token before anything else; the fake takes any. */
+  private onMessage(socket: Socket, message: Message): void {
+    if (message.type !== "auth") this.onKey(socket, message);
+    else if (this.suspension !== "dead") socket.write(this.line("hello", { nvda: "fake", wallClock: 1, commands: true, settleMs: 150 }));
+  }
+
+  private onKey(socket: Socket, message: Message): void {
     this.keysSeen.push(message.key);
     this.settleSeen.push(message.settleMs);
     if (this.suspension === "dead") return;

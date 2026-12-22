@@ -5,14 +5,17 @@ only feeds this module. Every line sent is one JSON object ending in a newline; 
 """
 
 import collections
+import hmac
 import json
 import socket
 import threading
 import time
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 HOST = "127.0.0.1"
 SETTLE_MS_MAX = 5000  # the longest quiet window a key may ask for
+AUTH_TIMEOUT_S = 5.0  # a connection that has not shown its token by then is closed
+AUTH_LINE_LIMIT = 4096
 
 DEFAULTS = {
     "port": 6850,
@@ -22,6 +25,7 @@ DEFAULTS = {
     "settleMs": 150,
     "bufferLimit": 5000,
     "heartbeatMs": 1000,
+    "token": "",  # the session's secret: no client is let in without it, and none at all while it is empty
 }
 
 # The fields every event type carries besides v, seq, t and type. The Node client and the fixtures use the same table.
@@ -29,7 +33,14 @@ EVENT_FIELDS = {
     "hello": ["nvda", "wallClock", "commands", "settleMs"],
     "gesture": ["key", "isModifier", "commandId"],
     "speech": ["raw", "text", "commands", "priority", "trigger", "source"],
+    "scriptDone": ["commandId", "after"],
     "cancel": [],
+    "event": ["name", "source"],
+    "buffer": ["state", "document"],
+    "sound": ["file"],
+    "synthSpeak": ["indexes"],
+    "index": ["index"],
+    "pong": ["id"],
     "settled": ["after"],
     "idle": ["after", "commandId", "settleMs"],
     "audioDone": [],
@@ -116,6 +127,7 @@ class Streamer:
         self._server = None
         self._record = None
         self.on_command = None
+        self.on_ping = None
         self.hello = self._build("hello", nvda=nvda_version, wallClock=self._wall(), commands=settings["commands"], settleMs=settings["settleMs"])
 
     def now(self):
@@ -230,26 +242,45 @@ class Streamer:
             except OSError:
                 return
             client.settimeout(0.5)  # a client that does not read must not stall the others for long
-            with self._cv:
-                self._fresh.append(client)
-                self._cv.notify()
-            self._spawn(self._read, client)
+            self._spawn(self._serve, client)
 
-    def _read(self, client):
-        buffer = b""
-        while not self._stop.is_set():
-            try:
-                chunk = client.recv(4096)
-            except socket.timeout:
-                continue
-            except OSError:
-                return
-            if not chunk:
-                return
-            buffer += chunk
-            *lines, buffer = buffer.split(b"\n")
-            for line in lines:
-                self._command(line)
+    def _serve(self, client):
+        """One connection: its token first, then its messages. Nothing is sent to it, the `hello` included, until the token is right."""
+        lines = _Lines(client, self._stop, deadline=time.monotonic() + AUTH_TIMEOUT_S)
+        refusal = self._refusal(next(lines, None))
+        if refusal:
+            self._refuse(client, refusal)
+            return
+        with self._cv:
+            self._fresh.append(client)
+            self._cv.notify()
+        lines.deadline = None
+        for line in lines:
+            self._command(line)
+
+    def _refusal(self, line):
+        """Why this first line does not let a client in, or None. The words never hold the token, ours or the client's."""
+        token = self.settings["token"]
+        if not token:
+            return "the add-on has no session token in its settings, so it lets no client in"
+        try:
+            message = json.loads(line) if line is not None else None
+        except ValueError:
+            message = None
+        if not isinstance(message, dict) or message.get("type") != "auth" or not isinstance(message.get("token"), str):
+            return "the first line must be {\"type\":\"auth\",\"token\":...}"
+        if not hmac.compare_digest(message["token"].encode("utf-8", "surrogatepass"), token.encode("utf-8", "surrogatepass")):
+            return "wrong session token"
+        return None
+
+    def _refuse(self, client, reason):
+        # seq 0: it goes to this connection only, so it must not leave a gap in the numbers the other clients count.
+        event = {"v": PROTOCOL_VERSION, "seq": 0, "t": round(self._clock(), 3), "type": "error", "where": "auth", "message": reason, "commandId": None}
+        try:
+            client.sendall((json.dumps(event) + "\n").encode("utf-8"))
+        except OSError:
+            pass
+        _close(client)
 
     def _command(self, line):
         command_id = None
@@ -258,6 +289,10 @@ class Streamer:
             if not isinstance(message, dict):
                 raise ValueError("a command is a JSON object")
             command_id = message.get("id")
+            if message.get("type") == "ping":  # reads nothing and presses nothing, so it needs no `commands`
+                if self.on_ping:
+                    self.on_ping(command_id)
+                return
             if not self.settings["commands"]:
                 raise PermissionError("commands are off in the add-on's settings")
             if "settleMs" in message and not valid_settle(message["settleMs"]):
@@ -284,6 +319,41 @@ class Streamer:
             self._record.close()
 
 
+class _Lines:
+    """A socket's lines. It ends when the socket closes, the add-on stops, or `deadline` passes or a line outgrows it before auth."""
+
+    def __init__(self, sock, stop, deadline):
+        self._sock = sock
+        self._stop = stop
+        self.deadline = deadline
+        self._buffer = b""
+        self._ready = collections.deque()
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        while not self._ready:
+            if self._stop.is_set() or self._expired():
+                raise StopIteration
+            try:
+                chunk = self._sock.recv(4096)
+            except socket.timeout:
+                continue
+            except OSError:
+                raise StopIteration
+            if not chunk:
+                raise StopIteration
+            *lines, self._buffer = (self._buffer + chunk).split(b"\n")
+            self._ready.extend(lines)
+        return self._ready.popleft()
+
+    def _expired(self):
+        if self.deadline is None:
+            return False
+        return time.monotonic() > self.deadline or len(self._buffer) > AUTH_LINE_LIMIT
+
+
 def _close(sock):
     try:
         sock.close()
@@ -292,32 +362,43 @@ def _close(sock):
 
 
 class IdleTracker:
-    """Decides when NVDA has finished a step: `settled` when its event queue is empty, `idle` after a quiet window.
+    """Decides when NVDA has finished: `settled` when its event queue is empty, `idle` after a quiet window as well.
 
-    `note` is called for every gesture, speech and cancel. `poll` runs every few milliseconds on a thread of its own and
-    never touches NVDA except through `busy`, which only reads two queues. A gesture may bring its own window
-    (`settle_ms`, from a key command's `settleMs`): it holds for that step only, and `idle` reports the value it used.
+    `note` is called for everything NVDA does. All of it earns a new `settled`; only a gesture, speech or a cancel owes an
+    `idle` and restarts its window, so that a page firing silent events cannot hold `idle` off for ever. `poll` runs every few
+    milliseconds on a thread of its own and only peeks at two queues through `busy`. What it sends is decided by `_confirm`,
+    which `on_main` runs on NVDA's main thread: there nothing else can be running, so an empty queue is not just the gap while
+    a script or an event handler runs. A frozen main thread therefore never settles. `loading` is asked there too, and while it
+    answers True the tracker keeps watching, because a buffer finishes loading with nothing else to announce it. A gesture may
+    bring its own window (`settle_ms`, from a key command's `settleMs`): it holds for that step only, and `idle` reports the
+    value it used.
     """
 
-    def __init__(self, streamer, busy, settle_ms=None, on_idle=None):
+    SPOKEN = ("gesture", "speech", "cancel")
+
+    def __init__(self, streamer, busy, settle_ms=None, on_main=None, loading=None):
         self._streamer = streamer
         self._busy = busy
-        self._on_idle = on_idle
+        self._on_main = on_main or (lambda check: check())
+        self._loading = loading or (lambda: False)
         self._default_settle_ms = settle_ms if settle_ms is not None else streamer.settings["settleMs"]
         self._settle_ms = self._default_settle_ms
-        self._lock = threading.Lock()
-        self._pending = False
-        self._pending_before = False
-        self._settled_sent = False
+        self._lock = threading.RLock()
+        self._idle_owed = False
+        self._settled_owed = False
+        self._watching = False  # a buffer was loading at the last check
+        self._checking = False
         self._last_activity = 0.0
         self._after = None
         self._command_id = None
 
     def note(self, kind, seq=None, command_id=None, settle_ms=None):
         with self._lock:
-            self._pending_before = self._pending
-            self._pending = True
-            self._settled_sent = False
+            self._settled_owed = True
+            if kind not in self.SPOKEN:
+                return
+            was_owed = self._idle_owed
+            self._idle_owed = True
             self._last_activity = self._streamer.now()
             if kind == "gesture":
                 self._after, self._command_id = seq, command_id
@@ -325,19 +406,34 @@ class IdleTracker:
                 # leaves the window of a step already running alone: it must not shorten what the client asked for.
                 if settle_ms is not None:
                     self._settle_ms = settle_ms
-                elif command_id is not None or not self._pending_before:
+                elif command_id is not None or not was_owed:
                     self._settle_ms = self._default_settle_ms
 
     def poll(self):
         with self._lock:
-            if not self._pending or self._busy():
+            owed = self._idle_owed or self._settled_owed or self._watching
+            if not owed or self._checking or self._busy():
                 return
-            if not self._settled_sent:
-                self._settled_sent = True
-                self._streamer.emit("settled", after=self._after)
-            if self._streamer.now() - self._last_activity >= self._settle_ms:
-                self._pending = False
-                self._streamer.emit("idle", after=self._after, commandId=self._command_id, settleMs=self._settle_ms)
-                self._settle_ms = self._default_settle_ms  # a key's window is for its step only: speech nobody asked for uses the setting
-                if self._on_idle:
-                    self._on_idle()
+            self._checking = True
+        try:
+            self._on_main(self._confirm)
+        except Exception:
+            self._checking = False
+            raise
+
+    def _confirm(self):
+        try:
+            loading = self._loading()
+            with self._lock:
+                self._watching = loading
+                if self._busy():
+                    return
+                if self._settled_owed:
+                    self._settled_owed = False
+                    self._streamer.emit("settled", after=self._after)
+                if self._idle_owed and not loading and self._streamer.now() - self._last_activity >= self._settle_ms:
+                    self._idle_owed = False
+                    self._streamer.emit("idle", after=self._after, commandId=self._command_id, settleMs=self._settle_ms)
+                    self._settle_ms = self._default_settle_ms  # a key's window is for its step only
+        finally:
+            self._checking = False

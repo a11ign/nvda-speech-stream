@@ -5,6 +5,8 @@ import { type EventOf, LineSplitter, parseEvent, type StreamEvent } from "./prot
 export class SpeechStreamError extends Error {}
 
 export interface ConnectOptions {
+  /** The session's token, as in the add-on's `settings.json`. The add-on lets no client in without it. */
+  token: string;
   host?: string;
   port?: number;
   /** Give up connecting after this long. */
@@ -34,6 +36,23 @@ export interface Step {
   durationMs: number;
 }
 
+/** What a step gathers from its key's gesture on, however it ends. */
+type Said = Pick<Step, "commandId" | "gesture" | "utterances" | "cancels">;
+
+/** One key up to `scriptDone`: what NVDA said while its script ran. Each utterance's `trigger` says what caused it. */
+export interface ScriptStep extends Said {
+  done: EventOf<"scriptDone">;
+}
+
+export interface WaitOptions {
+  /** Only an event with a higher `seq` counts, whether it has already arrived or not. */
+  afterSeq: number;
+  timeoutMs?: number;
+}
+
+/** How many events a wait can look back over: a whole page load is far fewer. */
+const HISTORY_LIMIT = 2000;
+
 interface Waiter {
   /** Returns true when the event settled this waiter, which is then removed. */
   accept(event: StreamEvent): boolean;
@@ -51,6 +70,8 @@ export class SpeechStreamClient {
   private lastStep: Step | undefined;
   private queue: Promise<unknown> = Promise.resolve();
   private lastData = Date.now();
+  private readonly history: StreamEvent[] = [];
+  private nextPing = 0;
   private readonly watchdog: NodeJS.Timeout;
 
   private readonly socket: Socket;
@@ -74,7 +95,7 @@ export class SpeechStreamClient {
   }
 
   /** Connects and waits for the add-on's `hello`. Rejects when nothing answers, or the answer is not the stream. */
-  static async connect(given: ConnectOptions = {}): Promise<SpeechStreamClient> {
+  static async connect(given: ConnectOptions): Promise<SpeechStreamClient> {
     const options = { ...DEFAULTS, ...given };
     const socket = netConnect({ host: options.host, port: options.port });
     const splitter = new LineSplitter();
@@ -89,6 +110,7 @@ export class SpeechStreamClient {
           reject(error);
         } else resolve(value);
       };
+      socket.on("connect", () => socket.write(`${JSON.stringify({ type: "auth", token: options.token })}\n`));
       socket.on("error", (error) => done(new SpeechStreamError(`cannot connect: ${error.message}`)));
       socket.on("close", () => done(new SpeechStreamError("closed before hello")));
       socket.on("data", (chunk: Buffer) => {
@@ -96,6 +118,7 @@ export class SpeechStreamClient {
         if (first === undefined) return;
         try {
           const event = parseEvent(first);
+          if (event.type === "error" && event.where === "auth") throw new SpeechStreamError(`refused: ${event.message}`);
           if (event.type !== "hello") throw new SpeechStreamError(`the first line is ${event.type}, not hello`);
           done(undefined, { event, extra });
         } catch (error) {
@@ -118,6 +141,83 @@ export class SpeechStreamClient {
     const run = this.queue.then(() => this.pressNow(key, settleMs));
     this.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * Presses a key and resolves at `scriptDone`, with no quiet window: what the script said is whole then. Speech that browser
+   * events cause comes later: wait for it with `waitForNvdaEvent`, `waitForBuffer` and `waitForSettled`.
+   */
+  pressScript(key: string): Promise<ScriptStep> {
+    const run = this.queue.then(() => {
+      this.assertOpen();
+      const commandId = this.nextId + 1;
+      const step = this.collectScript(commandId);
+      this.sendKey(key);
+      return step;
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /** The first event after `afterSeq` that matches, looking back first: the one waited for may already have arrived. */
+  waitFor<T extends StreamEvent>(match: (event: StreamEvent) => event is T, { afterSeq, timeoutMs = this.options.stepTimeoutMs }: WaitOptions, what = "an event"): Promise<T> {
+    const seen = (event: StreamEvent): T | undefined => {
+      if (event.type === "dropped" && event.toSeq > afterSeq) throw new SpeechStreamError(`${event.count} events were lost (seq ${event.fromSeq} to ${event.toSeq}): the wait cannot be trusted`);
+      return event.seq > afterSeq && match(event) ? event : undefined;
+    };
+    try {
+      this.assertOpen();
+      for (const event of this.history) {
+        const found = seen(event);
+        if (found) return Promise.resolve(found);
+      }
+    } catch (error) {
+      return Promise.reject(error as Error);
+    }
+    return this.wait<T>(seen, timeoutMs, what);
+  }
+
+  /** NVDA's event queue is empty, confirmed on its main thread. */
+  waitForSettled(options: WaitOptions): Promise<EventOf<"settled">> {
+    return this.waitFor((event): event is EventOf<"settled"> => event.type === "settled", options, "settled");
+  }
+
+  /** NVDA has run one of these events, such as `gainFocus` or `valueChange`. */
+  waitForNvdaEvent(names: readonly string[], options: WaitOptions): Promise<EventOf<"event">> {
+    return this.waitFor((event): event is EventOf<"event"> => event.type === "event" && names.includes(event.name), options, `NVDA's ${names.join(" or ")}`);
+  }
+
+  /** A document's buffer has finished loading. */
+  waitForBuffer(options: WaitOptions): Promise<EventOf<"buffer">> {
+    return this.waitFor((event): event is EventOf<"buffer"> => event.type === "buffer" && event.state === "ready", options, "a loaded buffer");
+  }
+
+  /**
+   * The synthesiser has reached this index, one a `synthSpeak` named. A cancel after that utterance was handed over means it
+   * never will, so it rejects. An earlier cancel is not about it: a key cancels the speech in progress before its own.
+   */
+  async waitForIndex(index: number, options: WaitOptions): Promise<EventOf<"index">> {
+    const names = (event: StreamEvent) => event.type === "synthSpeak" && event.indexes.includes(index);
+    let handed = this.history.some((event) => event.seq <= options.afterSeq && names(event));
+    const found = await this.waitFor(
+      (event): event is EventOf<"index"> | EventOf<"cancel"> => {
+        handed ||= names(event);
+        return (handed && event.type === "cancel") || (event.type === "index" && event.index === index);
+      },
+      options,
+      `index ${index}`,
+    );
+    if (found.type === "cancel") throw new SpeechStreamError(`speech was cancelled before index ${index}`);
+    return found;
+  }
+
+  /** Asks NVDA's main thread for an answer: a frozen NVDA, whose heartbeat still comes, gives none. */
+  async ping(timeoutMs: number = this.options.stepTimeoutMs): Promise<void> {
+    this.assertOpen();
+    const id = ++this.nextPing;
+    const answer = this.wait((event) => event.type === "pong" && event.id === id, timeoutMs, `NVDA's main thread to answer ping ${id}`);
+    this.socket.write(`${JSON.stringify({ type: "ping", id })}\n`);
+    await answer;
   }
 
   private async pressNow(key: string, settleMs: number | undefined): Promise<Step> {
@@ -178,22 +278,32 @@ export class SpeechStreamClient {
   }
 
   private collect(commandId: number): Promise<Step> {
+    // The first idle that follows our gesture: another key pressed meanwhile gives it a different commandId, never a missing step.
+    return this.collectUntil(commandId, `idle after key ${commandId}`, (event, said) =>
+      event.type === "idle" && event.after !== null && event.after >= said.gesture.seq ? { ...said, idle: event, durationMs: event.t - said.gesture.t } : undefined,
+    );
+  }
+
+  private collectScript(commandId: number): Promise<ScriptStep> {
+    return this.collectUntil(commandId, `scriptDone after key ${commandId}`, (event, said) =>
+      event.type === "scriptDone" && event.commandId === commandId ? { ...said, done: event } : undefined,
+    );
+  }
+
+  /** Gathers what follows our key's gesture until `end` makes the step of it. An error naming the key, or lost events, reject. */
+  private collectUntil<T>(commandId: number, what: string, end: (event: StreamEvent, said: Said) => T | undefined): Promise<T> {
     let gesture: EventOf<"gesture"> | undefined;
     const utterances: EventOf<"speech">[] = [];
     let cancels = 0;
-    return this.wait<Step>((event) => {
+    return this.wait<T>((event) => {
       if (event.type === "error" && event.commandId === commandId) throw new SpeechStreamError(`${event.where}: ${event.message}`);
       if (event.type === "dropped") throw new SpeechStreamError(`${event.count} events were lost (seq ${event.fromSeq} to ${event.toSeq}): the step cannot be trusted`);
       if (event.type === "gesture" && event.commandId === commandId) gesture = event;
       if (!gesture) return undefined;
       if (event.type === "speech") utterances.push(event);
       if (event.type === "cancel") cancels += 1;
-      // The first idle that follows our gesture: another key pressed meanwhile gives it a different commandId, never a missing step.
-      if (event.type === "idle" && event.after !== null && event.after >= gesture.seq) {
-        return { commandId, gesture, utterances, cancels, idle: event, durationMs: event.t - gesture.t };
-      }
-      return undefined;
-    }, this.options.stepTimeoutMs, `idle after key ${commandId}`);
+      return end(event, { commandId, gesture, utterances, cancels });
+    }, this.options.stepTimeoutMs, what);
   }
 
   private wait<T = StreamEvent>(match: (event: StreamEvent) => T | boolean | undefined, timeoutMs: number, what: string): Promise<T> {
@@ -237,6 +347,7 @@ export class SpeechStreamClient {
     }
     if (event.type === "gesture" || event.type === "speech" || event.type === "cancel") this.busy = true;
     if (event.type === "idle") this.busy = false;
+    if (event.type !== "heartbeat" && this.history.push(event) > HISTORY_LIMIT) this.history.shift();
     for (const waiter of [...this.waiters]) waiter.accept(event);
     for (const listener of [...this.listeners]) {
       try {
