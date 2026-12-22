@@ -14,7 +14,9 @@ import os
 import sys
 import zipfile
 
-import generated_modules
+# The build runs this with `-I`, which leaves the script's own folder off the path.
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import generated_modules  # noqa: E402
 
 # `_buildVersion` holds the publisher and the build number, which are ours by intent.
 EXPECTED_MODULES = ("library.zip/_buildVersion.pyc",)

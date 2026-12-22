@@ -2,6 +2,7 @@ import importlib.util
 import json
 import marshal
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -121,6 +122,13 @@ class Compare(unittest.TestCase):
         code, report = self.run_compare(ours, theirs)
         self.assertIsNone(code)
         self.assertEqual(report["differ"], ["library.zip/_buildVersion.pyc"])
+
+    def test_it_runs_as_the_build_runs_it_isolated_from_the_scripts_folder(self):
+        ours = self.tree({"a.bin": b"1"}, {})
+        report = os.path.join(ours, "report.json")
+        script = os.path.join(HERE, "compare.py")
+        run = subprocess.run([sys.executable, "-I", script, ours, ours, "--report", report], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_nothing_in_common_fails_the_run(self):
         ours = self.tree({"a.bin": b"1"}, {})
