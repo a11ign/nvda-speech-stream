@@ -2,7 +2,7 @@
 # `merge-queue-main` ruleset requires (`.github/rulesets/merge-queue-main.json`). `merge_group` is what lets the queue's temporary
 # branches run it: a required check that never runs on one blocks the queue for ever. Copied in shape from a11ign/announcement-emulator's.
 #
-# A job added later goes into `gate`'s `needs` and nowhere else.
+# A job added later goes into `gate`'s `needs`, and its result is checked there (`test/ci-gate.test.ts`).
 #
 # No `push` trigger: `auto-arm.yml`'s own `push` trigger is what runs after a merge (a11ign/a11ign#4139).
 name: ci
@@ -56,11 +56,38 @@ jobs:
       - run: python3 -I -m unittest discover -s measure -p 'test_*.py' -v
       - run: python3 -I -m unittest discover -s nvda -p 'test_*.py' -v
 
-  # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
+  # Whether this pull request changes what our NVDA is built from, so that its long Windows build must pass to merge (A11-814).
+  # HEAD is the pull request's merge commit, so its first parent is the base and the diff is the pull request's own. In the
+  # merge queue the answer is no: a pull request enters the queue only once `gate` passed on it, build included.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      nvda: ${{ steps.diff.outputs.nvda }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 2 }
+      - id: diff
+        run: |
+          set -euo pipefail
+          nvda=false
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            # --no-renames: a file moved out of nvda/ is listed at its old path too.
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            if grep -qE '^(nvda/|\.github/workflows/build-nvda\.yml$)' <<< "$changed"; then nvda=true; fi
+          fi
+          echo "nvda=$nvda" >> "$GITHUB_OUTPUT"
+
+  build-nvda:
+    needs: changes
+    if: needs.changes.outputs.nvda == 'true'
+    uses: ./.github/workflows/build-nvda.yml
+
+  # THE REQUIRED CHECK. `if: always()` because a job whose need failed or was cancelled is SKIPPED, and a skipped required check counts as
+  # passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
-    needs: [repository, node, python]
-    if: always() && !cancelled()
+    needs: [repository, node, python, changes, build-nvda]
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job ran, and ran clean
@@ -73,8 +100,20 @@ jobs:
             echo "::error::the python job reported '${{ needs.python.result }}', not success"
             exit 1
           fi
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "::error::the changes job reported '${{ needs.changes.result }}', not success"
+            exit 1
+          fi
+          build="${{ needs.build-nvda.result }}"
+          required="${{ needs.changes.outputs.nvda }}"
           node="${{ needs.node.result }}"
           draft="${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}"
+          # Skipped passes only where the build was not asked for. A draft that needs it stays red until it is ready: its gate is on the
+          # same commit, and a green one would let an approved draft into the queue before the build ran.
+          if [ "$build" != "success" ] && [ "$build$required" != "skippedfalse" ]; then
+            echo "::error::the build-nvda job reported '$build', not success"
+            exit 1
+          fi
           if [ "$node" != "success" ] && [ "$node$draft" != "skippedtrue" ]; then
             echo "::error::the node job reported '$node', not success (a skip is accepted on a draft only)"
             exit 1
