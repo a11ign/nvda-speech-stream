@@ -18,7 +18,7 @@ The add-on and the client are written and tested, and the measurement beside gui
 
 ## Offline evidence (A11-814)
 
-`docs/offline-evidence.md` counts, from saved captures with no box, the speech guidepup 0.31.0 may have lost (`measure/lost_speech.py`) and what attributing speech by cause would change against attributing it by time (`measure/attribution.py`).
+`docs/offline-evidence.md` counts, from saved captures with no box, the speech guidepup 0.31.0 may have lost (`measure/lost_speech.py`) and what attributing speech by cause would change against attributing it by time (`measure/attribution.py`). `measure/timed_comparison.py` totals the timed comparison of our NVDA with guidepup's, from fetched fleet jobs, and compares their lists.
 
 ## Our NVDA (A11-814)
 

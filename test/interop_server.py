@@ -14,7 +14,7 @@ streamer = stream.Streamer({**stream.DEFAULTS, "port": 0, "commands": True, "tok
 def on_command(message):
     gesture = streamer.emit("gesture", key=message["key"], isModifier=False, commandId=message["id"])
     for phrase in ("landmark context", message["key"]):
-        streamer.emit("speech", raw=repr([phrase]), text=phrase, commands=[], priority="NORMAL", trigger={"kind": "key", "key": message["key"], "commandId": message["id"]}, source={"how": "focus", "role": "LINK", "states": [], "name": phrase, "ms": 0.1})
+        streamer.emit("speech", raw=repr([phrase]), strings=[phrase], text=phrase, commands=[], priority="NORMAL", trigger={"kind": "key", "key": message["key"], "commandId": message["id"]}, source={"how": "focus", "role": "LINK", "states": [], "name": phrase, "ms": 0.1})
     streamer.emit("scriptDone", commandId=message["id"], after=gesture["seq"])
     time.sleep(0.01)
     streamer.emit("idle", after=gesture["seq"], commandId=message["id"], settleMs=150)

@@ -122,7 +122,7 @@ describe("a step under the policy", () => {
     const socketSide = [...r.addon.sockets][0];
     const press = runPart(env, "p", { name: "p", keys: ["tab"] });
     await sleep(120); // the step's idle has arrived: the pause is running
-    socketSide?.write(r.addon.line("speech", { raw: "['late']", text: "late", commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }));
+    socketSide?.write(r.addon.line("speech", { raw: "['late']", strings: ["late"], text: "late", commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }));
     const [step] = (await press).steps;
     client.close();
     assert.deepEqual(step?.late.map((l) => l.text), ["late"]);

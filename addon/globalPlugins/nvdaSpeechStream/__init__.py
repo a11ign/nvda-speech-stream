@@ -158,7 +158,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         _, text, commands = stream.serialise_sequence(sequence)
         trigger, source = self._resolve()
         self._tracker.note("speech")  # first: a poll between the two must not send an idle that this speech then re-arms
-        self._streamer.emit("speech", raw=raw, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source)
+        # NVDA has by now rewritten each string for its symbol level and speech dictionaries: what is heard, and what NVDA Remote sends.
+        strings = [item for item in sequence if isinstance(item, str) and item]
+        self._streamer.emit("speech", raw=raw, strings=strings, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source)
 
     def _on_canceled(self, **_):
         self._guard("speechCanceled", self._send_cancel)

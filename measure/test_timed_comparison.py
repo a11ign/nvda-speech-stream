@@ -14,7 +14,7 @@ def job(root, name, backend, box, seconds, links=("Home, link",), status="done",
     folder = os.path.join(root, name, "results")
     os.makedirs(folder)
     capture = {"environment": {"screenReaderBackend": said or backend}, "transcript": ["one"], "diagnostics": [{"atMs": seconds}],
-               "structure": {"links": list(links)}, "interaction": {"focusEvents": {"events": seconds}, "routeChange": {"atMs": seconds}},
+               "structure": {"links": list(links)}, "interaction": {"focusEvents": {"events": seconds}, "routeChange": {"atMs": seconds}, "formChanges": [{"baselineWaitedMs": seconds}]},
                "observed": {"links": {"complete": True}}}
     with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
         json.dump({"capture": capture}, handle)

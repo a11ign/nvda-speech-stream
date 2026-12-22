@@ -23,6 +23,8 @@ BACKENDS = ("guidepup", "own")
 STOP_BELOW = 0.15
 # Not lists a reader of the page hears: timings, the machine, and the browser's own focus log.
 NOT_COMPARED = ("diagnostics", "environment", "observed", "capturedAt", "url", "interaction.focusEvents")
+# Times inside a list's items, which differ between any two captures.
+TIMINGS = ("atMs", "baselineWaitedMs")
 # Edge's and NVDA's mark for an embedded object, read the way the fleet's own agreement reads it.
 OBJECT_REPLACEMENT = "\ufffc"
 
@@ -39,7 +41,7 @@ def cleaned(value):
     if isinstance(value, list):
         return [cleaned(item) for item in value]
     if isinstance(value, dict):
-        return {key: cleaned(item) for key, item in value.items() if key != "atMs"}
+        return {key: cleaned(item) for key, item in value.items() if key not in TIMINGS}
     return value
 
 

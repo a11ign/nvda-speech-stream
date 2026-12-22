@@ -12,7 +12,7 @@ const line = (type: string, fields: Record<string, unknown> = {}, t = 0): string
   `${JSON.stringify({ v: 2, seq: ++seq, t, type, ...fields })}\n`;
 const hello = (): string => line("hello", { nvda: "2026.1.1", wallClock: 1, commands: true, settleMs: 150 });
 const speech = (text: string, t: number): string =>
-  line("speech", { raw: `['${text}']`, text, commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }, t);
+  line("speech", { raw: `['${text}']`, strings: [text], text, commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }, t);
 
 const TOKEN = "session-secret";
 

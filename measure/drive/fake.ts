@@ -71,7 +71,7 @@ export class FakeAddon {
     const after = this.seq;
     setTimeout(() => {
       if (this.suspension === "dead" || socket.destroyed) return;
-      if (this.suspension === "none") for (const text of this.utterances) socket.write(this.line("speech", { raw: `['${text}']`, text, commands: [], priority: "NORMAL", trigger: { kind: "key", key: message.key, commandId: message.id }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }));
+      if (this.suspension === "none") for (const text of this.utterances) socket.write(this.line("speech", { raw: `['${text}']`, strings: [text], text, commands: [], priority: "NORMAL", trigger: { kind: "key", key: message.key, commandId: message.id }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }));
       socket.write(this.line("idle", { after, commandId: message.id, settleMs: message.settleMs ?? 150 }));
     }, 40);
   }
