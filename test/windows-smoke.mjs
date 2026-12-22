@@ -8,7 +8,7 @@ import { FAULT_TIMES, runFault } from "../measure/drive/faults.ts";
 import { TcpHelper } from "../measure/drive/helper.ts";
 import { JsonlLog } from "../measure/drive/log.ts";
 import { FaultProxy } from "../measure/drive/proxy.ts";
-import { connectWithRetries } from "./connect-with-retries.mjs";
+import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -53,7 +53,7 @@ async function rehearseFaults() {
     console.log("RESCUE sendKey control: ok, nvda pid", await helper.nvdaPid());
     const lines = [];
     const log = new JsonlLog((line) => lines.push(line));
-    const connect = () => SpeechStreamClient.connect({ port: proxy.port, connectTimeoutMs: 5000, heartbeatTimeoutMs: 3000, stepTimeoutMs: 10000 });
+    const connect = () => SpeechStreamClient.connect({ port: proxy.port, token: SMOKE_TOKEN, connectTimeoutMs: 5000, heartbeatTimeoutMs: 3000, stepTimeoutMs: 10000 });
     const env = { connect, proxy, helper, log, sleep, now: () => performance.now(), key, settleMs: 250, clean: [], suspendWatchMs: 12000, recoverLimitMs: 60000 };
     for (const fault of Object.keys(FAULT_TIMES)) {
       try {

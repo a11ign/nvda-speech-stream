@@ -1,14 +1,27 @@
-# The stream's protocol (version 1)
+# The stream's protocol (version 2)
 
 The add-on listens on `127.0.0.1` only, port 6850 by default (`port` in its settings; guidepup holds 6837). Every message is
-one JSON object on one line, ending in `\n`. A client is registered when it has its `hello`: events before that are not its own.
-`test/fixtures/session.jsonl` holds one hand-written line of every type; the Python tests and the Node tests both read it.
+one JSON object on one line, ending in `\n`. `test/fixtures/session.jsonl` holds one hand-written line of every event type; the
+Python tests and the Node tests both read it, and a client written elsewhere tests against a copy of it.
+
+## Access
+
+A client's **first line** is the session's token, the one in the add-on's `settings.json`:
+
+```json
+{"type":"auth","token":"5f0c..."}
+```
+
+The add-on answers with `hello`, and the client is registered then: events before that are not its own. Anything else (a wrong
+token, another message first, a line over 4096 bytes, silence for 5 seconds, or no token in the settings at all) is answered
+with one `error` event whose `where` is `auth` and whose `seq` is `0`, and the connection is closed. No message of such a
+connection is run.
 
 ## Fields every event has
 
 | field | meaning |
 |---|---|
-| `v` | The protocol version, `1`. A client refuses any other. |
+| `v` | The protocol version, `2`. A client refuses any other. |
 | `seq` | Counts up by one for every event the add-on builds. A gap means events were lost: a `dropped` event says how many. |
 | `t` | The add-on's `time.perf_counter()` in milliseconds. Only differences within one session mean anything; `hello.wallClock` pairs one `t` with the wall clock. |
 | `type` | One of the types below. |
@@ -17,16 +30,23 @@ one JSON object on one line, ending in `\n`. A client is registered when it has 
 
 | type | fields | when |
 |---|---|---|
-| `hello` | `nvda`, `wallClock`, `commands`, `settleMs` | First line of every connection and of the record file. |
+| `hello` | `nvda`, `wallClock`, `commands`, `settleMs` | First line of every accepted connection and of the record file. |
 | `gesture` | `key`, `isModifier`, `commandId` | NVDA is about to run a key (`inputCore.decide_executeGesture`). `commandId` is the client's id, or `null` for a key pressed by hand. |
 | `speech` | `raw`, `text`, `commands`, `priority`, `trigger`, `source` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
+| `scriptDone` | `commandId`, `after` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A key NVDA has no script for is passed to Windows and gets one too; a modifier pressed by hand does not. |
 | `cancel` | none | NVDA cancelled speech (`speechCanceled`). |
-| `settled` | `after` | NVDA's event queue is empty and no events are pending. `after` is the `seq` of the last `gesture`. |
-| `idle` | `after`, `commandId`, `settleMs` | `settled`, then `settleMs` milliseconds with no new gesture, speech or cancel. Sent once per step, silent steps included. |
+| `event` | `name`, `source` | NVDA has **run** one of its events on an object: `gainFocus`, `focusEntered`, `valueChange`, `documentLoadComplete`, `typedCharacter`, `liveRegionChange`, `alert`, `nameChange` or `stateChange`. The speech it caused comes before it. |
+| `buffer` | `state`, `document` | The focused document's buffer changed: `loading`, `ready` (`isReady` and not `isLoading`) or `none`. `document` numbers each document seen, and is `null` for `none`. A document that is not a virtual buffer is `ready` at once. |
+| `sound` | `file` | NVDA played a wave file. `focusMode.wav` and `browseMode.wav` are the mode changes, which it does not speak. |
+| `synthSpeak` | `indexes` | The synthesiser was handed an utterance that ends at these indexes (`pre_synthSpeak`). |
+| `index` | `index` | The synthesiser reached this index (`synthIndexReached`): the audio has got that far. A cancelled index is never reached, and the `silence` synthesiser reports none. |
+| `settled` | `after` | NVDA's event queue is empty and no events are pending, **checked on NVDA's main thread**, so never in the middle of a script or a handler. Sent after each burst of activity. `after` is the `seq` of the last `gesture`. |
+| `idle` | `after`, `commandId`, `settleMs` | `settled`, then `settleMs` milliseconds with no new activity, and no buffer loading. A quiet window: see below. |
 | `audioDone` | none | The synthesiser finished playing (`synthDoneSpeaking`). Often long after `idle`. |
+| `pong` | `id` | The answer to a `ping`, from NVDA's main thread. |
 | `dropped` | `count`, `fromSeq`, `toSeq` | The sender's buffer was full and the oldest events were lost. Its own `seq` is `toSeq`, a number the lost events no longer use. |
-| `heartbeat` | none | Nothing else was sent for `heartbeatMs`. The client treats a longer silence as a half-open socket. |
-| `error` | `where`, `message`, `commandId` | A handler in the add-on failed (speech is never affected), or a command was refused. |
+| `heartbeat` | none | Nothing else was sent for `heartbeatMs`. The client treats a longer silence as a half-open socket. It comes from a thread of its own, so it does **not** show that NVDA is alive: `ping` does. |
+| `error` | `where`, `message`, `commandId` | A handler in the add-on failed (speech is never affected), or a command or a connection was refused. |
 
 ### `speech`
 
@@ -37,17 +57,26 @@ one JSON object on one line, ending in `\n`. A client is registered when it has 
   A `pre_speech` that never reaches `pre_speechQueued` (speech off, beeps, on-demand) was never spoken and is not sent.
 - `text` joins the strings of the sequence with one space.
 - `commands` lists every item that is not a string, as `{ "command": "<class name>", <public fields> }`.
-- `trigger` is what NVDA was doing: `{"kind":"event","name":"gainFocus"}` (also `focusEntered`, `liveRegionChange`, `alert`,
-  `nameChange`, `stateChange`), `{"kind":"key","key":"tab","commandId":7}`, or `{"kind":"unknown"}`.
+- `trigger` is **the cause**. Inside one of the events listed for `event` above: `{"kind":"event","name":"gainFocus"}`. Otherwise,
+  from a key's `gesture` to its `scriptDone`: `{"kind":"key","key":"tab","commandId":7}`. Otherwise `{"kind":"unknown"}`. Late
+  speech is therefore never given to a key whose script has finished.
 - `source` is the NVDA object it came from: `role`, `states`, `name`, `ms` (milliseconds spent reading them) and `how`. `how` says how the
   add-on found the object, so a guess never looks like a fact: `event` (the object of the event being handled), `caret` (browse mode: the
   object at the caret of the tree interceptor) or `focus` (the focus object, used for a key outside browse mode and for `unknown`).
 
-## What `idle` means
+## When a step has ended
 
-`idle` means NVDA has nothing left to say, **not** that the audio has ended: the boxes use a synthesiser that plays real audio, and
-`audioDone` comes when it stops. NVDA's browser sends its focus event after Tab has returned, so `settled` alone is too early; `idle` waits
-`settleMs` (150 by default) after the last activity. Every event it rests on is recorded with its `t`, so another window can be tried offline.
+NVDA runs scripts in key order on one main-thread queue. The add-on queues a marker behind each key's script, so everything
+between `gesture` and `scriptDone` is that script's doing, and a silent key ends there with no timer. **Never send a caret key
+before the last one's `scriptDone`**: NVDA skips a caret move while another script waits (`cursorManager.py`).
+
+Tab, activation, page loads and live regions speak later, from browser events. A client waits for the `event` it expects (or
+`buffer` `ready` for a page), then for a `settled` with a higher `seq`. NVDA cannot say that no event will come, so a client
+bounds these waits itself.
+
+`idle` is the older, timed end of a step: `settled`, then `settleMs` (150 by default) of quiet. It does not mean the audio has
+ended (`audioDone` and `index` do). The measurement harness in `measure/drive/` ends its steps on it; nothing that waits on
+events needs it.
 
 ## Settings
 
@@ -62,26 +91,35 @@ A JSON file, `settings.json`, in the add-on's folder. A missing file or a value 
 | `settleMs` | `150` | The quiet window of `idle`. |
 | `bufferLimit` | `5000` | Events held for the sender; beyond it the oldest are dropped and counted. |
 | `heartbeatMs` | `1000` | The longest the sender stays silent. |
+| `token` | empty | The session's secret, the client's first line. While it is empty no client is let in. |
 
 ## Messages from the client
 
-Only when `commands` is on. One line each:
+After `auth`, one line each. `{"type":"ping","id":1}` is always taken and answered with `pong` from NVDA's main thread; keys are
+taken only when `commands` is on:
 
 ```json
 {"type":"key","key":"NVDA+downArrow","id":7}
 {"type":"key","key":"tab","id":8,"settleMs":250}
 ```
 
-`settleMs` is optional. When present it is the quiet window of this key's step only, and the `idle` that ends the step reports it in its own `settleMs`; without it the setting applies, as before. A value that is not a whole number from 0 to 5000 (a string, a decimal, a boolean, a negative number) is an `error` event carrying the key's `id`, and the key is not pressed. It adds an optional field to a message the add-on reads, so the protocol stays at version 1: a client that never sends it behaves as before, and an add-on that predates it ignores it.
+`settleMs` is optional. When present it is the quiet window of this key's step only, and the `idle` that ends the step reports it in its own `settleMs`; without it the setting applies. A value that is not a whole number from 0 to 5000 (a string, a decimal, a boolean, a negative number) is an `error` event carrying the key's `id`, and the key is not pressed. 
 
 `key` is a name `KeyboardInputGesture.fromName` accepts. The add-on queues the key on NVDA's main thread and emulates it with
-`inputCore.manager.emulateGesture`; the `gesture` event that follows carries `commandId: 7`, and so does the `idle` that ends the step.
+`inputCore.manager.emulateGesture`; the `gesture` event that follows carries `commandId: 7`, and so do the `scriptDone` and the `idle` of that step.
 No Control press comes first: NVDA cancels speech on a key by itself. A line that is not JSON, or a command of another type, is an `error` event.
 
 ## The client's side
 
-A key's trigger (`{"kind":"key"}`) lasts from its `gesture` to the `idle` that ends the step, because NVDA runs a key's script after the gesture's decider has returned.
+`SpeechStreamClient` (`client/`): `connect({ token })`, `pressScript(key)` (ends at `scriptDone`), `waitForNvdaEvent(names, { afterSeq })`,
+`waitForBuffer`, `waitForSettled`, `waitForIndex`, `waitFor(match, { afterSeq })`, `ping()` and `close()`. A wait looks back over
+the events already received, so one that arrived before the wait began is not missed, and only events past `afterSeq` count.
+The timed calls remain: `press(key, { settleMs })`, `perform(chords)`, `phraseLog(step)` and `waitUntilIdle()`. Two lower calls
+exist for tests that must act while a step is running: `sendKey(key, { settleMs })` sends at once and returns the command id (no
+queue, no step), and `onEvent(listener)` hears every event, heartbeats included.
 
-`SpeechStreamClient` (`client/`): `connect`, `press(key, { settleMs })`, `perform(chords)`, `phraseLog(step)`, `waitUntilIdle()` and `close()`. Two lower calls exist for tests that must act while a step is running: `sendKey(key, { settleMs })` sends at once and returns the command id (no queue, no step), and `onEvent(listener)` hears every event, heartbeats included.
-`press` calls run one at a time. A step ends at the first `idle` whose `after` is at or past the step's own `gesture`, so a key pressed by hand meanwhile does not leave it waiting; a `dropped` event rejects the step in progress, because its record is no longer whole. It splits the stream on newlines, so two messages in one chunk or one over two chunks are both read. A closed socket, a half-open one
-(nothing for `heartbeatTimeoutMs`), a malformed line and a step that never reaches `idle` are all errors, never a hang.
+`press` and `pressScript` calls run one at a time. A `press` ends at the first `idle` whose `after` is at or past the step's own
+`gesture`, so a key pressed by hand meanwhile does not leave it waiting; a `dropped` event rejects the step or wait in progress,
+because its record is no longer whole. It splits the stream on newlines, so two messages in one chunk or one over two chunks are
+both read. A closed socket, a half-open one (nothing for `heartbeatTimeoutMs`), a malformed line, a refused token and a step that
+never ends are all errors, never a hang.

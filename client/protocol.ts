@@ -1,13 +1,20 @@
 /** The stream's messages, as docs/protocol.md describes them. One JSON object per line. */
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** The fields each event type carries besides `v`, `seq`, `t` and `type`. The add-on's `EVENT_FIELDS` is the same table. */
 export const EVENT_FIELDS = {
   hello: ["nvda", "wallClock", "commands", "settleMs"],
   gesture: ["key", "isModifier", "commandId"],
   speech: ["raw", "text", "commands", "priority", "trigger", "source"],
+  scriptDone: ["commandId", "after"],
   cancel: [],
+  event: ["name", "source"],
+  buffer: ["state", "document"],
+  sound: ["file"],
+  synthSpeak: ["indexes"],
+  index: ["index"],
+  pong: ["id"],
   settled: ["after"],
   idle: ["after", "commandId", "settleMs"],
   audioDone: [],
@@ -58,7 +65,19 @@ export type StreamEvent =
       trigger: Trigger;
       source: SourceObject;
     })
+  /** The key's script has finished: the speech between its `gesture` and this is that script's. `after` is the gesture's `seq`. */
+  | (Base & { type: "scriptDone"; commandId: number | null; after: number })
   | (Base & { type: "cancel" })
+  /** NVDA has run one of its events (`gainFocus`, `valueChange`, ...) on the object. */
+  | (Base & { type: "event"; name: string; source: SourceObject })
+  /** The focused document's buffer changed. `ready` is NVDA's `isReady and not isLoading`; `document` numbers each document. */
+  | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null })
+  /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
+  | (Base & { type: "sound"; file: string })
+  /** The synthesiser was handed an utterance that ends at these indexes, and later said it reached one. */
+  | (Base & { type: "synthSpeak"; indexes: number[] })
+  | (Base & { type: "index"; index: number })
+  | (Base & { type: "pong"; id: number })
   | (Base & { type: "settled"; after: number | null })
   | (Base & { type: "idle"; after: number | null; commandId: number | null; settleMs: number })
   | (Base & { type: "audioDone" })

@@ -43,7 +43,7 @@ jobs:
             Copy-Item addon\manifest.ini $target
             Copy-Item addon\globalPlugins $target -Recurse
             Remove-Item (Join-Path $target 'globalPlugins\nvdaSpeechStream\__pycache__') -Recurse -ErrorAction SilentlyContinue
-            Set-Content -Path (Join-Path $target 'globalPlugins\nvdaSpeechStream\settings.json') -Value '{"commands": true, "record": true}'
+            Set-Content -Path (Join-Path $target 'globalPlugins\nvdaSpeechStream\settings.json') -Value '{"commands": true, "record": true, "token": "smoke-test-token"}'
             Write-Host "add-on in $target"
           }
       - name: The add-on says hello, NVDA speaks, the client reads it

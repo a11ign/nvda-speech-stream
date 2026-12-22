@@ -1,32 +1,42 @@
-"""NVDA global plugin: streams every speech sequence as JSON lines. A spike (A11-794); see docs/protocol.md.
+"""NVDA global plugin: streams what NVDA says and does, tagged with what caused it, as JSON lines. See docs/protocol.md.
 
 This is the only file that imports NVDA. It feeds `stream.py`, and every handler catches its own errors: the add-on must
-never break speech. Tested against NVDA 2026.1.1; the names it uses from NVDA are listed in NVDA_NAMES and checked
-against NVDA's source by `addon/test_nvda_names.py`.
+never break speech. Built into our NVDA 2026.3.2 (`nvda/`); the names it uses from NVDA are listed in NVDA_NAMES and
+checked against NVDA's source at NVDA_TAG by `addon/test_nvda_names.py`.
 """
 
+import collections
+import ntpath
 import os
 import threading
 import time
+import weakref
 
 import globalPluginHandler
 
 from . import stream
 
-# Every NVDA module attribute this file reads. A test checks each against NVDA's source at the tag below.
-NVDA_TAG = "release-2026.1.1"
+# Every NVDA module attribute this file reads. A test checks each against NVDA's source at the tag below, the one we build.
+NVDA_TAG = "release-2026.3.2"
 NVDA_NAMES = {
     "speech/extensions.py": ["pre_speech", "pre_speechQueued", "speechCanceled"],
+    "speech/commands.py": ["IndexCommand"],
     "inputCore.py": ["decide_executeGesture", "manager", "emulateGesture"],
-    "synthDriverHandler.py": ["synthDoneSpeaking"],
+    "synthDriverHandler.py": ["synthDoneSpeaking", "synthIndexReached", "pre_synthSpeak"],
+    "nvwave.py": ["decide_playWaveFile"],
     "eventHandler.py": ["isPendingEvents"],
     "queueHandler.py": ["eventQueue", "isPendingItems", "queueFunction"],
     "api.py": ["getFocusObject", "getCaretObject"],
+    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady"],  # the source of `isReady` and `isLoading`
     "keyboardHandler.py": ["KeyboardInputGesture", "fromName"],
     "globalPluginHandler.py": ["GlobalPlugin"],
     "versionInfo.py": ["version"],
 }
-EVENTS = ("gainFocus", "focusEntered", "liveRegionChange", "alert", "nameChange", "stateChange")
+# The NVDA events whose speech is tagged with them, and which are reported as `event` once NVDA has run them.
+EVENTS = (
+    "gainFocus", "focusEntered", "valueChange", "documentLoadComplete", "typedCharacter",
+    "liveRegionChange", "alert", "nameChange", "stateChange",
+)
 POLL_SECONDS = 0.01
 
 
@@ -53,12 +63,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         settings = stream.load_settings(os.path.join(folder, "settings.json"))
         self._streamer = stream.Streamer(settings, nvda_version=getattr(versionInfo, "version", ""), record_path=os.path.join(folder, settings["recordPath"]))
         self._streamer.on_command = self._queue_command
-        self._tracker = stream.IdleTracker(self._streamer, self._busy, on_idle=self._end_key)
+        self._streamer.on_ping = self._queue_ping
+        self._tracker = stream.IdleTracker(self._streamer, self._busy, on_main=self._on_main, loading=self._loading)
         self._pending_raw = None
         self._contexts = []
-        self._key = None
+        self._keys = collections.deque()  # the keys whose script has not finished yet, oldest first: NVDA runs them in this order
         self._command_id = None
         self._command_settle = None
+        self._command_key = None
+        self._buffer = ("none", None)
+        self._document = 0
+        self._interceptor = None
         self._stopped = threading.Event()
         self._hooks = []
         self._streamer.start()
@@ -69,6 +84,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _register(self):
         import inputCore
+        import nvwave
         import synthDriverHandler
         from speech import extensions
 
@@ -77,6 +93,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             (extensions.pre_speechQueued, self._on_queued),
             (extensions.speechCanceled, self._on_canceled),
             (inputCore.decide_executeGesture, self._on_gesture),
+            (nvwave.decide_playWaveFile, self._on_wave),
+            (synthDriverHandler.pre_synthSpeak, self._on_synth_speak),
+            (synthDriverHandler.synthIndexReached, self._on_index),
             (synthDriverHandler.synthDoneSpeaking, self._on_audio_done),
         ):
             point.register(handler)
@@ -97,16 +116,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             return func(*args, **kwargs)
         except Exception as error:
             try:
-                self._streamer.emit("error", where=where, message=repr(error), commandId=self._command_id)
+                key = self._keys[0] if self._keys else None
+                self._streamer.emit("error", where=where, message=repr(error), commandId=key["commandId"] if key else None)
             except Exception:
                 pass
             return None
+
+    def _queue(self, where, func, *args):
+        """Run `func` on NVDA's main thread, after everything already queued there."""
+        import queueHandler
+
+        queueHandler.queueFunction(queueHandler.eventQueue, self._guard, where, func, *args)
 
     def _busy(self):
         import eventHandler
         import queueHandler
 
         return bool(eventHandler.isPendingEvents()) or bool(queueHandler.isPendingItems(queueHandler.eventQueue))
+
+    def _on_main(self, check):
+        self._queue("idle", check)
 
     def _poll(self):
         while not self._stopped.wait(POLL_SECONDS):
@@ -128,7 +157,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         _, text, commands = stream.serialise_sequence(sequence)
         trigger, source = self._resolve()
         self._tracker.note("speech")  # first: a poll between the two must not send an idle that this speech then re-arms
-        event = self._streamer.emit("speech", raw=raw, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source)
+        self._streamer.emit("speech", raw=raw, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source)
 
     def _on_canceled(self, **_):
         self._guard("speechCanceled", self._send_cancel)
@@ -137,8 +166,28 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._tracker.note("cancel")
         self._streamer.emit("cancel")
 
+    def _on_wave(self, fileName=None, **_):
+        self._guard("decide_playWaveFile", self._send_sound, fileName)
+        return True  # a Decider: True lets the sound play, and this one never blocks
+
+    def _send_sound(self, path):
+        """The browse and focus mode sounds are how NVDA says which mode it is in: it speaks nothing for them."""
+        self._tracker.note("sound")
+        self._streamer.emit("sound", file=ntpath.basename(str(path)))
+
+    def _on_synth_speak(self, speechSequence=None, **_):
+        self._guard("pre_synthSpeak", self._send_synth_speak, speechSequence)
+
+    def _send_synth_speak(self, sequence):
+        self._streamer.emit("synthSpeak", indexes=[item.index for item in sequence if type(item).__name__ == "IndexCommand"])
+
+    def _on_index(self, index=None, **_):
+        self._guard("synthIndexReached", self._streamer.emit, "index", index=index)
+
     def _on_audio_done(self, **_):
         self._guard("synthDoneSpeaking", self._streamer.emit, "audioDone")
+
+    # --- keys ---------------------------------------------------------------------------------------------------
 
     def _on_gesture(self, gesture=None, **_):
         self._guard("decide_executeGesture", self._send_gesture, gesture)
@@ -149,15 +198,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         settle_ms, self._command_settle = self._command_settle, None
         identifiers = list(getattr(gesture, "identifiers", []) or [])
         key = identifiers[-1].split(":", 1)[-1] if identifiers else getattr(gesture, "displayName", "")
-        event = self._streamer.emit("gesture", key=key, isModifier=bool(getattr(gesture, "isModifier", False)), commandId=command_id)
-        self._key = {"kind": "key", "key": key, "commandId": command_id}
+        is_modifier = bool(getattr(gesture, "isModifier", False))
+        event = self._streamer.emit("gesture", key=key, isModifier=is_modifier, commandId=command_id)
         self._tracker.note("gesture", event["seq"], command_id, settle_ms)
+        pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"]}
+        if command_id is not None:
+            self._keys.append(pressed)
+            self._command_key = pressed  # `_press` queues its marker once NVDA has queued the script
+        elif not is_modifier:
+            self._keys.append(pressed)
+            # A key pressed by hand: NVDA queues its script after this decider returns, so the marker is queued in two steps.
+            self._queue("scriptDone", self._queue, "scriptDone", self._script_done, pressed)
 
-    def _end_key(self):
-        """The key's context lasts until the step is idle: NVDA queues the key's script after the decider, so ending it sooner would miss the script's speech."""
-        self._key = None
+    def _script_done(self, pressed):
+        """The marker: it runs after the key's script, and everything between the gesture and here is that script's doing."""
+        if pressed in self._keys:
+            self._keys.remove(pressed)
+        self._streamer.emit("scriptDone", commandId=pressed["commandId"], after=pressed["seq"])
+        self._tracker.note("scriptDone")
 
-    # --- trigger and source -------------------------------------------------------------------------------------
+    # --- what caused it, and which object it came from ----------------------------------------------------------
 
     def _resolve(self):
         """What caused this speech, and which object it came from, labelled with how that object was found."""
@@ -166,10 +226,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if self._contexts:
             name, obj = self._contexts[-1]
             return {"kind": "event", "name": name}, describe(obj, "event")
-        if self._key is not None:
+        if self._keys:
             caret = api.getCaretObject()
             how = "caret" if caret is not api.getFocusObject() else "focus"
-            return dict(self._key), describe(getattr(caret, "currentNVDAObject", caret), how)
+            pressed = self._keys[0]
+            return {name: pressed[name] for name in ("kind", "key", "commandId")}, describe(getattr(caret, "currentNVDAObject", caret), how)
         return {"kind": "unknown"}, describe(api.getFocusObject(), "focus")
 
     def _run_event(self, name, obj, nextHandler):
@@ -178,13 +239,46 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             nextHandler()
         finally:
             self._contexts.pop()
+            self._guard("event_" + name, self._send_event, name, obj)
 
-    # --- keys from a client (only when settings.json turns `commands` on) ----------------------------------------
+    def _send_event(self, name, obj):
+        self._streamer.emit("event", name=name, source=describe(obj, "event"))
+        self._tracker.note("event")
+
+    def _loading(self):
+        """Run on the main thread. Reports the focused document's buffer when it changes, and answers whether it is loading."""
+        return self._guard("buffer", self._watch_buffer) == "loading"
+
+    def _watch_buffer(self):
+        import api
+
+        interceptor = getattr(api.getFocusObject(), "treeInterceptor", None)
+        if interceptor is None:
+            buffer = ("none", None)
+        else:
+            if self._interceptor is None or self._interceptor() is not interceptor:
+                self._interceptor = weakref.ref(interceptor)
+                self._document += 1
+            loading = getattr(interceptor, "isLoading", False)  # only a virtual buffer loads; other documents are ready at once
+            state = "loading" if loading else "ready" if interceptor.isReady else "none"
+            buffer = (state, self._document)
+        if buffer != self._buffer:
+            self._buffer = buffer
+            self._streamer.emit("buffer", state=buffer[0], document=buffer[1])
+            self._tracker.note("buffer")
+        return buffer[0]
+
+    # --- commands from a client (keys only when settings.json turns `commands` on) ------------------------------
+
+    def _queue_ping(self, ping_id):
+        """Answered from NVDA's main thread, so a frozen NVDA does not answer. The heartbeat comes from another thread."""
+        self._queue("ping", self._pong, ping_id)
+
+    def _pong(self, ping_id):
+        self._streamer.emit("pong", id=ping_id)
 
     def _queue_command(self, message):
-        import queueHandler
-
-        queueHandler.queueFunction(queueHandler.eventQueue, self._guard, "command", self._press, message)
+        self._queue("command", self._press, message)
 
     def _press(self, message):
         import inputCore
@@ -192,15 +286,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
         self._command_id = message.get("id")  # the gesture's decider takes it, and so its window
         self._command_settle = message.get("settleMs")
+        self._command_key = None
         try:
             if message.get("type") != "key" or not isinstance(message.get("key"), str):
                 raise ValueError("unknown command " + repr(message))
             inputCore.manager.emulateGesture(keyboardHandler.KeyboardInputGesture.fromName(message["key"]))
         except Exception as error:
+            if self._command_key in self._keys:
+                self._keys.remove(self._command_key)
             self._streamer.emit("error", where="command", message=repr(error), commandId=message.get("id"))
+        else:
+            if self._command_key:
+                self._queue("scriptDone", self._script_done, self._command_key)
         finally:
             self._command_id = None  # a key that never ran must not mark the next, hand-pressed one
             self._command_settle = None
+            self._command_key = None
 
 
 def _event_handler(name):

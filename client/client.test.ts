@@ -9,13 +9,17 @@ const fixtureLines = readFileSync(new URL("../test/fixtures/session.jsonl", impo
 
 let seq = 0;
 const line = (type: string, fields: Record<string, unknown> = {}, t = 0): string =>
-  `${JSON.stringify({ v: 1, seq: ++seq, t, type, ...fields })}\n`;
+  `${JSON.stringify({ v: 2, seq: ++seq, t, type, ...fields })}\n`;
 const hello = (): string => line("hello", { nvda: "2026.1.1", wallClock: 1, commands: true, settleMs: 150 });
 const speech = (text: string, t: number): string =>
   line("speech", { raw: `['${text}']`, text, commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }, t);
 
+const TOKEN = "session-secret";
+
 interface Fake {
   port: number;
+  /** The first line of each connection. */
+  auths: string[];
   client(): Promise<Socket>;
 }
 
@@ -29,28 +33,36 @@ afterEach(async () => {
   }
 });
 
-/** A fake add-on: `onKey` answers each key line the client sends. */
+/** A fake add-on, which reads the token before anything else: `onKey` answers each key line the client sends. */
 async function fake(onConnect: (socket: Socket) => void, onKey?: (socket: Socket, message: { key: string; id: number }) => void): Promise<Fake> {
   const state = { server: createServer(), sockets: [] as Socket[] };
+  const auths: string[] = [];
   open.push(state);
   state.server.on("connection", (socket) => {
     state.sockets.push(socket);
     let buffer = "";
+    let authed = false;
     socket.on("data", (chunk) => {
       const lines = (buffer + chunk.toString()).split("\n");
       buffer = lines.pop() ?? "";
-      for (const text of lines) onKey?.(socket, JSON.parse(text));
+      for (const text of lines) {
+        if (authed) onKey?.(socket, JSON.parse(text));
+        else {
+          authed = true;
+          auths.push(text);
+          onConnect(socket);
+        }
+      }
     });
     socket.on("error", () => undefined);
-    onConnect(socket);
   });
   await new Promise<void>((resolve) => state.server.listen(0, "127.0.0.1", resolve));
   const port = (state.server.address() as { port: number }).port;
-  return { port, client: async () => state.sockets[0] as Socket };
+  return { port, auths, client: async () => state.sockets[0] as Socket };
 }
 
 async function connect(fakeServer: Fake, extra = {}): Promise<SpeechStreamClient> {
-  const client = await SpeechStreamClient.connect({ port: fakeServer.port, heartbeatTimeoutMs: 400, stepTimeoutMs: 1500, ...extra });
+  const client = await SpeechStreamClient.connect({ port: fakeServer.port, token: TOKEN, heartbeatTimeoutMs: 400, stepTimeoutMs: 1500, ...extra });
   const entry = open[open.length - 1];
   if (entry) entry.client = client;
   return client;
@@ -71,9 +83,9 @@ describe("the protocol", () => {
 
   test("a line that is not an event is refused, naming what is wrong", () => {
     assert.throws(() => parseEvent("nope"), /not JSON/);
-    assert.throws(() => parseEvent('{"v":1,"seq":1,"t":0}'), /missing type/);
-    assert.throws(() => parseEvent('{"v":1,"seq":1,"t":0,"type":"idle"}'), /idle lacks after/);
-    assert.throws(() => parseEvent('{"v":2,"seq":1,"t":0,"type":"cancel"}'), /protocol version 2/);
+    assert.throws(() => parseEvent('{"v":2,"seq":1,"t":0}'), /missing type/);
+    assert.throws(() => parseEvent('{"v":2,"seq":1,"t":0,"type":"idle"}'), /idle lacks after/);
+    assert.throws(() => parseEvent('{"v":1,"seq":1,"t":0,"type":"cancel"}'), /protocol version 1/);
   });
 
   test("lines are read whole whether they arrive in pieces or together", () => {
@@ -350,11 +362,115 @@ describe("a socket that is closed or silent", () => {
   });
 
   test("nothing listening is a connect error", async () => {
-    await assert.rejects(SpeechStreamClient.connect({ port: 1, connectTimeoutMs: 500 }), /cannot connect|no hello/);
+    await assert.rejects(SpeechStreamClient.connect({ port: 1, token: TOKEN, connectTimeoutMs: 500 }), /cannot connect|no hello/);
   });
 
   test("a server whose first line is not hello is refused", async () => {
     const server = await fake((socket) => socket.write(line("cancel")));
-    await assert.rejects(SpeechStreamClient.connect({ port: server.port, connectTimeoutMs: 500 }), /not hello/);
+    await assert.rejects(SpeechStreamClient.connect({ port: server.port, token: TOKEN, connectTimeoutMs: 500 }), /not hello/);
+  });
+});
+
+/** Writes one event and returns its `seq`. */
+const emit = (socket: Socket, type: string, fields: Record<string, unknown> = {}): number => {
+  socket.write(line(type, fields));
+  return seq;
+};
+const object = { how: "event", role: "LINK", states: [], name: "Home", ms: 0 };
+
+describe("access", () => {
+  test("the token is the first line sent", async () => {
+    const server = await fake((socket) => socket.write(hello()));
+    await connect(server);
+    assert.deepEqual(server.auths.map((text) => JSON.parse(text)), [{ type: "auth", token: TOKEN }]);
+  });
+
+  test("a refusal is a connect error with the add-on's words", async () => {
+    const server = await fake((socket) => socket.end(line("error", { where: "auth", message: "wrong session token", commandId: null })));
+    await assert.rejects(connect(server), /refused: wrong session token/);
+  });
+});
+
+describe("pressScript", () => {
+  test("resolves at scriptDone, without an idle, with what was said up to there", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket, { key, id }) => {
+      const after = emit(socket, "gesture", { key, isModifier: false, commandId: id });
+      socket.write(speech("said by the script", 1));
+      emit(socket, "scriptDone", { commandId: id, after });
+      socket.write(speech("later", 2));
+    });
+    const client = await connect(server);
+    const step = await client.pressScript("downArrow");
+    assert.deepEqual(step.utterances.map((u) => u.text), ["said by the script"]);
+    assert.equal(step.done.after, step.gesture.seq);
+  });
+
+  test("the add-on's error for this key rejects it", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket, { id }) => emit(socket, "error", { where: "command", message: "no such key", commandId: id }));
+    await assert.rejects((await connect(server)).pressScript("nope"), /no such key/);
+  });
+
+  test("a key whose script never finishes is a timeout naming scriptDone", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket, { key, id }) => emit(socket, "gesture", { key, isModifier: false, commandId: id }));
+    await assert.rejects((await connect(server, { stepTimeoutMs: 100, heartbeatTimeoutMs: 5000 })).pressScript("tab"), /waiting for scriptDone after key 1/);
+  });
+});
+
+describe("waits that end on events", () => {
+  async function connected(extra = {}) {
+    const server = await fake((socket) => socket.write(hello()));
+    const client = await connect(server, { heartbeatTimeoutMs: 5000, ...extra });
+    return { client, socket: await server.client() };
+  }
+  const arrived = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  test("an event that has already arrived counts, and one at or before afterSeq does not", async () => {
+    const { client, socket } = await connected();
+    const old = emit(socket, "event", { name: "gainFocus", source: object });
+    const mine = emit(socket, "event", { name: "gainFocus", source: object });
+    const settled = emit(socket, "settled", { after: null });
+    await arrived();
+    const event = await client.waitForNvdaEvent(["gainFocus", "valueChange"], { afterSeq: old });
+    assert.equal(event.seq, mine);
+    assert.equal((await client.waitForSettled({ afterSeq: event.seq })).seq, settled);
+    await assert.rejects(client.waitForSettled({ afterSeq: settled, timeoutMs: 80 }), /waiting for settled/);
+  });
+
+  test("a buffer wait ends on ready, not on loading", async () => {
+    const { client, socket } = await connected();
+    const loading = emit(socket, "buffer", { state: "loading", document: 2 });
+    const wait = client.waitForBuffer({ afterSeq: 0 });
+    await arrived();
+    const ready = emit(socket, "buffer", { state: "ready", document: 2 });
+    assert.ok(loading < ready);
+    assert.equal((await wait).seq, ready);
+  });
+
+  test("an index wait ends on that index, and a cancel rejects it", async () => {
+    const { client, socket } = await connected();
+    const wait = client.waitForIndex(7, { afterSeq: 0 });
+    emit(socket, "index", { index: 6 });
+    const seven = emit(socket, "index", { index: 7 });
+    assert.equal((await wait).seq, seven);
+    emit(socket, "cancel");
+    await assert.rejects(client.waitForIndex(8, { afterSeq: seven }), /cancelled before index 8/);
+  });
+
+  test("events lost after afterSeq reject the wait", async () => {
+    const { client, socket } = await connected();
+    socket.write(line("dropped", { count: 2, fromSeq: 40, toSeq: 41 }));
+    await arrived();
+    await assert.rejects(client.waitForSettled({ afterSeq: 0 }), /2 events were lost/);
+  });
+
+  test("ping resolves on its own pong, and times out when the main thread says nothing though heartbeats come", async () => {
+    const server = await fake((socket) => socket.write(hello()), (socket, message) => {
+      const { id } = message;
+      if (id === 1) emit(socket, "pong", { id });
+      else emit(socket, "heartbeat");
+    });
+    const client = await connect(server, { heartbeatTimeoutMs: 5000 });
+    await client.ping(1000);
+    await assert.rejects(client.ping(100), /main thread to answer ping 2/);
   });
 });

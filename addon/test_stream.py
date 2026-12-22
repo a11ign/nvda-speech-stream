@@ -13,9 +13,23 @@ stream = load_stream()
 FIXTURE = Path(__file__).resolve().parent.parent / "test" / "fixtures" / "session.jsonl"
 
 
+TOKEN = "session-secret"
+AUTH = b'{"type":"auth","token":"session-secret"}\n'
+
+
 def make(**overrides):
-    settings = {**stream.DEFAULTS, "port": 0, "heartbeatMs": 50, **overrides}
+    settings = {**stream.DEFAULTS, "port": 0, "heartbeatMs": 50, "token": TOKEN, **overrides}
     return stream.Streamer(settings, nvda_version="2026.1.1")
+
+
+def connect(case, streamer):
+    """A client that has shown the token and read its hello: events before that are not its own."""
+    client = socket.create_connection(("127.0.0.1", streamer.port))
+    case.addCleanup(client.close)
+    client.sendall(AUTH)
+    hello = read_events(client, 1)
+    case.assertEqual(hello[0]["type"], "hello")
+    return client, hello
 
 
 def read_events(sock, count, timeout=3.0):
@@ -96,9 +110,7 @@ class Sending(unittest.TestCase):
 
     def test_a_client_gets_hello_first_then_every_event_in_order(self):
         self.streamer.start()
-        client = socket.create_connection(("127.0.0.1", self.streamer.port))
-        self.addCleanup(client.close)
-        hello = read_events(client, 1)  # a client is registered once it has its hello: events before that are not its own
+        client, hello = connect(self, self.streamer)
         self.streamer.emit("cancel")
         self.streamer.emit("audioDone")
         events = hello + [e for e in read_events(client, 3) if e["type"] != "heartbeat"]
@@ -122,21 +134,17 @@ class Sending(unittest.TestCase):
 
     def test_a_bad_record_path_is_an_error_event_and_streaming_goes_on(self):
         with tempfile.TemporaryDirectory() as folder:
-            streamer = stream.Streamer({**stream.DEFAULTS, "port": 0, "record": True}, record_path=str(Path(folder) / "absent" / "stream.jsonl"))
+            streamer = stream.Streamer({**stream.DEFAULTS, "port": 0, "record": True, "token": TOKEN}, record_path=str(Path(folder) / "absent" / "stream.jsonl"))
             self.addCleanup(streamer.stop)
             streamer.start()
             self.assertIsNotNone(streamer.port)
-            client = socket.create_connection(("127.0.0.1", streamer.port))
-            self.addCleanup(client.close)
-            read_events(client, 1)
+            client, _ = connect(self, streamer)
             streamer.emit("audioDone")
             self.assertIn("audioDone", [e["type"] for e in read_events(client, 2)])
 
     def test_an_error_while_sending_does_not_end_the_sender(self):
         self.streamer.start()
-        client = socket.create_connection(("127.0.0.1", self.streamer.port))
-        self.addCleanup(client.close)
-        read_events(client, 1)
+        client, _ = connect(self, self.streamer)
         self.streamer.emit("speech", raw=object(), text="", commands=[], priority="", trigger={}, source={})  # not JSON-able
         self.streamer.emit("audioDone")
         types = [e["type"] for e in read_events(client, 3, timeout=3)]
@@ -164,8 +172,7 @@ class Sending(unittest.TestCase):
 
     def test_an_idle_stream_sends_heartbeats(self):
         self.streamer.start()
-        client = socket.create_connection(("127.0.0.1", self.streamer.port))
-        self.addCleanup(client.close)
+        client, _ = connect(self, self.streamer)
         self.assertIn("heartbeat", [e["type"] for e in read_events(client, 3)])
 
     def test_a_full_buffer_drops_the_oldest_and_says_how_many(self):
@@ -181,8 +188,7 @@ class Sending(unittest.TestCase):
 
     def test_emit_never_waits_for_a_client_that_does_not_read(self):
         self.streamer.start()
-        client = socket.create_connection(("127.0.0.1", self.streamer.port))
-        self.addCleanup(client.close)
+        client, _ = connect(self, self.streamer)
         started = time.perf_counter()
         for _ in range(20000):
             self.streamer.emit("speech", raw="x" * 200, text="x", commands=[], priority="NORMAL", trigger={}, source={})
@@ -192,9 +198,7 @@ class Sending(unittest.TestCase):
         self.streamer.start()
         seen = []
         self.streamer.on_command = seen.append
-        client = socket.create_connection(("127.0.0.1", self.streamer.port))
-        self.addCleanup(client.close)
-        read_events(client, 1)  # a client waits for its hello before sending, as the Node client does
+        client, _ = connect(self, self.streamer)
         client.sendall(b'{"type":"key","key":"tab","id":4}\n')
         errors = [e for e in read_events(client, 3) if e["type"] == "error"]
         self.assertEqual(seen, [])
@@ -206,9 +210,7 @@ class Sending(unittest.TestCase):
         seen = []
         streamer.on_command = seen.append
         streamer.start()
-        client = socket.create_connection(("127.0.0.1", streamer.port))
-        self.addCleanup(client.close)
-        read_events(client, 1)
+        client, _ = connect(self, streamer)
         client.sendall(b'{"type":"key","key":"tab","id":4}\nnot json\n')
         errors = [e for e in read_events(client, 3) if e["type"] == "error"]
         self.assertEqual(seen, [{"type": "key", "key": "tab", "id": 4}])
@@ -220,9 +222,7 @@ class Sending(unittest.TestCase):
         seen = []
         streamer.on_command = seen.append
         streamer.start()
-        client = socket.create_connection(("127.0.0.1", streamer.port))
-        self.addCleanup(client.close)
-        read_events(client, 1)
+        client, _ = connect(self, streamer)
         bad = ["-1", "5001", "250.5", '"250"', "true", "null"]
         for n, value in enumerate(bad):
             client.sendall(('{"type":"key","key":"tab","id":%d,"settleMs":%s}\n' % (n + 1, value)).encode())
@@ -234,9 +234,7 @@ class Sending(unittest.TestCase):
 
     def test_a_json_line_that_is_not_an_object_is_an_error_not_a_dead_reader(self):
         self.streamer.start()
-        client = socket.create_connection(("127.0.0.1", self.streamer.port))
-        self.addCleanup(client.close)
-        read_events(client, 1)
+        client, _ = connect(self, self.streamer)
         client.sendall(b'[]\n"text"\n3\nnull\n')
         errors = [e for e in read_events(client, 4) if e["type"] == "error"]
         self.assertEqual([e["message"] for e in errors], ["a command is a JSON object"] * 4)
@@ -275,12 +273,117 @@ class Sending(unittest.TestCase):
             self.assertEqual([e["where"] for e in errors], ["listen"])
 
 
+class Access(unittest.TestCase):
+    def open(self, streamer, first):
+        streamer.start()
+        client = socket.create_connection(("127.0.0.1", streamer.port))
+        self.addCleanup(client.close)
+        client.sendall(first)
+        return client
+
+    def refused(self, first, token=TOKEN):
+        streamer = make(token=token, commands=True)
+        self.addCleanup(streamer.stop)
+        seen = []
+        streamer.on_command = seen.append
+        client = self.open(streamer, first)
+        events = read_events(client, 2)  # one error, then the socket closes: a second read ends at once
+        self.assertEqual([(e["type"], e["where"]) for e in events], [("error", "auth")])
+        self.assertNotIn(TOKEN, events[0]["message"])
+        self.assertEqual((seen, streamer._clients, streamer._fresh), ([], [], []))
+        return events[0]["message"]
+
+    def test_a_wrong_token_is_refused_and_what_followed_it_is_not_run(self):
+        self.assertEqual(self.refused(b'{"type":"auth","token":"guess"}\n{"type":"key","key":"tab","id":1}\n'), "wrong session token")
+
+    def test_a_key_before_the_token_is_refused_not_pressed(self):
+        self.assertIn("first line", self.refused(b'{"type":"key","key":"tab","id":1}\n' + AUTH))
+
+    def test_a_first_line_that_is_not_json_or_has_no_token_is_refused(self):
+        for first in (b"nope\n", b"[]\n", b'{"type":"auth"}\n', b'{"type":"auth","token":5}\n'):
+            with self.subTest(first=first):
+                self.assertIn("first line", self.refused(first))
+
+    def test_with_no_token_in_the_settings_nobody_is_let_in(self):
+        self.assertIn("no session token", self.refused(b'{"type":"auth","token":""}\n', token=""))
+
+    def test_a_connection_that_never_shows_its_token_is_closed_and_gets_no_event(self):
+        limit = stream.AUTH_TIMEOUT_S
+        stream.AUTH_TIMEOUT_S = 0.2
+        self.addCleanup(setattr, stream, "AUTH_TIMEOUT_S", limit)
+        streamer = make()
+        self.addCleanup(streamer.stop)
+        client = self.open(streamer, b"")
+        streamer.emit("audioDone")
+        self.assertEqual([e["type"] for e in read_events(client, 2)], ["error"])
+
+    def test_a_line_that_never_ends_is_refused_before_it_fills_memory(self):
+        streamer = make()
+        self.addCleanup(streamer.stop)
+        client = self.open(streamer, b"x" * (stream.AUTH_LINE_LIMIT + 1))
+        started = time.monotonic()
+        self.assertEqual([e["type"] for e in read_events(client, 2)], ["error"])
+        self.assertLess(time.monotonic() - started, stream.AUTH_TIMEOUT_S)
+
+    def test_a_ping_is_taken_while_commands_are_off(self):
+        streamer = make()
+        self.addCleanup(streamer.stop)
+        pings, keys = [], []
+        streamer.on_ping, streamer.on_command = pings.append, keys.append
+        streamer.start()
+        client, _ = connect(self, streamer)
+        client.sendall(b'{"type":"ping","id":9}\n')
+        deadline = time.time() + 3
+        while time.time() < deadline and not pings:
+            time.sleep(0.01)
+        self.assertEqual((pings, keys), ([9], []))
+
+
 class Clock:
     def __init__(self):
         self.ms = 0.0
 
     def __call__(self):
         return self.ms
+
+
+class OnMain(unittest.TestCase):
+    """The tracker decides on NVDA's main thread, which here is a list of checks the test runs by hand."""
+
+    def setUp(self):
+        self.streamer = stream.Streamer({**stream.DEFAULTS, "port": 0}, clock=Clock())
+        self.busy, self.loading, self.checks = False, False, []
+        self.tracker = stream.IdleTracker(self.streamer, lambda: self.busy, settle_ms=0, on_main=self.checks.append, loading=lambda: self.loading)
+
+    def types(self):
+        return [e["type"] for e in self.streamer._queue]
+
+    def test_nothing_is_sent_until_the_main_thread_runs_the_check_so_a_frozen_one_never_settles(self):
+        self.tracker.note("gesture", seq=2)
+        self.tracker.poll()
+        self.tracker.poll()
+        self.assertEqual((self.types(), len(self.checks)), ([], 1))  # one check at a time
+        self.checks.pop()()
+        self.assertEqual(self.types(), ["settled", "idle"])
+
+    def test_work_that_arrived_before_the_check_ran_holds_it_back(self):
+        self.tracker.note("event")
+        self.tracker.poll()
+        self.busy = True
+        self.checks.pop()()
+        self.assertEqual(self.types(), [])
+
+    def test_a_loading_buffer_is_watched_until_it_is_done_and_there_is_no_idle_before(self):
+        self.loading = True
+        self.tracker.note("event")
+        for _ in range(3):
+            self.tracker.poll()
+            self.checks.pop()()
+        self.assertEqual(self.types(), ["settled"])
+        self.loading = False
+        self.tracker.poll()
+        self.checks.pop()()
+        self.assertEqual(self.types(), ["settled", "idle"])
 
 
 class Idle(unittest.TestCase):

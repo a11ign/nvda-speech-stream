@@ -3,7 +3,7 @@
 //   node measure/drive/main.ts pause  --url URL --tabs N [--parts tab-walk,down-arrows,letters] --out DIR
 //   node measure/drive/main.ts cancel --url URL --out DIR
 //   node measure/drive/main.ts faults --url URL --out DIR
-// Common: --port 6850 (the add-on) --helper 6860 (helper.ps1) --scratch DIR. Everything goes to one JSON-lines file in --out.
+// Common: --port 6850 (the add-on) --token (the one in the add-on's settings.json) --helper 6860 (helper.ps1) --scratch DIR. Everything goes to one JSON-lines file in --out.
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -20,14 +20,14 @@ import { PAUSE_MS, runPart, type RunEnv } from "./run.ts";
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { url: { type: "string" }, plan: { type: "string" }, out: { type: "string" }, scratch: { type: "string" }, port: { type: "string", default: "6850" }, helper: { type: "string", default: "6860" }, pause: { type: "string" }, tabs: { type: "string", default: "160" }, parts: { type: "string" }, key: { type: "string", default: "tab" } },
+  options: { url: { type: "string" }, plan: { type: "string" }, out: { type: "string" }, scratch: { type: "string" }, port: { type: "string", default: "6850" }, helper: { type: "string", default: "6860" }, pause: { type: "string" }, tabs: { type: "string", default: "160" }, parts: { type: "string" }, key: { type: "string", default: "tab" }, token: { type: "string", default: "" } },
 });
 const mode = positionals[0];
 if (!mode || !values.url || !values.out) throw new Error("usage: main.ts replay|pause|cancel|faults --url URL --out DIR");
 mkdirSync(values.out, { recursive: true });
 const log = new JsonlLog(join(values.out, `${mode}.jsonl`));
 const port = Number(values.port);
-const connect = (target = port) => SpeechStreamClient.connect({ port: target, connectTimeoutMs: 5000 });
+const connect = (target = port) => SpeechStreamClient.connect({ port: target, token: values.token, connectTimeoutMs: 5000 });
 
 interface Run {
   client: SpeechStreamClient;

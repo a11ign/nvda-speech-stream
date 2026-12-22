@@ -36,6 +36,17 @@ class PluginCase(unittest.TestCase):
         events = list(self.seen)
         return [e for e in events if kind is None or e["type"] == kind]
 
+    def pump_until(self, kind, count=1):
+        """Run NVDA's main loop, as its core pump does, until `count` events of `kind` were sent."""
+        deadline = time.time() + 3
+        while time.time() < deadline and len(self.queued(kind)) < count:
+            self.nvda.run_queue()
+            time.sleep(0.01)
+        self.assertGreaterEqual(len(self.queued(kind)), count, kind)
+
+    def press(self, name, command_id):
+        self.plugin._streamer.on_command({"type": "key", "key": name, "id": command_id})
+
     def say(self, *sequence, priority=None):
         self.extensions.pre_speech.notify(speechSequence=list(sequence), symbolLevel=None, priority=priority)
         self.extensions.pre_speechQueued.notify(speechSequence=list(sequence), priority=priority)
@@ -71,17 +82,37 @@ class Speech(PluginCase):
         self.assertEqual(event["trigger"], {"kind": "unknown"})
         self.assertEqual(event["source"]["how"], "focus")
 
-    def test_a_script_queued_after_the_key_still_speaks_under_that_key_and_the_context_ends_at_idle(self):
-        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:tab"], "isModifier": False})())
-        self.nvda.run_queue()  # NVDA's own queue runs before the script it queued after the decider: the key must still be the trigger
-        self.say("from the script")
-        deadline = time.time() + 3
-        while time.time() < deadline and not self.queued("idle"):
-            time.sleep(0.01)
-        self.say("Later")
+    def test_a_script_queued_after_the_key_still_speaks_under_that_key_and_the_context_ends_with_the_script(self):
+        def script():
+            self.say("from the script")
+
+        self.nvda.scripts["tab"] = script
+        self.press("tab", 3)
+        self.pump_until("scriptDone")
+        self.say("Later")  # no quiet window has passed: the marker alone ended the key
         first, later = self.queued("speech")
-        self.assertEqual(first["trigger"]["key"], "tab")
+        self.assertEqual(first["trigger"], {"kind": "key", "key": "tab", "commandId": 3})
         self.assertEqual(later["trigger"], {"kind": "unknown"})
+        (done,) = self.queued("scriptDone")
+        (gesture,) = self.queued("gesture")
+        self.assertEqual((done["commandId"], done["after"]), (3, gesture["seq"]))
+        self.assertLess(first["seq"], done["seq"])
+        self.assertLess(done["seq"], later["seq"])
+
+    def test_a_key_emulated_before_the_last_one_ran_does_not_take_its_speech(self):
+        self.nvda.scripts = {"a": lambda: self.say("said by a"), "b": lambda: self.say("said by b")}
+        self.press("a", 1)
+        self.press("b", 2)
+        self.pump_until("scriptDone", 2)
+        self.assertEqual([(e["text"], e["trigger"]["commandId"]) for e in self.queued("speech")], [("said by a", 1), ("said by b", 2)])
+        self.assertEqual([e["commandId"] for e in self.queued("scriptDone")], [1, 2])
+
+    def test_a_key_pressed_by_hand_ends_after_the_script_nvda_queues_once_the_decider_returns(self):
+        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:h"], "isModifier": False})())
+        self.nvda.queue.append((lambda: self.say("heading"), (), {}))
+        self.pump_until("scriptDone")
+        self.assertEqual(self.queued("speech")[0]["trigger"], {"kind": "key", "key": "h", "commandId": None})
+        self.assertLess(self.queued("speech")[0]["seq"], self.queued("scriptDone")[0]["seq"])
 
     def test_a_pre_speech_that_never_queued_is_not_sent_and_does_not_leak_into_the_next(self):
         self.extensions.pre_speech.notify(speechSequence=["muted"], symbolLevel=None, priority=None)
@@ -151,22 +182,84 @@ class Registration(PluginCase):
         self.assertEqual(self.extensions.pre_speech.handlers, [])
         self.assertEqual(self.extensions.pre_speechQueued.handlers, [])
         self.assertEqual(self.input_core.decide_executeGesture.handlers, [])
+        self.assertEqual(self.nvda.modules["nvwave"].decide_playWaveFile.handlers, [])
+        self.assertEqual(self.nvda.modules["synthDriverHandler"].synthIndexReached.handlers, [])
 
 
 class Idle(PluginCase):
-    def test_a_silent_key_ends_in_settled_then_idle_after_the_window(self):
+    def test_a_silent_key_ends_in_script_done_then_settled_then_idle(self):
         self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:f13"], "isModifier": False})())
-        self.nvda.run_queue()  # NVDA's main loop pumps the queue the add-on used to end the key's context
-        deadline = time.time() + 3
-        while time.time() < deadline and not self.queued("idle"):
-            time.sleep(0.01)
-        self.assertEqual([e["type"] for e in self.queued() if e["type"] in ("gesture", "settled", "idle")][:3], ["gesture", "settled", "idle"])
+        self.pump_until("idle")
+        self.assertEqual([e["type"] for e in self.queued()], ["gesture", "scriptDone", "settled", "idle"])
 
-    def test_nothing_is_idle_while_nvda_still_has_events_queued(self):
+    def test_nothing_is_settled_while_nvda_still_has_events_queued(self):
         self.nvda.pending_events = True
         self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:f13"], "isModifier": False})())
-        time.sleep(0.4)
-        self.assertEqual(self.queued("idle"), [])
+        for _ in range(30):
+            self.nvda.run_queue()
+            time.sleep(0.01)
+        self.assertEqual(self.queued("settled") + self.queued("idle"), [])
+
+
+class Events(PluginCase):
+    def test_an_event_is_reported_with_its_object_after_nvda_ran_it_and_then_the_queue_is_settled(self):
+        field = Obj("Name", "EDITABLETEXT", ("FOCUSED",))
+        self.plugin.event_valueChange(field, lambda: self.say("abc"))
+        self.pump_until("settled")
+        speech, event, settled = [e for e in self.queued() if e["type"] in ("speech", "event", "settled")]
+        self.assertEqual((speech["type"], event["type"], settled["type"]), ("speech", "event", "settled"))
+        self.assertEqual((event["name"], event["source"]["role"], event["source"]["name"]), ("valueChange", "EDITABLETEXT", "Name"))
+
+    def test_the_focus_load_and_typing_events_are_tagged(self):
+        for name in ("gainFocus", "valueChange", "documentLoadComplete", "typedCharacter"):
+            getattr(self.plugin, "event_" + name)(Obj("x"), lambda: self.say(name))
+        self.assertEqual([e["trigger"]["name"] for e in self.queued("speech")], ["gainFocus", "valueChange", "documentLoadComplete", "typedCharacter"])
+
+    def test_a_document_is_reported_loading_then_ready_and_the_next_document_has_its_own_number(self):
+        class Buffer:
+            isLoading, isReady = True, False
+
+        first = self.nvda.focus.treeInterceptor = Buffer()
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer")
+        first.isLoading, first.isReady = False, True  # nothing else happens in NVDA: the watch has to see it by itself
+        self.pump_until("buffer", 2)
+        self.nvda.focus.treeInterceptor = second = Buffer()
+        second.isLoading, second.isReady = False, True
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer", 3)
+        self.assertEqual([(e["state"], e["document"]) for e in self.queued("buffer")], [("loading", 1), ("ready", 1), ("ready", 2)])
+
+    def test_a_document_that_is_not_a_virtual_buffer_is_ready_at_once_and_leaving_it_is_none(self):
+        self.nvda.focus.treeInterceptor = type("Uia", (), {"isReady": True})()
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer")
+        del self.nvda.focus.treeInterceptor
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer", 2)
+        self.assertEqual([(e["state"], e["document"]) for e in self.queued("buffer")], [("ready", 1), ("none", None)])
+
+
+class Telemetry(PluginCase):
+    def test_a_mode_sound_is_an_event_and_still_plays(self):
+        decider = self.nvda.modules["nvwave"].decide_playWaveFile
+        self.assertTrue(decider.decide(fileName="C:\\nvda\\waves\\focusMode.wav", asynchronous=True, isSpeechWaveFileCommand=False))
+        self.assertEqual([e["file"] for e in self.queued("sound")], ["focusMode.wav"])
+
+    def test_the_synth_indexes_of_an_utterance_and_the_index_it_reached(self):
+        class IndexCommand:
+            def __init__(self, index):
+                self.index = index
+
+        synth = self.nvda.modules["synthDriverHandler"]
+        synth.pre_synthSpeak.notify(speechSequence=["Home", IndexCommand(41)])
+        synth.synthIndexReached.notify(synth=None, index=41)
+        self.assertEqual([e["indexes"] for e in self.queued("synthSpeak")], [[41]])
+        self.assertEqual([e["index"] for e in self.queued("index")], [41])
+
+    def test_the_priority_of_speech_is_kept(self):
+        self.say("alert", priority=type("P", (), {"name": "NOW"})())
+        self.assertEqual(self.queued("speech")[0]["priority"], "NOW")
 
 
 class Commands(PluginCase):
@@ -182,17 +275,30 @@ class Commands(PluginCase):
 
     def test_a_key_command_carries_its_window_to_the_idle_of_its_step_only(self):
         self.plugin._streamer.on_command({"type": "key", "key": "tab", "id": 5, "settleMs": 40})
-        self.nvda.run_queue()
-        deadline = time.time() + 3
-        while time.time() < deadline and not self.queued("idle"):
-            time.sleep(0.01)
+        self.pump_until("idle")
         self.assertEqual([e["settleMs"] for e in self.queued("idle")], [40])
         self.plugin._streamer.on_command({"type": "key", "key": "tab", "id": 6})
-        self.nvda.run_queue()
-        deadline = time.time() + 3
-        while time.time() < deadline and len(self.queued("idle")) < 2:
-            time.sleep(0.01)
+        self.pump_until("idle", 2)
         self.assertEqual([e["settleMs"] for e in self.queued("idle")], [40, 150])
+
+    def test_a_ping_is_answered_from_nvdas_thread_so_a_frozen_one_does_not_answer(self):
+        self.plugin._streamer.on_ping(12)
+        self.assertEqual(self.queued("pong"), [])
+        self.nvda.run_queue()
+        self.assertEqual([e["id"] for e in self.queued("pong")], [12])
+
+    def test_an_emulation_that_fails_has_no_script_done_and_leaves_no_key_behind(self):
+        def boom(gesture):
+            self.input_core.decide_executeGesture.decide(gesture=gesture)
+            raise RuntimeError("no such key")
+
+        self.nvda.on_emulate = boom
+        self.press("tab", 8)
+        self.nvda.run_queue()
+        self.say("after")
+        self.assertEqual(self.queued("scriptDone"), [])
+        self.assertEqual(self.queued("error")[0]["commandId"], 8)
+        self.assertEqual(self.queued("speech")[0]["trigger"], {"kind": "unknown"})
 
     def test_a_command_that_fails_names_its_id_and_does_not_mark_the_next_key(self):
         self.plugin._streamer.on_command({"type": "launch", "id": 2})

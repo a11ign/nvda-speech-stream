@@ -5,6 +5,7 @@ the tag the add-on was tested against; it needs the network, so it runs only wit
 """
 
 import ast
+import json
 import os
 import re
 import sys
@@ -31,10 +32,15 @@ def add_on_names():
     return values["NVDA_TAG"], values["NVDA_NAMES"], imported
 
 
-STANDARD = {"os", "threading", "time"}
+STANDARD = {"collections", "ntpath", "os", "threading", "time", "weakref"}
 
 
 class Names(unittest.TestCase):
+    def test_the_names_are_checked_at_the_tag_we_build(self):
+        tag, _, _ = add_on_names()
+        pin = json.loads((PACKAGE.parent.parent.parent / "nvda" / "pin.json").read_text(encoding="utf-8"))
+        self.assertEqual(tag, pin["source"]["tag"])
+
     def test_every_nvda_module_the_add_on_imports_is_listed_with_its_names(self):
         _, names, imported = add_on_names()
         listed = {path[:-3].replace("/", ".") for path in names} | {path.split("/")[0].removesuffix(".py") for path in names}

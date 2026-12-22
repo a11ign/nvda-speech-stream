@@ -86,7 +86,7 @@ async function rig() {
   const lines: string[] = [];
   const log = new JsonlLog((line) => lines.push(line));
   open.push(addon, proxy);
-  const connect = async () => SpeechStreamClient.connect({ port: proxy.port, connectTimeoutMs: 800, heartbeatTimeoutMs: 400, stepTimeoutMs: 1200 });
+  const connect = async () => SpeechStreamClient.connect({ port: proxy.port, token: "drive-token", connectTimeoutMs: 800, heartbeatTimeoutMs: 400, stepTimeoutMs: 1200 });
   return { addon, proxy, helper, log, lines, connect };
 }
 

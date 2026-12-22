@@ -43,6 +43,7 @@ class Nvda:
         self.focus = Obj("Home")
         self.caret = self.focus
         self.emulated = []
+        self.scripts = {}  # key name -> what its script does, queued as NVDA queues a script
         self.modules = self._modules()
 
     def _modules(self):
@@ -56,18 +57,22 @@ class Nvda:
         event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events)
         api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret)
         plugin = module("globalPluginHandler", GlobalPlugin=GlobalPlugin)
-        synth = module("synthDriverHandler", synthDoneSpeaking=Action())
+        synth = module("synthDriverHandler", synthDoneSpeaking=Action(), synthIndexReached=Action(), pre_synthSpeak=Action())
+        nvwave = module("nvwave", decide_playWaveFile=Decider())
         speech = types.ModuleType("speech")
         speech.extensions = extensions
         return {
             "speech": speech, "speech.extensions": extensions, "inputCore": input_core, "keyboardHandler": keyboard,
             "queueHandler": queue, "eventHandler": event_handler, "api": api, "globalPluginHandler": plugin,
-            "synthDriverHandler": synth, "versionInfo": module("versionInfo", version="2026.1.1"),
+            "synthDriverHandler": synth, "nvwave": nvwave, "versionInfo": module("versionInfo", version="2026.3.2"),
         }
 
     def on_emulate(self, gesture):
-        """What the fake NVDA does with an emulated key: run the deciders, like NVDA's executeGesture."""
+        """What the fake NVDA does with an emulated key, like NVDA's executeGesture: run the deciders, then queue the script."""
         self.modules["inputCore"].decide_executeGesture.decide(gesture=gesture)
+        script = self.scripts.get(gesture.displayName)
+        if script:
+            self.queue.append((script, (), {}))
 
     def run_queue(self):
         while self.queue:
