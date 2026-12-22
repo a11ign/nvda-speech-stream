@@ -33,12 +33,18 @@ function gate({ build = "success", required = "true", draft = "false", changes =
 }
 
 /** What the `changes` job answers for a pull request whose merge commit changes these files. */
-function changes(files: string[], event = "pull_request"): string {
+function changes(files: string[], event = "pull_request", movedFrom?: string): string {
   const repository = mkdtempSync(join(tmpdir(), "ci-gate-"));
   try {
     const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: repository });
     git("init", "-q");
+    if (movedFrom) {
+      mkdirSync(join(repository, dirname(movedFrom)), { recursive: true });
+      writeFileSync(join(repository, movedFrom), "x");
+      git("add", "-A");
+    }
     git("commit", "-q", "--allow-empty", "-m", "base");
+    if (movedFrom) rmSync(join(repository, movedFrom));
     for (const file of files) {
       mkdirSync(join(repository, dirname(file)), { recursive: true });
       writeFileSync(join(repository, file), "x");
@@ -59,9 +65,16 @@ describe("gate and our NVDA's build", () => {
     expect(gate({ build: "success" })).toBe(0);
   });
 
-  it("does not wait for a build nobody asked for, or for one on a draft", () => {
+  it("does not wait for a build nobody asked for", () => {
     expect(gate({ build: "skipped", required: "false" })).toBe(0);
-    expect(gate({ build: "skipped", draft: "true" })).toBe(0);
+  });
+
+  it("stays red on a draft that needs the build, so that marking it ready cannot merge it unbuilt", () => {
+    expect(gate({ build: "skipped", draft: "true" })).toBe(1);
+  });
+
+  it("runs even in a cancelled run, because a skipped required check counts as passed", () => {
+    expect(workflow.split("\n  gate:\n")[1]).toContain("\n    if: always()\n");
   });
 
   it("fails when it could not tell what changed", () => {
@@ -73,5 +86,6 @@ describe("gate and our NVDA's build", () => {
     expect(changes([".github/workflows/build-nvda.yml"])).toBe("nvda=true");
     expect(changes(["README.md", "addon/manifest.ini", "docs/nvda/x.md"])).toBe("nvda=false");
     expect(changes(["nvda/nvda.ini"], "merge_group")).toBe("nvda=false");
+    expect(changes(["elsewhere/a.py"], "pull_request", "nvda/a.py")).toBe("nvda=true");
   });
 });

@@ -12,4 +12,5 @@ Acceptance:
 pnpm install --frozen-lockfile
 pnpm exec rstest run test/ci-gate
 python3 -I -m unittest discover -s nvda -p 'test_*.py'
+test "$(git ls-remote https://github.com/nvaccess/nvda.git 'refs/tags/release-2026.3.2^{}' | cut -f1)" = "$(python3 -I -c 'import json;print(json.load(open("nvda/pin.json"))["source"]["commit"])')"
 ```

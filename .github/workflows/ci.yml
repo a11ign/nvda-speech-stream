@@ -71,7 +71,8 @@ jobs:
           set -euo pipefail
           nvda=false
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            changed="$(git diff --name-only HEAD^1 HEAD)"
+            # --no-renames: a file moved out of nvda/ is listed at its old path too.
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
             if grep -qE '^(nvda/|\.github/workflows/build-nvda\.yml$)' <<< "$changed"; then nvda=true; fi
           fi
           echo "nvda=$nvda" >> "$GITHUB_OUTPUT"
@@ -81,11 +82,12 @@ jobs:
     if: needs.changes.outputs.nvda == 'true'
     uses: ./.github/workflows/build-nvda.yml
 
-  # THE REQUIRED CHECK. `if: always()` because a job whose need failed is SKIPPED, and a skipped required check counts as passed; the step
+  # THE REQUIRED CHECK. `if: always()` because a job whose need failed or was cancelled is SKIPPED, and a skipped required check counts as
+  # passed; the step
   # accepts `success` ONLY, so a job that was skipped or cancelled fails the gate.
   gate:
     needs: [repository, node, python, changes, build-nvda]
-    if: always() && !cancelled()
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every job ran, and ran clean
@@ -106,8 +108,9 @@ jobs:
           required="${{ needs.changes.outputs.nvda }}"
           node="${{ needs.node.result }}"
           draft="${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}"
-          # Skipped passes only where the build was not asked for, or on a draft.
-          if [ "$build" != "success" ] && ! { [ "$build" = "skipped" ] && { [ "$required" != "true" ] || [ "$draft" = "true" ]; }; }; then
+          # Skipped passes only where the build was not asked for. A draft that needs it stays red until it is ready: its gate is on the
+          # same commit, and a green one would let an approved draft into the queue before the build ran.
+          if [ "$build" != "success" ] && [ "$build$required" != "skippedfalse" ]; then
             echo "::error::the build-nvda job reported '$build', not success"
             exit 1
           fi

@@ -79,6 +79,28 @@ class Compare(unittest.TestCase):
         ):
             self.assertIn("unexplained", self.generated(ours, theirs))
 
+    def test_a_generated_module_may_not_differ_where_only_names_or_order_inside_a_statement_change(self):
+        for ours, theirs in (
+            ("from m import a as b, c as d", "from m import a as d, c as b"),
+            ("from . import x", "from .. import x"),
+            ("__all__ = ['A', 'B']", "__all__ = ['A', 'C']"),
+            ("def f(self, a, b): pass", "def f(self, b, a): pass"),
+            ("def f(a): pass", "def f(*a): pass"),
+            ("if T:\n    A = 1\nB = 2", "if T:\n    B = 2\nA = 1"),
+        ):
+            self.assertIn("unexplained", self.generated(ours, theirs), (ours, theirs))
+
+    def test_a_generated_modules_if_block_may_stand_elsewhere_and_import_names_in_any_order(self):
+        block = "if T:\n    from m import h\n"
+        ours = block + "A = 1\nfrom n import x, y\n__all__ = ['A', 'x']"
+        theirs = "A = 1\n" + block + "from n import y, x\n__all__ = ['x', 'A']"
+        self.assertIsNone(self.generated(ours, theirs))
+
+    def test_a_module_outside_the_generated_ones_may_not_differ_in_a_time(self):
+        ours = self.tree({}, {"api.pyc": pyc("x = 1795000000.5", "a.py")})
+        theirs = self.tree({}, {"api.pyc": pyc("x = 1790000000.25", "a.py")})
+        self.assertIn("unexplained", self.run_compare(ours, theirs)[0])
+
     def test_a_binary_may_differ_and_is_listed(self):
         ours = self.tree({"nvda.exe": b"unsigned"}, {})
         theirs = self.tree({"nvda.exe": b"signed"}, {})
