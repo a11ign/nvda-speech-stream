@@ -106,7 +106,7 @@ taken only when `commands` is on:
 {"type":"key","key":"tab","id":8,"settleMs":250}
 ```
 
-`settleMs` is optional. When present it is the quiet window of this key's step only, and the `idle` that ends the step reports it in its own `settleMs`; without it the setting applies. A value that is not a whole number from 0 to 5000 (a string, a decimal, a boolean, a negative number) is an `error` event carrying the key's `id`, and the key is not pressed. 
+`settleMs` is optional. When present it is the quiet window of this key's step only, and the `idle` that ends the step reports it in its own `settleMs`; without it the setting applies. A value that is not a whole number from 0 to 5000 (a string, a decimal, a boolean, a negative number) is an `error` event carrying the key's `id`, and the key is not pressed.
 
 `key` is a name `KeyboardInputGesture.fromName` accepts. The add-on queues the key on NVDA's main thread and emulates it with
 `inputCore.manager.emulateGesture`; the `gesture` event that follows carries `commandId: 7`, and so do the `scriptDone` and the `idle` of that step.
