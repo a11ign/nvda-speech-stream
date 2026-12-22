@@ -17,6 +17,13 @@ function script(job: string, values: Record<string, string>): string {
   });
 }
 
+/** `gate`'s own `if:`, evaluated with GitHub's status functions as they answer in such a run. */
+function gateRuns({ cancelled }: { cancelled: boolean }): boolean {
+  const condition = /\n {4}if: (.*)\n/.exec(workflow.split("\n  gate:\n")[1])?.[1] ?? "success()";
+  const status = { always: () => true, cancelled: () => cancelled, success: () => !cancelled, failure: () => false };
+  return Boolean(new Function(...Object.keys(status), `return (${condition});`)(...Object.values(status)));
+}
+
 const DRAFT = "github.event_name == 'pull_request' && github.event.pull_request.draft";
 
 function gate({ build = "success", required = "true", draft = "false", changes = "success" }): number | null {
@@ -73,8 +80,9 @@ describe("gate and our NVDA's build", () => {
     expect(gate({ build: "skipped", draft: "true" })).toBe(1);
   });
 
-  it("runs even in a cancelled run, because a skipped required check counts as passed", () => {
-    expect(workflow.split("\n  gate:\n")[1]).toContain("\n    if: always()\n");
+  it("runs even in a cancelled run, and fails there, because a skipped required check counts as passed", () => {
+    expect(gateRuns({ cancelled: true })).toBe(true);
+    expect(gate({ build: "cancelled" })).toBe(1);
   });
 
   it("fails when it could not tell what changed", () => {
