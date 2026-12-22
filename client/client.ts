@@ -193,10 +193,18 @@ export class SpeechStreamClient {
     return this.waitFor((event): event is EventOf<"buffer"> => event.type === "buffer" && event.state === "ready", options, "a loaded buffer");
   }
 
-  /** The synthesiser has reached this index, one a `synthSpeak` named. A cancel means it never will, so it rejects. */
+  /**
+   * The synthesiser has reached this index, one a `synthSpeak` named. A cancel after that utterance was handed over means it
+   * never will, so it rejects. An earlier cancel is not about it: a key cancels the speech in progress before its own.
+   */
   async waitForIndex(index: number, options: WaitOptions): Promise<EventOf<"index">> {
+    const names = (event: StreamEvent) => event.type === "synthSpeak" && event.indexes.includes(index);
+    let handed = this.history.some((event) => event.seq <= options.afterSeq && names(event));
     const found = await this.waitFor(
-      (event): event is EventOf<"index"> | EventOf<"cancel"> => event.type === "cancel" || (event.type === "index" && event.index === index),
+      (event): event is EventOf<"index"> | EventOf<"cancel"> => {
+        handed ||= names(event);
+        return (handed && event.type === "cancel") || (event.type === "index" && event.index === index);
+      },
       options,
       `index ${index}`,
     );

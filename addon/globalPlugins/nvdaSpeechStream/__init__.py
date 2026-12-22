@@ -21,7 +21,7 @@ NVDA_TAG = "release-2026.3.2"
 NVDA_NAMES = {
     "speech/extensions.py": ["pre_speech", "pre_speechQueued", "speechCanceled"],
     "speech/commands.py": ["IndexCommand"],
-    "inputCore.py": ["decide_executeGesture", "manager", "emulateGesture"],
+    "inputCore.py": ["decide_executeGesture", "manager", "emulateGesture", "executeScript"],
     "synthDriverHandler.py": ["synthDoneSpeaking", "synthIndexReached", "pre_synthSpeak"],
     "nvwave.py": ["decide_playWaveFile"],
     "eventHandler.py": ["isPendingEvents"],
@@ -67,7 +67,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._tracker = stream.IdleTracker(self._streamer, self._busy, on_main=self._on_main, loading=self._loading)
         self._pending_raw = None
         self._contexts = []
-        self._keys = collections.deque()  # the keys whose script has not finished yet, oldest first: NVDA runs them in this order
+        self._keys = collections.deque()  # the client's keys whose marker has not run yet, oldest first: NVDA runs them in this order
+        self._hand_key = None  # the hand-pressed key whose script is running now
         self._command_id = None
         self._command_settle = None
         self._command_key = None
@@ -116,8 +117,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             return func(*args, **kwargs)
         except Exception as error:
             try:
-                key = self._keys[0] if self._keys else None
-                self._streamer.emit("error", where=where, message=repr(error), commandId=key["commandId"] if key else None)
+                # An id only while a key is being emulated: a handler failing later must not fail that key's step.
+                self._streamer.emit("error", where=where, message=repr(error), commandId=self._command_id)
             except Exception:
                 pass
             return None
@@ -206,12 +207,25 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._keys.append(pressed)
             self._command_key = pressed  # `_press` queues its marker once NVDA has queued the script
         elif not is_modifier:
-            self._keys.append(pressed)
-            # A key pressed by hand: NVDA queues its script after this decider returns, so the marker is queued in two steps.
-            self._queue("scriptDone", self._queue, "scriptDone", self._script_done, pressed)
+            self._mark_around_script(gesture, pressed)
+
+    def _mark_around_script(self, gesture, pressed):
+        """For a key pressed by hand. NVDA queues its script only after the decider has returned, from the keyboard hook's
+        thread, so no marker queued here is sure to run after it. `executeScript` is NVDA's own place to act around one."""
+        execute = gesture.executeScript
+
+        def marked(script):
+            self._hand_key = pressed
+            try:
+                execute(script)
+            finally:
+                self._hand_key = None
+                self._guard("scriptDone", self._script_done, pressed)
+
+        gesture.executeScript = marked
 
     def _script_done(self, pressed):
-        """The marker: it runs after the key's script, and everything between the gesture and here is that script's doing."""
+        """The key's script has finished, and everything since its context began is that script's doing."""
         if pressed in self._keys:
             self._keys.remove(pressed)
         self._streamer.emit("scriptDone", commandId=pressed["commandId"], after=pressed["seq"])
@@ -226,10 +240,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if self._contexts:
             name, obj = self._contexts[-1]
             return {"kind": "event", "name": name}, describe(obj, "event")
-        if self._keys:
+        pressed = self._hand_key or (self._keys[0] if self._keys else None)
+        if pressed:
             caret = api.getCaretObject()
             how = "caret" if caret is not api.getFocusObject() else "focus"
-            pressed = self._keys[0]
             return {name: pressed[name] for name in ("kind", "key", "commandId")}, describe(getattr(caret, "currentNVDAObject", caret), how)
         return {"kind": "unknown"}, describe(api.getFocusObject(), "focus")
 

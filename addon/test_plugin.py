@@ -7,7 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
-from nvda_stubs import Nvda, Obj
+from nvda_stubs import Gesture, Nvda, Obj
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "globalPlugins"))
 
@@ -47,6 +47,12 @@ class PluginCase(unittest.TestCase):
     def press(self, name, command_id):
         self.plugin._streamer.on_command({"type": "key", "key": name, "id": command_id})
 
+    def press_by_hand(self, name):
+        """A physical key: the decider runs first, and NVDA queues the script only after it has returned."""
+        gesture = Gesture(name)
+        self.input_core.decide_executeGesture.decide(gesture=gesture)
+        return gesture
+
     def say(self, *sequence, priority=None):
         self.extensions.pre_speech.notify(speechSequence=list(sequence), symbolLevel=None, priority=priority)
         self.extensions.pre_speechQueued.notify(speechSequence=list(sequence), priority=priority)
@@ -65,15 +71,13 @@ class Speech(PluginCase):
     def test_speech_inside_a_key_names_the_key_and_the_caret_object_in_browse_mode(self):
         browse = type("Browse", (), {"currentNVDAObject": Obj("Heading one", "HEADING")})()
         self.nvda.caret = browse
-        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:h"], "isModifier": False})())
-        self.say("Heading one", "heading level 1")
+        self.press_by_hand("h").executeScript(lambda: self.say("Heading one", "heading level 1"))
         (event,) = self.queued("speech")
         self.assertEqual((event["trigger"]["kind"], event["trigger"]["key"]), ("key", "h"))
         self.assertEqual((event["source"]["how"], event["source"]["name"]), ("caret", "Heading one"))
 
     def test_speech_inside_a_key_outside_browse_mode_has_the_focus_as_source(self):
-        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:tab"], "isModifier": False})())
-        self.say("Home")
+        self.press_by_hand("tab").executeScript(lambda: self.say("Home"))
         self.assertEqual(self.queued("speech")[0]["source"]["how"], "focus")
 
     def test_speech_with_no_trigger_is_unknown_and_never_looks_like_a_fact(self):
@@ -107,12 +111,32 @@ class Speech(PluginCase):
         self.assertEqual([(e["text"], e["trigger"]["commandId"]) for e in self.queued("speech")], [("said by a", 1), ("said by b", 2)])
         self.assertEqual([e["commandId"] for e in self.queued("scriptDone")], [1, 2])
 
-    def test_a_key_pressed_by_hand_ends_after_the_script_nvda_queues_once_the_decider_returns(self):
-        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:h"], "isModifier": False})())
-        self.nvda.queue.append((lambda: self.say("heading"), (), {}))
-        self.pump_until("scriptDone")
-        self.assertEqual(self.queued("speech")[0]["trigger"], {"kind": "key", "key": "h", "commandId": None})
-        self.assertLess(self.queued("speech")[0]["seq"], self.queued("scriptDone")[0]["seq"])
+    def test_a_key_pressed_by_hand_ends_after_its_script_even_when_nvda_pumps_before_queueing_it(self):
+        gesture = self.press_by_hand("h")
+        self.nvda.run_queue()  # the main thread runs before the hook thread has queued the script
+        self.assertEqual(self.queued("scriptDone"), [])
+        gesture.executeScript(lambda: self.say("heading"))
+        (speech,), (done,) = self.queued("speech"), self.queued("scriptDone")
+        self.assertEqual(speech["trigger"], {"kind": "key", "key": "h", "commandId": None})
+        self.assertLess(speech["seq"], done["seq"])
+
+    def test_keys_held_down_each_keep_their_own_speech(self):
+        first, second = self.press_by_hand("downArrow"), self.press_by_hand("upArrow")
+        first.executeScript(lambda: self.say("one"))
+        second.executeScript(lambda: self.say("two"))
+        self.assertEqual([e["trigger"]["key"] for e in self.queued("speech")], ["downArrow", "upArrow"])
+        self.say("later")
+        self.assertEqual(self.queued("speech")[-1]["trigger"], {"kind": "unknown"})
+
+    def test_a_script_that_raises_still_ends_its_key(self):
+        def boom():
+            raise RuntimeError("script")
+
+        with self.assertRaises(RuntimeError):
+            self.press_by_hand("h").executeScript(boom)
+        self.assertEqual(len(self.queued("scriptDone")), 1)
+        self.say("later")
+        self.assertEqual(self.queued("speech")[0]["trigger"], {"kind": "unknown"})
 
     def test_a_pre_speech_that_never_queued_is_not_sent_and_does_not_leak_into_the_next(self):
         self.extensions.pre_speech.notify(speechSequence=["muted"], symbolLevel=None, priority=None)
@@ -131,7 +155,7 @@ class Speech(PluginCase):
 
 class Gestures(PluginCase):
     def test_a_gesture_is_an_event_and_its_decider_always_lets_the_key_through(self):
-        gesture = type("G", (), {"identifiers": ["kb(desktop):NVDA+downArrow"], "isModifier": False})()
+        gesture = Gesture("NVDA+downArrow")
         self.assertTrue(self.input_core.decide_executeGesture.decide(gesture=gesture))
         (event,) = self.queued("gesture")
         self.assertEqual((event["key"], event["isModifier"], event["commandId"]), ("NVDA+downArrow", False, None))
@@ -187,14 +211,14 @@ class Registration(PluginCase):
 
 
 class Idle(PluginCase):
-    def test_a_silent_key_ends_in_script_done_then_settled_then_idle(self):
-        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:f13"], "isModifier": False})())
+    def test_a_hand_pressed_key_with_no_script_ends_in_settled_then_idle(self):
+        self.input_core.decide_executeGesture.decide(gesture=Gesture("f13"))
         self.pump_until("idle")
-        self.assertEqual([e["type"] for e in self.queued()], ["gesture", "scriptDone", "settled", "idle"])
+        self.assertEqual([e["type"] for e in self.queued()], ["gesture", "settled", "idle"])  # no script, so no scriptDone
 
     def test_nothing_is_settled_while_nvda_still_has_events_queued(self):
         self.nvda.pending_events = True
-        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:f13"], "isModifier": False})())
+        self.input_core.decide_executeGesture.decide(gesture=Gesture("f13"))
         for _ in range(30):
             self.nvda.run_queue()
             time.sleep(0.01)
@@ -265,6 +289,11 @@ class Telemetry(PluginCase):
 class Commands(PluginCase):
     settings = '{"commands": true}'
 
+    def test_a_silent_key_of_the_client_ends_in_script_done_then_settled(self):
+        self.press("f13", 4)
+        self.pump_until("idle")
+        self.assertEqual([e["type"] for e in self.queued()][:3], ["gesture", "scriptDone", "settled"])
+
     def test_a_key_command_is_queued_on_nvdas_thread_and_emulated_with_its_id(self):
         self.plugin._streamer.on_command({"type": "key", "key": "tab", "id": 41})
         self.assertEqual(self.nvda.emulated, [])  # not run on the socket's thread
@@ -280,6 +309,13 @@ class Commands(PluginCase):
         self.plugin._streamer.on_command({"type": "key", "key": "tab", "id": 6})
         self.pump_until("idle", 2)
         self.assertEqual([e["settleMs"] for e in self.queued("idle")], [40, 150])
+
+    def test_a_handler_failing_while_a_clients_key_is_pending_does_not_name_that_key(self):
+        self.press("tab", 7)
+        func, args, kwargs = self.nvda.queue.pop(0)
+        func(*args, **kwargs)  # the key is emulated; its marker is still queued
+        self.plugin._guard("synthIndexReached", lambda: 1 / 0)
+        self.assertEqual([e["commandId"] for e in self.queued("error")], [None])
 
     def test_a_ping_is_answered_from_nvdas_thread_so_a_frozen_one_does_not_answer(self):
         self.plugin._streamer.on_ping(12)
@@ -305,7 +341,7 @@ class Commands(PluginCase):
         self.nvda.run_queue()
         (error,) = self.queued("error")
         self.assertEqual(error["commandId"], 2)
-        self.input_core.decide_executeGesture.decide(gesture=type("G", (), {"identifiers": ["kb:a"], "isModifier": False})())
+        self.input_core.decide_executeGesture.decide(gesture=Gesture("a"))
         self.assertIsNone(self.queued("gesture")[0]["commandId"])
 
     def test_a_malformed_command_is_an_error_carrying_nothing_pressed(self):

@@ -446,14 +446,18 @@ describe("waits that end on events", () => {
     assert.equal((await wait).seq, ready);
   });
 
-  test("an index wait ends on that index, and a cancel rejects it", async () => {
+  test("an index wait ends on that index, and a cancel after its utterance rejects it", async () => {
     const { client, socket } = await connected();
     const wait = client.waitForIndex(7, { afterSeq: 0 });
+    emit(socket, "cancel"); // the key's own, before the utterance it is waiting for
+    emit(socket, "synthSpeak", { indexes: [7] });
     emit(socket, "index", { index: 6 });
     const seven = emit(socket, "index", { index: 7 });
     assert.equal((await wait).seq, seven);
+    const handed = emit(socket, "synthSpeak", { indexes: [8] });
     emit(socket, "cancel");
-    await assert.rejects(client.waitForIndex(8, { afterSeq: seven }), /cancelled before index 8/);
+    await arrived();
+    await assert.rejects(client.waitForIndex(8, { afterSeq: handed }), /cancelled before index 8/);
   });
 
   test("events lost after afterSeq reject the wait", async () => {

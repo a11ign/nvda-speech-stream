@@ -367,13 +367,17 @@ def _close(sock):
 class IdleTracker:
     """Decides when NVDA has finished: `settled` when its event queue is empty, `idle` after a quiet window as well.
 
-    `note` is called for everything NVDA does. `poll` runs every few milliseconds on a thread of its own and only peeks at
-    two queues through `busy`. What it sends is decided by `_confirm`, which `on_main` runs on NVDA's main thread: there
-    nothing else can be running, so an empty queue is not just the gap while a script or an event handler runs. A frozen
-    main thread therefore never settles. `loading` is asked there too, and while it answers True the tracker keeps watching,
-    because a buffer finishes loading with nothing else to announce it. A gesture may bring its own window (`settle_ms`,
-    from a key command's `settleMs`): it holds for that step only, and `idle` reports the value it used.
+    `note` is called for everything NVDA does. All of it earns a new `settled`; only a gesture, speech or a cancel owes an
+    `idle` and restarts its window, so that a page firing silent events cannot hold `idle` off for ever. `poll` runs every few
+    milliseconds on a thread of its own and only peeks at two queues through `busy`. What it sends is decided by `_confirm`,
+    which `on_main` runs on NVDA's main thread: there nothing else can be running, so an empty queue is not just the gap while
+    a script or an event handler runs. A frozen main thread therefore never settles. `loading` is asked there too, and while it
+    answers True the tracker keeps watching, because a buffer finishes loading with nothing else to announce it. A gesture may
+    bring its own window (`settle_ms`, from a key command's `settleMs`): it holds for that step only, and `idle` reports the
+    value it used.
     """
+
+    SPOKEN = ("gesture", "speech", "cancel")
 
     def __init__(self, streamer, busy, settle_ms=None, on_main=None, loading=None):
         self._streamer = streamer
@@ -383,18 +387,21 @@ class IdleTracker:
         self._default_settle_ms = settle_ms if settle_ms is not None else streamer.settings["settleMs"]
         self._settle_ms = self._default_settle_ms
         self._lock = threading.RLock()
-        self._pending = False
+        self._idle_owed = False
+        self._settled_owed = False
+        self._watching = False  # a buffer was loading at the last check
         self._checking = False
-        self._settled_sent = False
         self._last_activity = 0.0
         self._after = None
         self._command_id = None
 
     def note(self, kind, seq=None, command_id=None, settle_ms=None):
         with self._lock:
-            was_pending = self._pending
-            self._pending = True
-            self._settled_sent = False
+            self._settled_owed = True
+            if kind not in self.SPOKEN:
+                return
+            was_owed = self._idle_owed
+            self._idle_owed = True
             self._last_activity = self._streamer.now()
             if kind == "gesture":
                 self._after, self._command_id = seq, command_id
@@ -402,12 +409,13 @@ class IdleTracker:
                 # leaves the window of a step already running alone: it must not shorten what the client asked for.
                 if settle_ms is not None:
                     self._settle_ms = settle_ms
-                elif command_id is not None or not was_pending:
+                elif command_id is not None or not was_owed:
                     self._settle_ms = self._default_settle_ms
 
     def poll(self):
         with self._lock:
-            if not self._pending or self._checking or self._busy():
+            owed = self._idle_owed or self._settled_owed or self._watching
+            if not owed or self._checking or self._busy():
                 return
             self._checking = True
         try:
@@ -420,15 +428,15 @@ class IdleTracker:
         try:
             loading = self._loading()
             with self._lock:
-                if not self._pending or self._busy():
+                self._watching = loading
+                if self._busy():
                     return
-                if not self._settled_sent:
-                    self._settled_sent = True
+                if self._settled_owed:
+                    self._settled_owed = False
                     self._streamer.emit("settled", after=self._after)
-                if self._streamer.now() - self._last_activity >= self._settle_ms:
-                    self._pending = loading
-                    if not loading:
-                        self._streamer.emit("idle", after=self._after, commandId=self._command_id, settleMs=self._settle_ms)
-                        self._settle_ms = self._default_settle_ms  # a key's window is for its step only
+                if self._idle_owed and not loading and self._streamer.now() - self._last_activity >= self._settle_ms:
+                    self._idle_owed = False
+                    self._streamer.emit("idle", after=self._after, commandId=self._command_id, settleMs=self._settle_ms)
+                    self._settle_ms = self._default_settle_ms  # a key's window is for its step only
         finally:
             self._checking = False

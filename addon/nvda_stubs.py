@@ -72,7 +72,7 @@ class Nvda:
         self.modules["inputCore"].decide_executeGesture.decide(gesture=gesture)
         script = self.scripts.get(gesture.displayName)
         if script:
-            self.queue.append((script, (), {}))
+            self.queue.append((lambda: gesture.executeScript(script), (), {}))
 
     def run_queue(self):
         while self.queue:
@@ -104,6 +104,9 @@ class Gesture:
     def __init__(self, name):
         self.identifiers = ["kb:" + name]
         self.displayName = name
+
+    def executeScript(self, script):
+        script()
 
 
 def load_stream():

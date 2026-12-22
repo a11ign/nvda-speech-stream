@@ -375,7 +375,7 @@ class OnMain(unittest.TestCase):
 
     def test_a_loading_buffer_is_watched_until_it_is_done_and_there_is_no_idle_before(self):
         self.loading = True
-        self.tracker.note("event")
+        self.tracker.note("speech")
         for _ in range(3):
             self.tracker.poll()
             self.checks.pop()()
@@ -384,6 +384,31 @@ class OnMain(unittest.TestCase):
         self.tracker.poll()
         self.checks.pop()()
         self.assertEqual(self.types(), ["settled", "idle"])
+
+
+class SilentEvents(unittest.TestCase):
+    def setUp(self):
+        self.clock = Clock()
+        self.streamer = stream.Streamer({**stream.DEFAULTS, "port": 0}, clock=self.clock)
+        self.tracker = stream.IdleTracker(self.streamer, lambda: False, settle_ms=150)
+
+    def types(self):
+        return [e["type"] for e in self.streamer._queue]
+
+    def test_events_that_say_nothing_do_not_hold_idle_off(self):
+        self.tracker.note("gesture", seq=2)
+        for ms in (0, 100, 200):
+            self.clock.ms = ms
+            self.tracker.note("event")
+            self.tracker.poll()
+        self.assertEqual(self.types(), ["settled", "settled", "settled", "idle"])
+
+    def test_a_silent_event_alone_is_settled_and_owes_no_idle(self):
+        self.tracker.note("event")
+        self.clock.ms = 1000
+        self.tracker.poll()
+        self.tracker.poll()
+        self.assertEqual(self.types(), ["settled"])
 
 
 class Idle(unittest.TestCase):

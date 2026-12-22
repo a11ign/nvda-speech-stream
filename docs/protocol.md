@@ -33,7 +33,7 @@ connection is run.
 | `hello` | `nvda`, `wallClock`, `commands`, `settleMs` | First line of every accepted connection and of the record file. |
 | `gesture` | `key`, `isModifier`, `commandId` | NVDA is about to run a key (`inputCore.decide_executeGesture`). `commandId` is the client's id, or `null` for a key pressed by hand. |
 | `speech` | `raw`, `text`, `commands`, `priority`, `trigger`, `source` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
-| `scriptDone` | `commandId`, `after` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A key NVDA has no script for is passed to Windows and gets one too; a modifier pressed by hand does not. |
+| `scriptDone` | `commandId`, `after` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A client's key NVDA has no script for is passed to Windows and gets one too. A key pressed by hand gets one only when NVDA has a script for it. |
 | `cancel` | none | NVDA cancelled speech (`speechCanceled`). |
 | `event` | `name`, `source` | NVDA has **run** one of its events on an object: `gainFocus`, `focusEntered`, `valueChange`, `documentLoadComplete`, `typedCharacter`, `liveRegionChange`, `alert`, `nameChange` or `stateChange`. The speech it caused comes before it. |
 | `buffer` | `state`, `document` | The focused document's buffer changed: `loading`, `ready` (`isReady` and not `isLoading`) or `none`. `document` numbers each document seen, and is `null` for `none`. A document that is not a virtual buffer is `ready` at once. |
@@ -41,7 +41,7 @@ connection is run.
 | `synthSpeak` | `indexes` | The synthesiser was handed an utterance that ends at these indexes (`pre_synthSpeak`). |
 | `index` | `index` | The synthesiser reached this index (`synthIndexReached`): the audio has got that far. A cancelled index is never reached, and the `silence` synthesiser reports none. |
 | `settled` | `after` | NVDA's event queue is empty and no events are pending, **checked on NVDA's main thread**, so never in the middle of a script or a handler. Sent after each burst of activity. `after` is the `seq` of the last `gesture`. |
-| `idle` | `after`, `commandId`, `settleMs` | `settled`, then `settleMs` milliseconds with no new activity, and no buffer loading. A quiet window: see below. |
+| `idle` | `after`, `commandId`, `settleMs` | `settleMs` milliseconds with no new gesture, speech or cancel, the queue empty and no buffer loading. A quiet window: see below. |
 | `audioDone` | none | The synthesiser finished playing (`synthDoneSpeaking`). Often long after `idle`. |
 | `pong` | `id` | The answer to a `ping`, from NVDA's main thread. |
 | `dropped` | `count`, `fromSeq`, `toSeq` | The sender's buffer was full and the oldest events were lost. Its own `seq` is `toSeq`, a number the lost events no longer use. |
@@ -58,7 +58,8 @@ connection is run.
 - `text` joins the strings of the sequence with one space.
 - `commands` lists every item that is not a string, as `{ "command": "<class name>", <public fields> }`.
 - `trigger` is **the cause**. Inside one of the events listed for `event` above: `{"kind":"event","name":"gainFocus"}`. Otherwise,
-  from a key's `gesture` to its `scriptDone`: `{"kind":"key","key":"tab","commandId":7}`. Otherwise `{"kind":"unknown"}`. Late
+  from a client's key's `gesture` to its `scriptDone` (for a key pressed by hand, only while its script runs):
+  `{"kind":"key","key":"tab","commandId":7}`. Otherwise `{"kind":"unknown"}`. Late
   speech is therefore never given to a key whose script has finished.
 - `source` is the NVDA object it came from: `role`, `states`, `name`, `ms` (milliseconds spent reading them) and `how`. `how` says how the
   add-on found the object, so a guess never looks like a fact: `event` (the object of the event being handled), `caret` (browse mode: the
@@ -74,7 +75,9 @@ Tab, activation, page loads and live regions speak later, from browser events. A
 `buffer` `ready` for a page), then for a `settled` with a higher `seq`. NVDA cannot say that no event will come, so a client
 bounds these waits itself.
 
-`idle` is the older, timed end of a step: `settled`, then `settleMs` (150 by default) of quiet. It does not mean the audio has
+A `buffer` can read `ready` while the document is still empty: NVDA then loads it again on `documentLoadComplete`.
+
+`idle` is the older, timed end of a step: `settleMs` (150 by default) with nothing spoken, pressed or cancelled. It does not mean the audio has
 ended (`audioDone` and `index` do). The measurement harness in `measure/drive/` ends its steps on it; nothing that waits on
 events needs it.
 
