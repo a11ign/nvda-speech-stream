@@ -20,9 +20,13 @@ The add-on and the client are written and tested, and the measurement beside gui
 
 `docs/offline-evidence.md` counts, from saved captures with no box, the speech guidepup 0.31.0 may have lost (`measure/lost_speech.py`) and what attributing speech by cause would change against attributing it by time (`measure/attribution.py`).
 
+## Our NVDA (A11-814)
+
+`nvda/` pins NV Access's source and holds the reviewed `nvda.ini`; `.github/workflows/build-nvda.yml` builds a portable copy from it on a Windows runner. See `nvda/README.md`.
+
 ## Running the tests
 
-`pnpm install --frozen-lockfile`, then `pnpm test` for the Node client and `python3 -m unittest discover -s addon -p 'test_*.py'` for the add-on, and `python3 -I -m unittest discover -s measure -p 'test_*.py'` for the measurement scripts. None needs NVDA or Windows: the add-on's tests run against stand-ins for the NVDA modules. `NVDA_SOURCE_CHECK=1` adds a test that reads NVDA's source at the tag the add-on was tested against (`release-2026.1.1`) and checks every name the add-on uses from NVDA; it needs the network.
+`pnpm install --frozen-lockfile`, then `pnpm test` for the Node client and `python3 -m unittest discover -s addon -p 'test_*.py'` for the add-on, `python3 -I -m unittest discover -s measure -p 'test_*.py'` for the measurement scripts, and the same with `-s nvda` for our NVDA build's configuration and scripts. None needs NVDA or Windows: the add-on's tests run against stand-ins for the NVDA modules. `NVDA_SOURCE_CHECK=1` adds a test that reads NVDA's source at the tag the add-on was tested against (`release-2026.1.1`) and checks every name the add-on uses from NVDA; it needs the network.
 
 ## Licence and credit
 
