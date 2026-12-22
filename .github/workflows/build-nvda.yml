@@ -1,20 +1,24 @@
 # Builds OUR NVDA from NV Access's source at the commit in `nvda/pin.json`, as a portable copy with our `nvda.ini` and add-on,
 # and keeps it as a workflow artifact with a sha256 for every file and for the archive (A11-814, step 3 of 13).
-# NOT part of `gate`: a long Windows build must not hold a merge. NOT a release: nothing here publishes.
+# NOT a release: nothing here publishes.
+# A change to `nvda/` or to this file runs it from `ci.yml`, whose `gate` then requires it to pass. A change to the other
+# files the build holds or runs starts it here, and does not hold a merge.
 # The build steps follow NVDA's own `.github/workflows/testAndPublish.yml` at the pinned tag.
 name: build-nvda
 
 on:
+  workflow_call:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["nvda/**", "addon/**", "test/built-nvda-smoke.mjs", "test/connect-with-retries.mjs", "client/**", ".github/workflows/build-nvda.yml"]
+    paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/connect-with-retries.mjs"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Called from `ci.yml`, `github.workflow` is `ci`: the prefix keeps this group apart from ci's own.
+  group: build-nvda-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -11,6 +11,13 @@ This project is not affiliated with NV Access.
 | `guidepup-nvda.ini` | guidepup's bundled file, unchanged, for `test_nvda_ini.py`, which names every key `nvda.ini` differs on and why |
 | `assemble.py` | `dist` to portable copy, archive, and the sha256 of every file and of the archive |
 | `compare.py` | what differs from NV Access's release; a differing Python module fails the build |
+| `generated_modules.py` | how the COM modules generated during the build are compared: by what they define (below) |
+
+## When it is built
+
+A pull request that changes `nvda/` or `build-nvda.yml` builds it from `ci.yml`, and `gate` requires the build to pass.
+A change to the add-on, the client or the smoke test's files builds it too, without holding the merge. The merge queue
+does not build again.
 
 ## The artifact
 
@@ -20,6 +27,25 @@ This project is not affiliated with NV Access.
 - **The hash names one build, not the source.** The compiler writes times into the binaries, so building the same commit
   again gives another sha256. Fetch and pin the artifact of one run.
 - **The artifact expires after 90 days**, so it has to be fetched before then.
+
+## The generated COM modules
+
+The `comInterfaces` modules are written by comtypes 1.4.16 during the build, from the type libraries on the build machine.
+In the first run, 20 of them differed from NV Access's (both copies, x64 and the 32-bit synth driver host). From their
+bytes:
+
+- **Order of the definitions, all 20.** comtypes generates from Python sets (`codegenerator.py`: `items = set(tdescs)`,
+  `self.names`, `symbols`), so the order of classes, constants, imported names and `__all__` changes from run to run.
+- **Type library file times**, in the modules made from Windows' own libraries (`oleacc.dll`, `sapi.dll`,
+  `UIAutomationCore.dll`, ...): the runner image's files are dated differently from NV Access's machine's.
+  `stdole2.tlb` had the same time.
+- **Paths**, for the three libraries built from source (`ia2.tlb`, `ISimpleDOMNode.tlb`, `AcrobatAccess.tlb`): the
+  checkout folder.
+- **Versions: no difference.** comtypes is 1.4.16 in both, and the definitions, which hold each type library's version,
+  are equal.
+
+So these modules are not excused: each is compared as the set of its top-level statements, with only the file time and
+the folder left out. A changed, added or missing definition, or a method in another order, fails the build.
 
 ## Source and licence
 
