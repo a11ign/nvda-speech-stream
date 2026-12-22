@@ -30,14 +30,15 @@ class Compare(unittest.TestCase):
 
     def run_compare(self, ours, theirs):
         report = os.path.join(ours, "..", os.path.basename(ours) + ".report.json")
-        self.addCleanup(os.remove, report)
         code = None
         try:
             compare.main([ours, theirs, "--report", report])
         except SystemExit as stopped:
             code = str(stopped)
         with open(report, encoding="utf-8") as handle:
-            return code, json.load(handle)
+            result = json.load(handle)
+        os.remove(report)
+        return code, result
 
     def test_another_build_folder_source_time_and_line_ending_are_not_differences(self):
         source = "def f():\n    return 1\n"
@@ -46,6 +47,24 @@ class Compare(unittest.TestCase):
         code, report = self.run_compare(ours, theirs)
         self.assertIsNone(code)
         self.assertEqual((report["compared"], report["differ"]), (2, []))
+
+    def test_a_generated_com_module_may_differ_only_in_its_type_librarys_path_and_time(self):
+        source = "typelib_path = {!r}\ndef check():\n    return ('1.4.16', {}, {!r})\n"
+        name = "comInterfaces/_ia2.pyc"
+        ours = self.tree({}, {name: pyc(source.format("D:\\a\\ours\\ia2.tlb", 1795000000.5, "IID"), "a.py")})
+        theirs = self.tree({}, {name: pyc(source.format("C:\\nv\\ia2.tlb", 1790000000.25, "IID"), "b.py")})
+        code, report = self.run_compare(ours, theirs)
+        self.assertIsNone(code)
+        self.assertEqual(report["differ"], [])
+        changed = self.tree({}, {name: pyc(source.format("C:\\nv\\ia2.tlb", 1790000000.25, "OTHER"), "b.py")})
+        code, _ = self.run_compare(ours, changed)
+        self.assertIn("unexplained", code)
+
+    def test_a_module_outside_the_generated_ones_may_not_differ_in_a_path_or_a_time(self):
+        ours = self.tree({}, {"api.pyc": pyc("x = 1795000000.5", "a.py")})
+        theirs = self.tree({}, {"api.pyc": pyc("x = 1790000000.25", "a.py")})
+        code, _ = self.run_compare(ours, theirs)
+        self.assertIn("unexplained", code)
 
     def test_a_binary_may_differ_and_is_listed(self):
         ours = self.tree({"nvda.exe": b"unsigned"}, {})

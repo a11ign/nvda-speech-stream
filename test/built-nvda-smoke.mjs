@@ -4,22 +4,10 @@
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { SpeechStreamClient } from "../client/index.ts";
+import { connectWithRetries } from "./connect-with-retries.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
 assert.ok(exe && config && version, "usage: built-nvda-smoke.mjs <nvda.exe> <config folder> <version>");
-
-async function connectWithRetries() {
-  for (let attempt = 1; attempt <= 30; attempt++) {
-    try {
-      return await SpeechStreamClient.connect({ connectTimeoutMs: 3000 });
-    } catch (error) {
-      console.log(`connect attempt ${attempt}: ${error.message}`);
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-    }
-  }
-  throw new Error("the add-on never answered on 127.0.0.1:6850");
-}
 
 const started = spawn(exe, ["--config-path", config], { stdio: "ignore" });
 try {

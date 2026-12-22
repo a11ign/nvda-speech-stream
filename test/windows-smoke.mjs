@@ -8,20 +8,9 @@ import { FAULT_TIMES, runFault } from "../measure/drive/faults.ts";
 import { TcpHelper } from "../measure/drive/helper.ts";
 import { JsonlLog } from "../measure/drive/log.ts";
 import { FaultProxy } from "../measure/drive/proxy.ts";
+import { connectWithRetries } from "./connect-with-retries.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function connectWithRetries() {
-  for (let attempt = 1; attempt <= 30; attempt++) {
-    try {
-      return await SpeechStreamClient.connect({ connectTimeoutMs: 3000 });
-    } catch (error) {
-      console.log(`connect attempt ${attempt}: ${error.message}`);
-      await sleep(2000);
-    }
-  }
-  throw new Error("the add-on never answered on 127.0.0.1:6850");
-}
 
 await nvda.start();
 try {

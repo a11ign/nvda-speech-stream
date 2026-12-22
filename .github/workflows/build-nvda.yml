@@ -7,7 +7,7 @@ name: build-nvda
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["nvda/**", "addon/**", "test/built-nvda-smoke.mjs", ".github/workflows/build-nvda.yml"]
+    paths: ["nvda/**", "addon/**", "test/built-nvda-smoke.mjs", "test/connect-with-retries.mjs", "client/**", ".github/workflows/build-nvda.yml"]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,9 @@ jobs:
             "commit=$($pin.source.commit)", "python=$($pin.python)", "uv=$($pin.uv)", "publisher=$($pin.publisher)",
             "installerUrl=$($pin.nvAccessInstaller.url)", "installerSha256=$($pin.nvAccessInstaller.sha256)"
           ) | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          # One spelling of the build's arguments for every scons call. `release=1` with a plain version is what makes the
+          # build read as the release, not a snapshot. No `updateVersionType`: this build never asks for an update.
+          "SCONS_ARGS=version=$($pin.version) release=1 publisher=$($pin.publisher) --all-cores" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,12 +67,10 @@ jobs:
           version: ${{ steps.pin.outputs.uv }}
           python-version: cpython-${{ steps.pin.outputs.python }}-windows-x86_64-none
 
-      # `release=1` with a plain version is what makes the build read as the release, not a snapshot. No `updateVersionType`:
-      # this build never asks for an update.
       - name: Prepare the source
         shell: cmd
         working-directory: nvda-src
-        run: scons.bat source version=${{ steps.pin.outputs.version }} release=1 publisher=${{ steps.pin.outputs.publisher }} --all-cores
+        run: scons.bat source %SCONS_ARGS%
       - name: Build the 32-bit synth driver host runtime
         shell: pwsh
         working-directory: nvda-src
@@ -80,11 +81,11 @@ jobs:
       - name: Build the documentation
         shell: cmd
         working-directory: nvda-src
-        run: scons.bat developerGuide changes userGuide keyCommands user_docs version=${{ steps.pin.outputs.version }} release=1 publisher=${{ steps.pin.outputs.publisher }} --all-cores
+        run: scons.bat developerGuide changes userGuide keyCommands user_docs %SCONS_ARGS%
       - name: Build dist
         shell: cmd
         working-directory: nvda-src
-        run: scons.bat dist version=${{ steps.pin.outputs.version }} release=1 publisher=${{ steps.pin.outputs.publisher }} --all-cores
+        run: scons.bat dist %SCONS_ARGS%
 
       - name: Assemble the portable copy, its archive and the sha256 of every file
         shell: pwsh

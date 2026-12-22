@@ -6,7 +6,7 @@ name: windows-smoke
 
 on:
   pull_request:
-    paths: ["addon/**", "client/**", "measure/drive/**", "test/windows-smoke.mjs", ".github/workflows/windows-smoke.yml"]
+    paths: ["addon/**", "client/**", "measure/drive/**", "test/windows-smoke.mjs", "test/connect-with-retries.mjs", ".github/workflows/windows-smoke.yml"]
 
 permissions:
   contents: read
