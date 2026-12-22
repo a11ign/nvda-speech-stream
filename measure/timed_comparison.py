@@ -1,13 +1,14 @@
 """How much capture time does our NVDA save against guidepup's, and do the lists agree (A11-814, step 8)?
 
-    python3 -I measure/timed_comparison.py --jobs DIR --out measure/results/timed_comparison.json [--detail FILE]
+    python3 -I measure/timed_comparison.py --jobs DIR --pages 7 --boxes 2 --out measure/results/timed_comparison.json [--detail FILE]
 
 --jobs holds fetched fleet jobs (`fleet job fetch <id> --to DIR`). Each job is one backend's captures, named by the
 `screenReaderBackend` in its body. Only counts and times are written to --out. --detail writes the differing items
 themselves, which hold page text: it stays on the machine and is never committed.
 
-Saving = 1 - (our total capture time / guidepup's), over the (box, page) pairs where both backends finished.
-A list is `beyond noise` on a box when ours differs from guidepup's there and guidepup's two boxes agree on it, so the
+Saving = 1 - (our total capture time / guidepup's), over the (box, page) pairs where both backends finished. It counts as
+enough only when every one of the --pages x --boxes pairs did, and none of ours cut a sweep short that guidepup's finished.
+A difference in a list is `beyond noise` unless every item it turns on is one guidepup's own boxes disagree on, so the
 page and the box do not account for it. It then has to be explained from the raw captures, by hand.
 """
 
@@ -16,8 +17,10 @@ import collections
 import glob
 import json
 import os
+import re
 import sys
 from datetime import datetime
+from urllib.parse import urlsplit
 
 BACKENDS = ("guidepup", "own")
 STOP_BELOW = 0.15
@@ -61,20 +64,32 @@ def compared_parts(capture, path=()):
 
 def page_of(url):
     """A page without its host, so that no address of the fleet's network is written down."""
-    return url.split("://", 1)[-1].split(":", 1)[-1].rstrip("/")
+    parts = urlsplit(url)
+    return ("%s%s" % (parts.port or "", parts.path)).strip("/") or "/"
+
+
+def without_addresses(text):
+    """A worker's error text can name the page server, and --out is committed."""
+    return re.sub(r"\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b", "<address>", re.sub(r"https?://[^\s\"')]+", "<url>", str(text)))
 
 
 def record_of(job_dir, entry):
-    with open(os.path.join(job_dir, "results", entry["file"]) if os.path.isdir(os.path.join(job_dir, "results"))
-              else os.path.join(job_dir, entry["file"]), encoding="utf-8") as handle:
-        return json.load(handle)["capture"]
+    """The capture of a manifest entry, or {} where the job kept no record of it."""
+    path = os.path.join(job_dir, entry.get("file") or "")
+    if not os.path.isfile(path):
+        return {}
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle).get("capture") or {}
 
 
 def finished_capture(entry, capture, backend):
+    """A finished capture must say it was read by the backend it asked for; a failed one says nothing."""
+    if not capture or entry["status"] != "done" or entry.get("httpStatus") != 200 or entry.get("error") or capture.get("error"):
+        return False
     said = (capture.get("environment") or {}).get("screenReaderBackend")
     if said != backend:
         raise ValueError("%s of %s asked for %r and its record says %r" % (entry["file"], entry["box"], backend, said))
-    return entry["status"] == "done" and entry.get("httpStatus") == 200 and not entry.get("error") and not capture.get("error")
+    return True
 
 
 def load_captures(jobs_dir):
@@ -89,14 +104,14 @@ def load_captures(jobs_dir):
             key = (page_of(entry["page"]), entry["box"], backend)
             if key in found:
                 raise ValueError("two captures of %s on %s with %s; keep one job of each" % key)
-            capture = record_of(job_dir, entry) if entry.get("file") else {}
-            finished = bool(capture) and finished_capture(entry, capture, backend)
+            capture = record_of(job_dir, entry)
+            finished = finished_capture(entry, capture, backend)
             found[key] = {
                 "finished": finished,
                 "seconds": seconds_between(entry["startedAt"], entry["finishedAt"]) if finished else None,
                 "parts": compared_parts(capture) if finished else {},
                 "incomplete": sorted(name for name, seen in (capture.get("observed") or {}).items() if seen.get("complete") is False),
-                "failure": None if finished else entry.get("error") or capture.get("error") or entry["status"],
+                "failure": None if finished else without_addresses(entry.get("error") or capture.get("error") or entry["status"]),
             }
     return found
 
@@ -148,16 +163,27 @@ def only_in(left, right):
     return extra
 
 
+def noise_of(theirs):
+    """The items guidepup's own boxes do not all hold, as text."""
+    return {json.dumps(item, sort_keys=True) for one in theirs for other in theirs for item in only_in(one, other)}
+
+
+def beyond_noise(theirs, changed):
+    """`changed` are the items one backend holds and the other does not; none means only the order differs."""
+    if not changed:
+        return all(value == theirs[0] for value in theirs)
+    noise = noise_of(theirs)
+    return any(json.dumps(item, sort_keys=True) not in noise for item in changed)
+
+
 def list_differences(pairs):
-    """(rows, detail): one row per list that differs, between backends on a box or between guidepup's boxes."""
+    """(rows, detail): one row per list, page and box where the two backends differ."""
     rows, detail = [], []
-    pages = sorted({page for page, _ in pairs})
-    for page in pages:
+    for page in sorted({page for page, _ in pairs}):
         boxes = sorted(box for one, box in pairs if one == page)
         names = sorted({name for box in boxes for side in pairs[(page, box)] for name in side["parts"]})
         for name in names:
             theirs = [pairs[(page, box)][0]["parts"].get(name) for box in boxes]
-            noisy = any(value != theirs[0] for value in theirs)
             for box, guidepup in zip(boxes, theirs):
                 ours = pairs[(page, box)][1]["parts"].get(name)
                 if ours == guidepup:
@@ -165,12 +191,22 @@ def list_differences(pairs):
                 gone, added = only_in(guidepup, ours), only_in(ours, guidepup)
                 rows.append({"page": page, "box": box, "list": name, "guidepup": len(items_of(guidepup)), "own": len(items_of(ours)),
                              "onlyGuidepup": len(gone), "onlyOwn": len(added), "orderOnly": not gone and not added,
-                             "beyondNoise": len(boxes) > 1 and not noisy})
+                             "beyondNoise": beyond_noise(theirs, gone + added)})
                 detail.append({"page": page, "box": box, "list": name, "onlyGuidepup": gone, "onlyOwn": added})
     return rows, detail
 
 
-def report(captures):
+def cut_short_only_own(pairs):
+    """A sweep ours did not finish and guidepup's did makes ours quicker for reading less."""
+    rows = []
+    for (page, box), (theirs, ours) in sorted(pairs.items()):
+        channels = sorted(set(ours["incomplete"]) - set(theirs["incomplete"]))
+        if channels:
+            rows.append({"page": page, "box": box, "channels": channels})
+    return rows
+
+
+def report(captures, pages, boxes):
     pairs = pairs_of(captures)
     rows, detail = list_differences(pairs)
     result = {
@@ -181,9 +217,12 @@ def report(captures):
         "incomplete": [{"page": page, "box": box, "backend": backend, "channels": one["incomplete"]}
                        for (page, box, backend), one in sorted(captures.items()) if one["incomplete"]],
         "differences": rows,
+        "cutShortOnlyOwn": cut_short_only_own(pairs),
+        "expectedPairs": pages * boxes,
     }
+    every_pair = len(pairs) == pages * boxes and len({page for page, _ in pairs}) == pages
     overall = result["saving"]["overall"]
-    result["savesEnough"] = overall is not None and overall >= STOP_BELOW
+    result["savesEnough"] = every_pair and not result["cutShortOnlyOwn"] and overall >= STOP_BELOW
     return result, detail
 
 
@@ -196,15 +235,17 @@ def write_json(path, value):
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--jobs", required=True)
+    parser.add_argument("--pages", type=int, required=True, help="pages the run was to compare")
+    parser.add_argument("--boxes", type=int, required=True, help="boxes each page was to be compared on")
     parser.add_argument("--out", required=True)
     parser.add_argument("--detail")
     args = parser.parse_args(argv)
-    result, detail = report(load_captures(args.jobs))
+    result, detail = report(load_captures(args.jobs), args.pages, args.boxes)
     write_json(args.out, result)
     if args.detail:
         write_json(args.detail, detail)
-    print("saving %s over %d pairs; %d failed; %d lists differ beyond guidepup's own noise" % (
-        result["saving"]["overall"], result["saving"]["pairs"], len(result["failed"]),
+    print("saving %s over %d of %d pairs; %d failed; %d list differences beyond guidepup's own noise" % (
+        result["saving"]["overall"], result["saving"]["pairs"], result["expectedPairs"], len(result["failed"]),
         sum(row["beyondNoise"] for row in result["differences"])))
 
 
