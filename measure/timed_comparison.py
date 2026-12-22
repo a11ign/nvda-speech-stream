@@ -1,0 +1,210 @@
+"""How much capture time does our NVDA save against guidepup's, and do the lists agree (A11-814, step 8)?
+
+    python3 -I measure/timed_comparison.py --jobs DIR --out measure/results/timed_comparison.json [--detail FILE]
+
+--jobs holds fetched fleet jobs (`fleet job fetch <id> --to DIR`). Each job is one backend's captures, named by the
+`screenReaderBackend` in its body. Only counts and times are written to --out. --detail writes the differing items
+themselves, which hold page text: it stays on the machine and is never committed.
+
+Saving = 1 - (our total capture time / guidepup's), over the (box, page) pairs where both backends finished.
+A list is `beyond noise` on a box when ours differs from guidepup's there and guidepup's two boxes agree on it, so the
+page and the box do not account for it. It then has to be explained from the raw captures, by hand.
+"""
+
+import argparse
+import collections
+import glob
+import json
+import os
+import sys
+from datetime import datetime
+
+BACKENDS = ("guidepup", "own")
+STOP_BELOW = 0.15
+# Not lists a reader of the page hears: timings, the machine, and the browser's own focus log.
+NOT_COMPARED = ("diagnostics", "environment", "observed", "capturedAt", "url", "interaction.focusEvents")
+# Edge's and NVDA's mark for an embedded object, read the way the fleet's own agreement reads it.
+OBJECT_REPLACEMENT = "\ufffc"
+
+
+def seconds_between(started, finished):
+    def at(iso):
+        return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return (at(finished) - at(started)).total_seconds()
+
+
+def cleaned(value):
+    if isinstance(value, str):
+        return value.replace(", " + OBJECT_REPLACEMENT, "").replace(OBJECT_REPLACEMENT + ", ", "").replace(OBJECT_REPLACEMENT, "")
+    if isinstance(value, list):
+        return [cleaned(item) for item in value]
+    if isinstance(value, dict):
+        return {key: cleaned(item) for key, item in value.items() if key != "atMs"}
+    return value
+
+
+def compared_parts(capture, path=()):
+    """{"structure.links": [...], "transcript": [...], "interaction.routeChange": {...}}: what one capture said."""
+    parts = {}
+    for key, value in capture.items():
+        name = ".".join(path + (key,))
+        if name in NOT_COMPARED:
+            continue
+        if name in ("structure", "interaction"):
+            parts.update(compared_parts(value or {}, path + (key,)))
+        else:
+            parts[name] = cleaned(value)
+    return parts
+
+
+def page_of(url):
+    """A page without its host, so that no address of the fleet's network is written down."""
+    return url.split("://", 1)[-1].split(":", 1)[-1].rstrip("/")
+
+
+def record_of(job_dir, entry):
+    with open(os.path.join(job_dir, "results", entry["file"]) if os.path.isdir(os.path.join(job_dir, "results"))
+              else os.path.join(job_dir, entry["file"]), encoding="utf-8") as handle:
+        return json.load(handle)["capture"]
+
+
+def finished_capture(entry, capture, backend):
+    said = (capture.get("environment") or {}).get("screenReaderBackend")
+    if said != backend:
+        raise ValueError("%s of %s asked for %r and its record says %r" % (entry["file"], entry["box"], backend, said))
+    return entry["status"] == "done" and entry.get("httpStatus") == 200 and not entry.get("error") and not capture.get("error")
+
+
+def load_captures(jobs_dir):
+    """{(page, box, backend): {"seconds", "finished", "parts", "incomplete", "failure"}}."""
+    found = {}
+    for manifest_path in sorted(glob.glob(os.path.join(jobs_dir, "*", "manifest.json"))):
+        job_dir = os.path.dirname(manifest_path)
+        with open(manifest_path, encoding="utf-8") as handle:
+            manifest = json.load(handle)
+        backend = manifest["body"]["screenReaderBackend"]
+        for entry in manifest["captures"]:
+            key = (page_of(entry["page"]), entry["box"], backend)
+            if key in found:
+                raise ValueError("two captures of %s on %s with %s; keep one job of each" % key)
+            capture = record_of(job_dir, entry) if entry.get("file") else {}
+            finished = bool(capture) and finished_capture(entry, capture, backend)
+            found[key] = {
+                "finished": finished,
+                "seconds": seconds_between(entry["startedAt"], entry["finishedAt"]) if finished else None,
+                "parts": compared_parts(capture) if finished else {},
+                "incomplete": sorted(name for name, seen in (capture.get("observed") or {}).items() if seen.get("complete") is False),
+                "failure": None if finished else entry.get("error") or capture.get("error") or entry["status"],
+            }
+    return found
+
+
+def saving(pairs):
+    """pairs: [(guidepup seconds, our seconds)]."""
+    theirs = sum(pair[0] for pair in pairs)
+    return None if not theirs else round(1 - sum(pair[1] for pair in pairs) / theirs, 4)
+
+
+def pairs_of(captures):
+    """{(page, box): (guidepup capture, our capture)} where both finished."""
+    pairs = {}
+    for page, box, backend in captures:
+        both = [captures.get((page, box, name)) for name in BACKENDS]
+        if all(one and one["finished"] for one in both):
+            pairs[(page, box)] = tuple(both)
+    return pairs
+
+
+def savings(pairs):
+    times = {key: (theirs["seconds"], ours["seconds"]) for key, (theirs, ours) in pairs.items()}
+    grouped = {"perPage": collections.defaultdict(list), "perBox": collections.defaultdict(list)}
+    for (page, box), pair in times.items():
+        grouped["perPage"][page].append(pair)
+        grouped["perBox"][box].append(pair)
+    return {
+        "overall": saving(list(times.values())),
+        "seconds": {"guidepup": round(sum(p[0] for p in times.values()), 1), "own": round(sum(p[1] for p in times.values()), 1)},
+        "pairs": len(times),
+        **{name: {key: saving(value) for key, value in sorted(group.items())} for name, group in grouped.items()},
+    }
+
+
+def items_of(value):
+    return value if isinstance(value, list) else [value]
+
+
+def only_in(left, right):
+    """The items of `left` that `right` does not hold as many times."""
+    remaining = collections.Counter(json.dumps(item, sort_keys=True) for item in items_of(right))
+    extra = []
+    for item in items_of(left):
+        text = json.dumps(item, sort_keys=True)
+        if remaining[text]:
+            remaining[text] -= 1
+        else:
+            extra.append(item)
+    return extra
+
+
+def list_differences(pairs):
+    """(rows, detail): one row per list that differs, between backends on a box or between guidepup's boxes."""
+    rows, detail = [], []
+    pages = sorted({page for page, _ in pairs})
+    for page in pages:
+        boxes = sorted(box for one, box in pairs if one == page)
+        names = sorted({name for box in boxes for side in pairs[(page, box)] for name in side["parts"]})
+        for name in names:
+            theirs = [pairs[(page, box)][0]["parts"].get(name) for box in boxes]
+            noisy = any(value != theirs[0] for value in theirs)
+            for box, guidepup in zip(boxes, theirs):
+                ours = pairs[(page, box)][1]["parts"].get(name)
+                if ours == guidepup:
+                    continue
+                gone, added = only_in(guidepup, ours), only_in(ours, guidepup)
+                rows.append({"page": page, "box": box, "list": name, "guidepup": len(items_of(guidepup)), "own": len(items_of(ours)),
+                             "onlyGuidepup": len(gone), "onlyOwn": len(added), "orderOnly": not gone and not added,
+                             "beyondNoise": len(boxes) > 1 and not noisy})
+                detail.append({"page": page, "box": box, "list": name, "onlyGuidepup": gone, "onlyOwn": added})
+    return rows, detail
+
+
+def report(captures):
+    pairs = pairs_of(captures)
+    rows, detail = list_differences(pairs)
+    result = {
+        "saving": savings(pairs),
+        "captures": len(captures),
+        "failed": [{"page": page, "box": box, "backend": backend, "failure": one["failure"]}
+                   for (page, box, backend), one in sorted(captures.items()) if not one["finished"]],
+        "incomplete": [{"page": page, "box": box, "backend": backend, "channels": one["incomplete"]}
+                       for (page, box, backend), one in sorted(captures.items()) if one["incomplete"]],
+        "differences": rows,
+    }
+    overall = result["saving"]["overall"]
+    result["savesEnough"] = overall is not None and overall >= STOP_BELOW
+    return result, detail
+
+
+def write_json(path, value):
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(value, handle, indent=1, sort_keys=True)
+        handle.write("\n")
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--jobs", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--detail")
+    args = parser.parse_args(argv)
+    result, detail = report(load_captures(args.jobs))
+    write_json(args.out, result)
+    if args.detail:
+        write_json(args.detail, detail)
+    print("saving %s over %d pairs; %d failed; %d lists differ beyond guidepup's own noise" % (
+        result["saving"]["overall"], result["saving"]["pairs"], len(result["failed"]),
+        sum(row["beyondNoise"] for row in result["differences"])))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
