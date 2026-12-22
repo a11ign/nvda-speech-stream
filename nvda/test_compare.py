@@ -80,6 +80,15 @@ class Compare(unittest.TestCase):
         ):
             self.assertIn("unexplained", self.generated(ours, theirs))
 
+    def test_a_generated_module_may_not_differ_in_any_other_large_number_or_library_path(self):
+        ours = com_module(["IA"])
+        for extra, other in (
+            ("LIMIT = 1000000000.0", "LIMIT = 1000000001.0"),
+            ("class C:\n    top = 1795000000.5", "class C:\n    top = 1790000000.25"),
+            ("server = 'C:\\\\a\\\\x.dll'", "server = 'C:\\\\b\\\\x.dll'"),
+        ):
+            self.assertIn("unexplained", str(self.generated(ours + extra, ours + other)), (extra, other))
+
     def test_a_generated_module_may_not_differ_where_only_names_or_order_inside_a_statement_change(self):
         for ours, theirs in (
             ("from m import a as b, c as d", "from m import a as d, c as b"),

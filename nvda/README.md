@@ -44,8 +44,9 @@ bytes:
 - **Versions: no difference.** comtypes is 1.4.16 in both, and the definitions, which hold each type library's version,
   are equal.
 
-So these modules are not excused: each is compared as the set of its top-level statements, with only the file time and
-the folder left out. A changed, added or missing definition, or a method in another order, fails the build.
+So these modules are not excused: each is compared as the set of its top-level statements, with two things left out:
+the time in `_check_version(version, time)` and the folder in `typelib_path = ...`. Any other number or path must match. A changed, added
+or missing definition, or a method in another order, fails the build.
 
 ## Source and licence
 

@@ -10,24 +10,17 @@ import dis
 import ntpath
 import types
 
-TYPE_LIBRARY_SUFFIXES = (".tlb", ".dll", ".olb", ".exe")
-# A float this large in a generated module is a file time (2001 or later), not an interface's constant.
-EARLIEST_FILE_TIME = 1e9
 LINE_NUMBER = "__firstlineno__"
 
 
 def constant(value):
-    """A constant with the type library's time zeroed and its path cut to the file name."""
+    """A constant in a form that compares across builds: a code object by what it does."""
     if isinstance(value, types.CodeType):
         signature = (value.co_argcount, value.co_posonlyargcount, value.co_kwonlyargcount, value.co_flags)
         parameters = value.co_varnames[: value.co_argcount + value.co_kwonlyargcount + 2]
         return (value.co_name, signature, parameters, tuple((name, argument) for name, argument, _, _ in instructions(value)))
     if isinstance(value, tuple):
         return tuple(constant(item) for item in value)
-    if isinstance(value, float) and value >= EARLIEST_FILE_TIME:
-        return 0.0
-    if isinstance(value, str) and ntpath.isabs(value) and value.lower().endswith(TYPE_LIBRARY_SUFFIXES):
-        return ntpath.basename(value)
     return value
 
 
@@ -94,5 +87,20 @@ def in_no_order(statement):
     return [repr(part) for part in imports_in_no_order(statement)]
 
 
+def without_build_machine(statement):
+    """The two things comtypes writes from the build machine, and only those.
+
+    `_check_version(version, time)` loses the type library's file time, and `typelib_path = path` keeps the file name.
+    """
+    checks_version = ("LOAD_NAME", "_check_version") in statement
+    sets_path = statement[-1:] == [("STORE_NAME", "typelib_path")]
+    for name, value in statement:
+        if checks_version and isinstance(value, float):
+            value = 0.0
+        elif sets_path and name == "LOAD_CONST" and isinstance(value, str):
+            value = ntpath.basename(value)
+        yield name, value
+
+
 def definitions(code):
-    return sorted(tuple(in_no_order(statement)) for statement in statements(code))
+    return sorted(tuple(in_no_order(list(without_build_machine(statement)))) for statement in statements(code))
