@@ -246,7 +246,7 @@ class Streamer:
 
     def _serve(self, client):
         """One connection: its token first, then its messages. Nothing is sent to it, the `hello` included, until the token is right."""
-        lines = self._lines(client, time.monotonic() + AUTH_TIMEOUT_S)
+        lines = _Lines(client, self._stop, deadline=time.monotonic() + AUTH_TIMEOUT_S)
         refusal = self._refusal(next(lines, None))
         if refusal:
             self._refuse(client, refusal)
@@ -257,9 +257,6 @@ class Streamer:
         lines.deadline = None
         for line in lines:
             self._command(line)
-
-    def _lines(self, client, deadline):
-        return _Lines(client, self._stop, deadline)
 
     def _refusal(self, line):
         """Why this first line does not let a client in, or None. The words never hold the token, ours or the client's."""

@@ -71,7 +71,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._hand_key = None  # the hand-pressed key whose script is running now
         self._command_id = None
         self._command_settle = None
-        self._command_key = None
+        self._emulated_key = None
         self._buffer = ("none", None)
         self._document = 0
         self._interceptor = None
@@ -205,7 +205,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"]}
         if command_id is not None:
             self._keys.append(pressed)
-            self._command_key = pressed  # `_press` queues its marker once NVDA has queued the script
+            self._emulated_key = pressed  # `_press` queues its marker once NVDA has queued the script
         elif not is_modifier:
             self._mark_around_script(gesture, pressed)
 
@@ -300,22 +300,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
         self._command_id = message.get("id")  # the gesture's decider takes it, and so its window
         self._command_settle = message.get("settleMs")
-        self._command_key = None
+        self._emulated_key = None
         try:
             if message.get("type") != "key" or not isinstance(message.get("key"), str):
                 raise ValueError("unknown command " + repr(message))
             inputCore.manager.emulateGesture(keyboardHandler.KeyboardInputGesture.fromName(message["key"]))
         except Exception as error:
-            if self._command_key in self._keys:
-                self._keys.remove(self._command_key)
+            if self._emulated_key in self._keys:
+                self._keys.remove(self._emulated_key)
             self._streamer.emit("error", where="command", message=repr(error), commandId=message.get("id"))
         else:
-            if self._command_key:
-                self._queue("scriptDone", self._script_done, self._command_key)
+            if self._emulated_key:
+                self._queue("scriptDone", self._script_done, self._emulated_key)
         finally:
             self._command_id = None  # a key that never ran must not mark the next, hand-pressed one
             self._command_settle = None
-            self._command_key = None
+            self._emulated_key = None
 
 
 def _event_handler(name):

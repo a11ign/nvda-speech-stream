@@ -36,12 +36,11 @@ export interface Step {
   durationMs: number;
 }
 
+/** What a step gathers from its key's gesture on, however it ends. */
+type Said = Pick<Step, "commandId" | "gesture" | "utterances" | "cancels">;
+
 /** One key up to `scriptDone`: what NVDA said while its script ran. Each utterance's `trigger` says what caused it. */
-export interface ScriptStep {
-  commandId: number;
-  gesture: EventOf<"gesture">;
-  utterances: EventOf<"speech">[];
-  cancels: number;
+export interface ScriptStep extends Said {
   done: EventOf<"scriptDone">;
 }
 
@@ -279,37 +278,32 @@ export class SpeechStreamClient {
   }
 
   private collect(commandId: number): Promise<Step> {
-    let gesture: EventOf<"gesture"> | undefined;
-    const utterances: EventOf<"speech">[] = [];
-    let cancels = 0;
-    return this.wait<Step>((event) => {
-      if (event.type === "error" && event.commandId === commandId) throw new SpeechStreamError(`${event.where}: ${event.message}`);
-      if (event.type === "dropped") throw new SpeechStreamError(`${event.count} events were lost (seq ${event.fromSeq} to ${event.toSeq}): the step cannot be trusted`);
-      if (event.type === "gesture" && event.commandId === commandId) gesture = event;
-      if (!gesture) return undefined;
-      if (event.type === "speech") utterances.push(event);
-      if (event.type === "cancel") cancels += 1;
-      // The first idle that follows our gesture: another key pressed meanwhile gives it a different commandId, never a missing step.
-      if (event.type === "idle" && event.after !== null && event.after >= gesture.seq) {
-        return { commandId, gesture, utterances, cancels, idle: event, durationMs: event.t - gesture.t };
-      }
-      return undefined;
-    }, this.options.stepTimeoutMs, `idle after key ${commandId}`);
+    // The first idle that follows our gesture: another key pressed meanwhile gives it a different commandId, never a missing step.
+    return this.collectUntil(commandId, `idle after key ${commandId}`, (event, said) =>
+      event.type === "idle" && event.after !== null && event.after >= said.gesture.seq ? { ...said, idle: event, durationMs: event.t - said.gesture.t } : undefined,
+    );
   }
 
   private collectScript(commandId: number): Promise<ScriptStep> {
+    return this.collectUntil(commandId, `scriptDone after key ${commandId}`, (event, said) =>
+      event.type === "scriptDone" && event.commandId === commandId ? { ...said, done: event } : undefined,
+    );
+  }
+
+  /** Gathers what follows our key's gesture until `end` makes the step of it. An error naming the key, or lost events, reject. */
+  private collectUntil<T>(commandId: number, what: string, end: (event: StreamEvent, said: Said) => T | undefined): Promise<T> {
     let gesture: EventOf<"gesture"> | undefined;
     const utterances: EventOf<"speech">[] = [];
     let cancels = 0;
-    return this.wait<ScriptStep>((event) => {
+    return this.wait<T>((event) => {
       if (event.type === "error" && event.commandId === commandId) throw new SpeechStreamError(`${event.where}: ${event.message}`);
       if (event.type === "dropped") throw new SpeechStreamError(`${event.count} events were lost (seq ${event.fromSeq} to ${event.toSeq}): the step cannot be trusted`);
       if (event.type === "gesture" && event.commandId === commandId) gesture = event;
       if (!gesture) return undefined;
       if (event.type === "speech") utterances.push(event);
       if (event.type === "cancel") cancels += 1;
-      return event.type === "scriptDone" && event.commandId === commandId ? { commandId, gesture, utterances, cancels, done: event } : undefined;
-    }, this.options.stepTimeoutMs, `scriptDone after key ${commandId}`);
+      return end(event, { commandId, gesture, utterances, cancels });
+    }, this.options.stepTimeoutMs, what);
   }
 
   private wait<T = StreamEvent>(match: (event: StreamEvent) => T | boolean | undefined, timeoutMs: number, what: string): Promise<T> {
