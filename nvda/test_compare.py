@@ -1,0 +1,80 @@
+import importlib.util
+import json
+import marshal
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import compare  # noqa: E402
+
+
+def pyc(source, filename, stamp=b"\0" * 12):
+    return importlib.util.MAGIC_NUMBER + stamp + marshal.dumps(compile(source, filename, "exec"))
+
+
+class Compare(unittest.TestCase):
+    def tree(self, loose, modules):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for name, data in loose.items():
+            with open(os.path.join(folder.name, name), "wb") as handle:
+                handle.write(data)
+        with zipfile.ZipFile(os.path.join(folder.name, "library.zip"), "w") as packed:
+            for name, data in modules.items():
+                packed.writestr(name, data)
+        return folder.name
+
+    def run_compare(self, ours, theirs):
+        report = os.path.join(ours, "..", os.path.basename(ours) + ".report.json")
+        self.addCleanup(os.remove, report)
+        code = None
+        try:
+            compare.main([ours, theirs, "--report", report])
+        except SystemExit as stopped:
+            code = str(stopped)
+        with open(report, encoding="utf-8") as handle:
+            return code, json.load(handle)
+
+    def test_another_build_folder_source_time_and_line_ending_are_not_differences(self):
+        source = "def f():\n    return 1\n"
+        ours = self.tree({"copying.txt": b"a\r\nb\r\n"}, {"api.pyc": pyc(source, "C:/ours/api.py")})
+        theirs = self.tree({"copying.txt": b"a\nb\n"}, {"api.pyc": pyc(source, "D:/theirs/api.py", b"\1" * 12)})
+        code, report = self.run_compare(ours, theirs)
+        self.assertIsNone(code)
+        self.assertEqual((report["compared"], report["differ"]), (2, []))
+
+    def test_a_binary_may_differ_and_is_listed(self):
+        ours = self.tree({"nvda.exe": b"unsigned"}, {})
+        theirs = self.tree({"nvda.exe": b"signed"}, {})
+        code, report = self.run_compare(ours, theirs)
+        self.assertIsNone(code)
+        self.assertEqual(report["differ"], ["nvda.exe"])
+
+    def test_a_module_whose_code_differs_or_is_missing_fails_the_run(self):
+        ours = self.tree({}, {"api.pyc": pyc("x = 1", "api.py")})
+        theirs = self.tree({}, {"api.pyc": pyc("x = 2", "api.py"), "gone.pyc": pyc("y = 1", "gone.py")})
+        code, report = self.run_compare(ours, theirs)
+        self.assertIn("unexplained", code)
+        self.assertEqual(report["unexplainedModules"], ["library.zip/api.pyc", "library.zip/gone.pyc"])
+
+    def test_the_build_version_is_ours_by_intent(self):
+        ours = self.tree({}, {"_buildVersion.pyc": pyc("publisher = 'a11ign'", "v.py")})
+        theirs = self.tree({}, {"_buildVersion.pyc": pyc("publisher = 'NV Access'", "v.py")})
+        code, report = self.run_compare(ours, theirs)
+        self.assertIsNone(code)
+        self.assertEqual(report["differ"], ["library.zip/_buildVersion.pyc"])
+
+    def test_nothing_in_common_fails_the_run(self):
+        ours = self.tree({"a.bin": b"1"}, {})
+        theirs = tempfile.TemporaryDirectory()
+        self.addCleanup(theirs.cleanup)
+        code, _ = self.run_compare(ours, theirs.name)
+        self.assertIn("0 files compared", code)
+
+
+if __name__ == "__main__":
+    unittest.main()

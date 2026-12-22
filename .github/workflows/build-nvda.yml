@@ -1,0 +1,131 @@
+# Builds OUR NVDA from NV Access's source at the commit in `nvda/pin.json`, as a portable copy with our `nvda.ini` and add-on,
+# and keeps it as a workflow artifact with a sha256 for every file and for the archive (A11-814, step 3 of 13).
+# NOT part of `gate`: a long Windows build must not hold a merge. NOT a release: nothing here publishes.
+# The build steps follow NVDA's own `.github/workflows/testAndPublish.yml` at the pinned tag.
+name: build-nvda
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["nvda/**", "addon/**", "test/built-nvda-smoke.mjs", ".github/workflows/build-nvda.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 90
+    env:
+      VSCMD_SKIP_SENDTELEMETRY: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the pin
+        id: pin
+        shell: pwsh
+        run: |
+          $pin = Get-Content nvda/pin.json -Raw | ConvertFrom-Json
+          @(
+            "version=$($pin.version)", "repository=$($pin.source.repository)", "tag=$($pin.source.tag)",
+            "commit=$($pin.source.commit)", "python=$($pin.python)", "uv=$($pin.uv)", "publisher=$($pin.publisher)",
+            "installerUrl=$($pin.nvAccessInstaller.url)", "installerSha256=$($pin.nvAccessInstaller.sha256)"
+          ) | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ steps.pin.outputs.repository }}
+          ref: refs/tags/${{ steps.pin.outputs.tag }}
+          path: nvda-src
+          submodules: recursive
+          persist-credentials: false
+      # A tag can be moved; a commit cannot. The commit also fixes every submodule's commit.
+      - name: Refuse any commit but the pinned one
+        shell: pwsh
+        working-directory: nvda-src
+        run: |
+          $head = git rev-parse HEAD
+          if ($head -ne '${{ steps.pin.outputs.commit }}') { throw "${{ steps.pin.outputs.tag }} is $head, not the pinned ${{ steps.pin.outputs.commit }}" }
+          $moved = git submodule status --recursive | Where-Object { $_ -notmatch '^ ' }
+          if ($moved) { throw "submodules are not at their pinned commits: $moved" }
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ steps.pin.outputs.python }}", architecture: x64 }
+      # NVDA's 32-bit synth driver host is built with a 32-bit Python.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "${{ steps.pin.outputs.python }}", architecture: x86, update-environment: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ steps.pin.outputs.uv }}
+          python-version: cpython-${{ steps.pin.outputs.python }}-windows-x86_64-none
+
+      # `release=1` with a plain version is what makes the build read as the release, not a snapshot. No `updateVersionType`:
+      # this build never asks for an update.
+      - name: Prepare the source
+        shell: cmd
+        working-directory: nvda-src
+        run: scons.bat source version=${{ steps.pin.outputs.version }} release=1 publisher=${{ steps.pin.outputs.publisher }} --all-cores
+      - name: Build the 32-bit synth driver host runtime
+        shell: pwsh
+        working-directory: nvda-src
+        env:
+          UV_PYTHON: ""
+          VIRTUAL_ENV: ""
+        run: uv run --no-active --directory runtime-builders/synthDriverHost32 python setup-runtime.py --dest-dir ../../source/lib/x86/synthDriverHost-runtime --version "${{ steps.pin.outputs.version }}" --publisher "${{ steps.pin.outputs.publisher }}"
+      - name: Build the documentation
+        shell: cmd
+        working-directory: nvda-src
+        run: scons.bat developerGuide changes userGuide keyCommands user_docs version=${{ steps.pin.outputs.version }} release=1 publisher=${{ steps.pin.outputs.publisher }} --all-cores
+      - name: Build dist
+        shell: cmd
+        working-directory: nvda-src
+        run: scons.bat dist version=${{ steps.pin.outputs.version }} release=1 publisher=${{ steps.pin.outputs.publisher }} --all-cores
+
+      - name: Assemble the portable copy, its archive and the sha256 of every file
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          python -I nvda/assemble.py --dist nvda-src/dist --ini nvda/nvda.ini --addon addon --portable portable --archive "out/nvda-${{ steps.pin.outputs.version }}-a11ign.zip"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $built = (Get-Item portable/nvda.exe).VersionInfo.FileVersion
+          if ($built -notlike '${{ steps.pin.outputs.version }}*') { throw "nvda.exe reads $built, not ${{ steps.pin.outputs.version }}" }
+          Write-Host "nvda.exe reads $built"
+
+      - name: Cross-check against NV Access's release of the same tag
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri '${{ steps.pin.outputs.installerUrl }}' -OutFile nvaccess.exe
+          $hash = (Get-FileHash nvaccess.exe -Algorithm SHA256).Hash
+          if ($hash -ne '${{ steps.pin.outputs.installerSha256 }}') { throw "NV Access's installer has sha256 $hash" }
+          # Unpacked, never run.
+          7z x -y -onvaccess nvaccess.exe | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $app = (Get-ChildItem nvaccess -Recurse -Filter nvda_noUIAccess.exe | Select-Object -First 1).DirectoryName
+          if (-not $app) { throw "no nvda_noUIAccess.exe in NV Access's installer" }
+          python -I nvda/compare.py portable $app --report out/compared-with-nvaccess.json
+          exit $LASTEXITCODE
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24.21.0 }
+      - name: The built NVDA starts, the add-on says hello, and it speaks
+        shell: pwsh
+        run: |
+          # A copy, so that nothing NVDA or this test writes reaches the archive's files.
+          Copy-Item portable smoke -Recurse
+          Set-Content smoke/userConfig/addons/nvdaSpeechStream/globalPlugins/nvdaSpeechStream/settings.json '{"commands": true}'
+          node test/built-nvda-smoke.mjs "$PWD/smoke/nvda.exe" "$PWD/smoke/userConfig" '${{ steps.pin.outputs.version }}'
+          exit $LASTEXITCODE
+
+      # Kept after a failed cross-check or smoke too: the report and the files are what explain it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && hashFiles('out/*.zip') != '' }}
+        with:
+          name: nvda-${{ steps.pin.outputs.version }}-a11ign
+          path: out/
+          retention-days: 90
+          if-no-files-found: error
