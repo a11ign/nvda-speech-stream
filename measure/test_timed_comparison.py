@@ -8,6 +8,7 @@ import unittest
 import timed_comparison
 
 PAGE = "http://10.0.0.1:18117/"
+OTHER = "http://10.0.0.1:18103/"
 
 
 def job(root, name, backend, box, seconds, links=("Home, link",), status="done", page=PAGE, said=None, cut_short=False, record=None):
@@ -56,6 +57,14 @@ class Saving(unittest.TestCase):
         for jobs in (both("a", 100, 50), [*both("a", 100, 50), one("guidepup", "b", 100)]):
             self.assertFalse(measure(*jobs)[0]["savesEnough"])
         self.assertFalse(measure(*both("a", 100, 50), *both("b", 100, 50), pages=2)[0]["savesEnough"])
+
+    def test_the_right_totals_on_the_wrong_boxes_are_not_a_pass(self):
+        lopsided = [*both("a", 100, 50), *both("b", 100, 50), *both("c", 100, 50),
+                    one("guidepup", "a", 100, page=OTHER), one("own", "a", 50, page=OTHER)]
+        self.assertFalse(measure(*lopsided, pages=2)[0]["savesEnough"])
+        elsewhere = [*both("a", 100, 50), *both("b", 100, 50), one("guidepup", "a", 100, page=OTHER),
+                     one("own", "a", 50, page=OTHER), one("guidepup", "c", 100, page=OTHER), one("own", "c", 50, page=OTHER)]
+        self.assertFalse(measure(*elsewhere, pages=2)[0]["savesEnough"])
 
     def test_a_walk_only_ours_cut_short_is_not_a_saving(self):
         result, _ = measure(*both("a", 100, 50), one("guidepup", "b", 100), one("own", "b", 50, cut_short=True))

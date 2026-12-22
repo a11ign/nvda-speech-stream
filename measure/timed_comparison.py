@@ -7,7 +7,7 @@
 themselves, which hold page text: it stays on the machine and is never committed.
 
 Saving = 1 - (our total capture time / guidepup's), over the (box, page) pairs where both backends finished. It counts as
-enough only when every one of the --pages x --boxes pairs did, and none of ours cut a sweep short that guidepup's finished.
+enough only when each of the --pages pages did on each of the same --boxes boxes, and none of ours cut a sweep short that guidepup's finished.
 A difference in a list is `beyond noise` unless every item it turns on is one guidepup's own boxes disagree on, so the
 page and the box do not account for it. It then has to be explained from the raw captures, by hand.
 """
@@ -206,6 +206,12 @@ def cut_short_only_own(pairs):
     return rows
 
 
+def every_pair(pairs, pages, boxes):
+    """Each of `pages` pages on each of the same `boxes` boxes: the right totals alone let one page stand in for another."""
+    seen_pages, seen_boxes = {page for page, _ in pairs}, {box for _, box in pairs}
+    return len(seen_pages) == pages and len(seen_boxes) == boxes and len(pairs) == pages * boxes
+
+
 def report(captures, pages, boxes):
     pairs = pairs_of(captures)
     rows, detail = list_differences(pairs)
@@ -220,9 +226,8 @@ def report(captures, pages, boxes):
         "cutShortOnlyOwn": cut_short_only_own(pairs),
         "expectedPairs": pages * boxes,
     }
-    every_pair = len(pairs) == pages * boxes and len({page for page, _ in pairs}) == pages
     overall = result["saving"]["overall"]
-    result["savesEnough"] = every_pair and not result["cutShortOnlyOwn"] and overall >= STOP_BELOW
+    result["savesEnough"] = every_pair(pairs, pages, boxes) and not result["cutShortOnlyOwn"] and overall >= STOP_BELOW
     return result, detail
 
 
