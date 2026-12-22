@@ -1,21 +1,17 @@
-# A11-814, step 5 of 13: the add-on speaks protocol 2
+# A11-814, step 8 of 13, first pass: speech as queued, and the comparison's script
 
-Each key has an id and ends at a `scriptDone` marker queued behind its script. Speech carries its cause: the key while its
-script runs, otherwise the NVDA event. The add-on reports events NVDA has run, a document's buffer loading and ready, cancels,
-the mode sounds, the synthesiser's indexes, an empty queue confirmed on NVDA's main thread, and answers a ping from there.
-A client is let in only with the session's token.
+The one-box smoke of the timed comparison found that guidepup records speech after NVDA's symbol processing ("U dot S.") and our
+worker records what NVDA was asked to say ("U.S."). The add-on's `speech` event now carries `strings`, the sequence as queued.
+`measure/timed_comparison.py` totals the comparison's capture time and compares its lists, for the next pass to run.
 
-The block below checks what Linux can check, with the NVDA names read at the pinned tag (needs the network). The built NVDA's
-smoke test (a caret key, a silent key, a Tab and a mode change on a page in Edge) runs on Windows, in the `build-nvda` job of
-this pull request's `ci` run.
+The add-on changed, so our NVDA has to be rebuilt: `build-nvda` runs on this pull request, on Windows.
 
 Acceptance:
 
 ```bash
-pnpm install --frozen-lockfile
 pnpm test
 pnpm run typecheck
 pnpm run lint
-NVDA_SOURCE_CHECK=1 python3 -m unittest discover -s addon -p 'test_*.py'
-python3 -I -m unittest discover -s nvda -p 'test_*.py'
+python3 -m unittest discover -s addon -p 'test_*.py'
+python3 -I -m unittest discover -s measure -p 'test_*.py'
 ```

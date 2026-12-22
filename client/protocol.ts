@@ -6,7 +6,7 @@ export const PROTOCOL_VERSION = 2;
 export const EVENT_FIELDS = {
   hello: ["nvda", "wallClock", "commands", "settleMs"],
   gesture: ["key", "isModifier", "commandId"],
-  speech: ["raw", "text", "commands", "priority", "trigger", "source"],
+  speech: ["raw", "strings", "text", "commands", "priority", "trigger", "source"],
   scriptDone: ["commandId", "after"],
   cancel: [],
   event: ["name", "source"],
@@ -59,6 +59,7 @@ export type StreamEvent =
   | (Base & {
       type: "speech";
       raw: string;
+      strings: string[];
       text: string;
       commands: SpeechCommand[];
       priority: string;

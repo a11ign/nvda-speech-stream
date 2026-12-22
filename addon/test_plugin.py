@@ -68,6 +68,13 @@ class Speech(PluginCase):
         self.assertIsInstance(event["source"]["ms"], float)
         self.assertEqual((event["raw"], event["text"]), (repr(["navigation landmark", "Home"]), "navigation landmark Home"))
 
+    def test_strings_are_the_ones_queued_after_nvda_processed_symbols_and_raw_is_what_was_asked_to_be_said(self):
+        # `speech.speak` rewrites the strings in place (symbols, speech dictionaries) between the two extension points.
+        self.extensions.pre_speech.notify(speechSequence=["U.S.", "C+"], symbolLevel=None, priority=None)
+        self.extensions.pre_speechQueued.notify(speechSequence=["U dot S.", "", "C plus"], priority=None)
+        (event,) = self.queued("speech")
+        self.assertEqual((event["strings"], event["raw"]), (["U dot S.", "C plus"], repr(["U.S.", "C+"])))
+
     def test_speech_inside_a_key_names_the_key_and_the_caret_object_in_browse_mode(self):
         browse = type("Browse", (), {"currentNVDAObject": Obj("Heading one", "HEADING")})()
         self.nvda.caret = browse

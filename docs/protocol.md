@@ -32,7 +32,7 @@ connection is run.
 |---|---|---|
 | `hello` | `nvda`, `wallClock`, `commands`, `settleMs` | First line of every accepted connection and of the record file. |
 | `gesture` | `key`, `isModifier`, `commandId` | NVDA is about to run a key (`inputCore.decide_executeGesture`). `commandId` is the client's id, or `null` for a key pressed by hand. |
-| `speech` | `raw`, `text`, `commands`, `priority`, `trigger`, `source` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
+| `speech` | `raw`, `strings`, `text`, `commands`, `priority`, `trigger`, `source` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
 | `scriptDone` | `commandId`, `after` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A client's key NVDA has no script for is passed to Windows and gets one too. A key pressed by hand gets one only when NVDA has a script for it. |
 | `cancel` | none | NVDA cancelled speech (`speechCanceled`). |
 | `event` | `name`, `source` | NVDA has **run** one of its events on an object: `gainFocus`, `focusEntered`, `valueChange`, `documentLoadComplete`, `typedCharacter`, `liveRegionChange`, `alert`, `nameChange` or `stateChange`. The speech it caused comes before it. |
@@ -55,7 +55,10 @@ connection is run.
   not byte-for-byte equal (0 of 5,932 were in the A11-794 hold). They are equal once both lose their language-change commands and their
   empty strings: compare the non-empty strings and the other commands, in order (`measure/compare.py`, `canonical`); then 5,932 of 5,932 were.
   A `pre_speech` that never reaches `pre_speechQueued` (speech off, beeps, on-demand) was never spoken and is not sent.
-- `text` joins the strings of the sequence with one space.
+- `strings` is the sequence's non-empty strings **as queued**, at `pre_speechQueued`. Between `pre_speech` and there NVDA rewrites each
+  one for its symbol level and speech dictionaries (`U.S.` is queued as `U dot S.`), so `strings` is what is heard and what NVDA Remote,
+  and so guidepup, is sent. `raw` is what NVDA was asked to say. A client that compares with guidepup reads `strings`.
+- `text` joins `strings` with one space.
 - `commands` lists every item that is not a string, as `{ "command": "<class name>", <public fields> }`.
 - `trigger` is **the cause**. Inside one of the events listed for `event` above: `{"kind":"event","name":"gainFocus"}`. Otherwise,
   from a client's key's `gesture` to its `scriptDone` (for a key pressed by hand, only while its script runs):
