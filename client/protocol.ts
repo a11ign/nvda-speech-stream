@@ -7,14 +7,14 @@ export const EVENT_FIELDS = {
   hello: ["nvda", "wallClock", "commands", "settleMs"],
   gesture: ["key", "isModifier", "commandId"],
   speech: ["raw", "strings", "text", "commands", "priority", "trigger", "source"],
-  scriptDone: ["commandId", "after"],
+  scriptDone: ["commandId", "after", "mode"],
   cancel: [],
   event: ["name", "source"],
-  buffer: ["state", "document"],
+  buffer: ["state", "document", "mode"],
   sound: ["file"],
   synthSpeak: ["indexes"],
   index: ["index"],
-  pong: ["id"],
+  pong: ["id", "mode"],
   settled: ["after"],
   idle: ["after", "commandId", "settleMs"],
   audioDone: [],
@@ -48,6 +48,9 @@ export type Trigger =
   | { kind: "event"; name: string }
   | { kind: "unknown" };
 
+/** The mode NVDA is in, read from its state. `null` where the focus has no ready document. */
+export type NvdaMode = "browse" | "focus" | null;
+
 export interface SpeechCommand {
   command: string;
   [field: string]: unknown;
@@ -67,18 +70,18 @@ export type StreamEvent =
       source: SourceObject;
     })
   /** The key's script has finished: the speech between its `gesture` and this is that script's. `after` is the gesture's `seq`. */
-  | (Base & { type: "scriptDone"; commandId: number | null; after: number })
+  | (Base & { type: "scriptDone"; commandId: number | null; after: number; mode: NvdaMode })
   | (Base & { type: "cancel" })
   /** NVDA has run one of its events (`gainFocus`, `valueChange`, ...) on the object. */
   | (Base & { type: "event"; name: string; source: SourceObject })
   /** The focused document's buffer changed. `ready` is NVDA's `isReady and not isLoading`; `document` numbers each document. */
-  | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null })
+  | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null; mode: NvdaMode })
   /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
   | (Base & { type: "sound"; file: string })
   /** The synthesiser was handed an utterance that ends at these indexes, and later said it reached one. */
   | (Base & { type: "synthSpeak"; indexes: number[] })
   | (Base & { type: "index"; index: number })
-  | (Base & { type: "pong"; id: number })
+  | (Base & { type: "pong"; id: number; mode: NvdaMode })
   | (Base & { type: "settled"; after: number | null })
   | (Base & { type: "idle"; after: number | null; commandId: number | null; settleMs: number })
   | (Base & { type: "audioDone" })

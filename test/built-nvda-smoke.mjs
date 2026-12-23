@@ -1,6 +1,7 @@
 // The smoke test of OUR NVDA build (A11-814): the built nvda.exe starts with a configuration folder, the add-on in it says
 // hello with the pinned version, and protocol 2 works against a real NVDA and a real document in Edge: a caret key, a silent
-// key, a Tab and a mode change. Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
+// key, a Tab, a mode change, and the mode reported for a page that focuses an editor on load (A11-903).
+// Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
 //
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
 import assert from "node:assert/strict";
@@ -16,12 +17,16 @@ assert.ok(exe && config && version, "usage: built-nvda-smoke.mjs <nvda.exe> <con
 
 const PAGE = `<!doctype html><html lang="en"><title>Smoke page</title>
 <h1>Smoke heading</h1><p>A first paragraph.</p><p><a href="#there">Smoke link</a></p></html>`;
+// The page of A11-903: it puts the focus in an empty editor as it loads, so NVDA is in focus mode on it.
+const EDITOR_PAGE = `<!doctype html><html lang="en"><title>Editor page</title>
+<h1>Editor heading</h1><p>A line above the editor.</p><div contenteditable="true" role="textbox" aria-label="Editor"></div>
+<p>A line below the editor.</p><script>document.querySelector("[role=textbox]").focus();</script></html>`;
 const PAGE_LIMIT_MS = 90_000;
 
-function openEdge() {
+function openEdge(html) {
   const folder = mkdtempSync(join(tmpdir(), "smoke-edge-"));
   const page = join(folder, "page.html");
-  writeFileSync(page, PAGE);
+  writeFileSync(page, html);
   const installed = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles]
     .map((root) => join(root ?? "", "Microsoft", "Edge", "Application", "msedge.exe"))
     .find((path) => existsSync(path));
@@ -37,6 +42,7 @@ async function caretKey(client) {
   console.log("downArrow:", JSON.stringify(client.phraseLog(step)));
   assert.ok(step.utterances.length >= 1, "NVDA said nothing for a caret key");
   assert.ok(step.utterances.every((u) => u.trigger.kind === "key" && u.trigger.commandId === step.commandId), "a caret key's speech is not tagged with it");
+  assert.equal(step.done.mode, "browse", "a document just loaded, focus on its body, is read in browse mode");
 }
 
 async function silentKey(client) {
@@ -59,6 +65,49 @@ async function modeChange(client, seen) {
   const sounds = since(seen, step.gesture.seq, "sound").map((event) => event.file);
   console.log("NVDA+space:", JSON.stringify(sounds));
   assert.deepEqual(sounds, ["focusMode.wav"], "the change to focus mode was not reported");
+  assert.equal(step.done.mode, "focus", "the mode after the change");
+}
+
+function closeEdge(edge) {
+  if (edge?.pid) execFileSync("taskkill", ["/pid", String(edge.pid), "/t", "/f"], { stdio: "ignore" });
+}
+
+async function pageLoaded(client, afterSeq) {
+  const loaded = await client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS });
+  await client.waitForSettled({ afterSeq: loaded.seq });
+}
+
+/** The mode NVDA says it is in now, after the browser events still on their way have had their time. */
+async function modeNow(client, seen) {
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  await client.ping();
+  return seen.filter((event) => event.type === "pong").at(-1).mode;
+}
+
+// The keys the worker pressed on 18181: NVDA+F5, then Escape at once. In focus mode NVDA has no script for NVDA+F5 and passes
+// it to Edge. Whether Escape beats the new document's focus differs from run to run, so no mode is asserted here: only that
+// the reported one agrees with where the next key reads from.
+async function editorOnLoad(client, seen) {
+  const refresh = await client.pressScript("NVDA+f5");
+  await client.pressScript("escape");
+  const mode = await modeNow(client, seen);
+  console.log("editor page after NVDA+f5 and Escape:", mode, JSON.stringify(since(seen, refresh.gesture.seq, "sound").map((event) => event.file)));
+  assert.ok(mode === "browse" || mode === "focus", `no mode on a loaded page: ${mode}`);
+  const probe = await client.pressScript("downArrow");
+  console.log("downArrow:", JSON.stringify(probe.utterances.map((u) => [u.text, u.source.how])));
+  assert.ok(probe.utterances.length >= 1, "NVDA said nothing for the key after Escape");
+  assert.ok(probe.utterances.every((u) => u.source.how === (mode === "browse" ? "caret" : "focus")), `the mode reported is ${mode}, and the key read from elsewhere`);
+  await readFromTheTop(client, mode);
+}
+
+/** The remedy the worker applies: leave focus mode with the toggle, go to the top, and the page's lines are read. */
+async function readFromTheTop(client, mode) {
+  if (mode === "focus") await client.pressScript("NVDA+space");
+  await client.pressScript("control+home");
+  const line = await client.pressScript("downArrow");
+  console.log("downArrow from the top:", JSON.stringify(client.phraseLog(line)));
+  assert.equal(line.done.mode, "browse");
+  assert.ok(client.phraseLog(line).join(" ").includes("A line above the editor."), "the page's own line was not read");
 }
 
 const started = spawn(exe, ["--config-path", config], { stdio: "ignore" });
@@ -76,21 +125,26 @@ try {
   assert.ok(time.utterances.length >= 1, "NVDA said nothing for NVDA+F12");
 
   const before = time.done.seq;
-  edge = openEdge();
-  const loaded = await client.waitForBuffer({ afterSeq: before, timeoutMs: PAGE_LIMIT_MS });
-  await client.waitForSettled({ afterSeq: loaded.seq });
+  edge = openEdge(PAGE);
+  await pageLoaded(client, before);
   await caretKey(client);
   await silentKey(client);
   await tabKey(client, seen);
   await modeChange(client, seen);
-  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab and a mode change");
+  closeEdge(edge);
+  edge = undefined;
+  const { done } = await client.pressScript("f13"); // a point to wait after: the new page's events all come later
+  edge = openEdge(EDITOR_PAGE);
+  await pageLoaded(client, done.seq);
+  await editorOnLoad(client, seen);
+  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change and an editor focused on load");
   client.close();
 } catch (error) {
   console.log("what the add-on sent:");
   for (const event of seen) console.log(JSON.stringify(event));
   throw error;
 } finally {
-  if (edge?.pid) execFileSync("taskkill", ["/pid", String(edge.pid), "/t", "/f"], { stdio: "ignore" });
+  closeEdge(edge);
   try {
     execFileSync(exe, ["--quit"], { timeout: 30_000 });
   } catch (error) {

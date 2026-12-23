@@ -1,6 +1,7 @@
 """The add-on's core: events, the bounded sender, the socket, the idle tracker. No NVDA needed."""
 
 import json
+import re
 import socket
 import tempfile
 import time
@@ -506,6 +507,13 @@ class Idle(unittest.TestCase):
         self.tracker.poll()
         self.assertEqual(self.types(), ["settled", "idle"])
 
+
+class Fields(unittest.TestCase):
+    def test_the_field_table_is_the_node_clients(self):
+        source = (Path(__file__).resolve().parent.parent / "client" / "protocol.ts").read_text(encoding="utf-8")
+        table = source.split("export const EVENT_FIELDS = {", 1)[1].split("} as const", 1)[0]
+        node = {name: re.findall(r'"(\w+)"', fields) for name, fields in re.findall(r"(\w+): \[([^\]]*)\]", table)}
+        self.assertEqual(stream.EVENT_FIELDS, node)
 
 if __name__ == "__main__":
     unittest.main()

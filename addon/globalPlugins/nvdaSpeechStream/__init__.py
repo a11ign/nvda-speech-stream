@@ -27,6 +27,8 @@ NVDA_NAMES = {
     "eventHandler.py": ["isPendingEvents"],
     "queueHandler.py": ["eventQueue", "isPendingItems", "queueFunction"],
     "api.py": ["getFocusObject", "getCaretObject"],
+    "browseMode.py": ["BrowseModeTreeInterceptor"],  # the documents that have a browse and a focus mode
+    "treeInterceptorHandler.py": ["_get_passThrough"],  # the source of `passThrough`, which says which of the two
     "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady"],  # the source of `isReady` and `isLoading`
     "keyboardHandler.py": ["KeyboardInputGesture", "fromName"],
     "globalPluginHandler.py": ["GlobalPlugin"],
@@ -52,6 +54,12 @@ def describe(obj, how):
         info["error"] = repr(error)
     info["ms"] = round((time.perf_counter() - started) * 1000.0, 3)
     return info
+
+
+def document_state(interceptor):
+    """`loading`, `ready` or `none`: whether NVDA has the document of this tree interceptor to read."""
+    loading = getattr(interceptor, "isLoading", False)  # only a virtual buffer loads; other documents are ready at once
+    return "loading" if loading else "ready" if interceptor.isReady else "none"
 
 
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
@@ -174,7 +182,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         return True  # a Decider: True lets the sound play, and this one never blocks
 
     def _send_sound(self, path):
-        """The browse and focus mode sounds are how NVDA says which mode it is in: it speaks nothing for them."""
+        """NVDA speaks nothing for a change between browse and focus mode: it plays a sound, and only for a change."""
         self._tracker.note("sound")
         self._streamer.emit("sound", file=ntpath.basename(str(path)))
 
@@ -230,7 +238,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         """The key's script has finished, and everything since its context began is that script's doing."""
         if pressed in self._keys:
             self._keys.remove(pressed)
-        self._streamer.emit("scriptDone", commandId=pressed["commandId"], after=pressed["seq"])
+        self._streamer.emit("scriptDone", commandId=pressed["commandId"], after=pressed["seq"], mode=self._mode())
         self._tracker.note("scriptDone")
 
     # --- what caused it, and which object it came from ----------------------------------------------------------
@@ -275,14 +283,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             if self._interceptor is None or self._interceptor() is not interceptor:
                 self._interceptor = weakref.ref(interceptor)
                 self._document += 1
-            loading = getattr(interceptor, "isLoading", False)  # only a virtual buffer loads; other documents are ready at once
-            state = "loading" if loading else "ready" if interceptor.isReady else "none"
-            buffer = (state, self._document)
+            buffer = (document_state(interceptor), self._document)
         if buffer != self._buffer:
             self._buffer = buffer
-            self._streamer.emit("buffer", state=buffer[0], document=buffer[1])
+            self._streamer.emit("buffer", state=buffer[0], document=buffer[1], mode=self._mode())
             self._tracker.note("buffer")
         return buffer[0]
+
+    def _mode(self):
+        """Run on the main thread. The mode NVDA is in, `browse` or `focus`, or None where the focus has no ready document."""
+        return self._guard("mode", self._read_mode)
+
+    def _read_mode(self):
+        """Read from NVDA's state: its mode sound is silent when the mode matches the last one it reported."""
+        import api
+        import browseMode
+
+        interceptor = getattr(api.getFocusObject(), "treeInterceptor", None)
+        if not isinstance(interceptor, browseMode.BrowseModeTreeInterceptor) or document_state(interceptor) != "ready":
+            return None
+        return "focus" if interceptor.passThrough else "browse"
 
     # --- commands from a client (keys only when settings.json turns `commands` on) ------------------------------
 
@@ -291,7 +311,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._queue("ping", self._pong, ping_id)
 
     def _pong(self, ping_id):
-        self._streamer.emit("pong", id=ping_id)
+        self._streamer.emit("pong", id=ping_id, mode=self._mode())
 
     def _queue_command(self, message):
         self._queue("command", self._press, message)

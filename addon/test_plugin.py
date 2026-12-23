@@ -293,6 +293,59 @@ class Telemetry(PluginCase):
         self.assertEqual(self.queued("speech")[0]["priority"], "NOW")
 
 
+class Mode(PluginCase):
+    """The mode is read from NVDA's state on scriptDone, pong and buffer, never from a mode sound."""
+
+    settings = '{"commands": true}'
+
+    def load_document(self, **state):
+        browse_document = self.nvda.modules["browseMode"].BrowseModeTreeInterceptor
+        document = type("Buffer", (browse_document,), {"isLoading": False, "isReady": True, "passThrough": False, **state})()
+        self.nvda.focus = self.nvda.caret = Obj("Editor", "EDITABLETEXT", ("FOCUSED",))
+        self.nvda.focus.treeInterceptor = document
+        return document
+
+    def modes(self):
+        """The mode each of the three events reports after one more key and one ping."""
+        done, pongs = len(self.queued("scriptDone")), len(self.queued("pong"))
+        self.press("f13", done + 1)
+        self.plugin._streamer.on_ping(pongs + 1)
+        self.pump_until("scriptDone", done + 1)
+        self.pump_until("pong", pongs + 1)
+        return self.queued("scriptDone")[-1]["mode"], self.queued("pong")[-1]["mode"]
+
+    def test_a_new_document_whose_focus_is_an_editor_is_in_focus_mode_with_no_sound(self):
+        self.load_document(passThrough=True)
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer")
+        self.assertEqual(self.queued("buffer")[0]["mode"], "focus")
+        self.assertEqual(self.modes(), ("focus", "focus"))
+        self.assertEqual(self.queued("sound"), [])
+
+    def test_the_mode_after_the_toggle_is_browse(self):
+        document = self.load_document(passThrough=True)
+        self.nvda.scripts["NVDA+space"] = lambda: setattr(document, "passThrough", False)
+        self.press("NVDA+space", 1)
+        self.pump_until("scriptDone")
+        self.assertEqual(self.queued("scriptDone")[0]["mode"], "browse")
+
+    def test_there_is_no_mode_without_a_ready_document(self):
+        self.assertEqual(self.modes(), (None, None))  # no document
+        self.load_document(isLoading=True, isReady=False, passThrough=True)
+        self.assertEqual(self.modes(), (None, None))
+        self.assertEqual([e["mode"] for e in self.queued("buffer")], [None])
+
+    def test_a_document_with_no_browse_mode_has_no_mode(self):
+        # LibreOffice Writer's tree interceptor: ready, `passThrough` False, and no browse or focus mode to be in.
+        self.nvda.focus.treeInterceptor = type("Compound", (), {"isReady": True, "passThrough": False})()
+        self.assertEqual(self.modes(), (None, None))
+
+    def test_a_document_that_cannot_be_read_has_no_mode_and_its_key_still_ends(self):
+        self.load_document(passThrough=property(lambda self: 1 / 0))
+        self.assertEqual(self.modes(), (None, None))
+        self.assertIn("mode", {e["where"] for e in self.queued("error")})
+
+
 class Commands(PluginCase):
     settings = '{"commands": true}'
 

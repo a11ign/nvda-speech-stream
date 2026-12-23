@@ -76,6 +76,15 @@ const answer = (...phrases: string[]) => (socket: Socket, { key, id }: { key: st
 };
 
 describe("the protocol", () => {
+  test("scriptDone, pong and buffer carry the mode NVDA is in, and one without it is refused", () => {
+    for (const type of ["scriptDone", "pong", "buffer"]) {
+      const event = fixtureLines.map(parseEvent).find((each) => each.type === type) as unknown as Record<string, unknown>;
+      assert.ok("mode" in event, type);
+      const without = Object.fromEntries(Object.entries(event).filter(([field]) => field !== "mode"));
+      assert.throws(() => parseEvent(JSON.stringify(without)), new RegExp(`${type} lacks mode`));
+    }
+  });
+
   test("every line of the shared fixture parses, and every event type appears in it", () => {
     const events = fixtureLines.map(parseEvent);
     assert.deepEqual(new Set(events.map((event) => event.type)), new Set(Object.keys(EVENT_FIELDS)));
@@ -396,7 +405,7 @@ describe("pressScript", () => {
     const server = await fake((socket) => socket.write(hello()), (socket, { key, id }) => {
       const after = emit(socket, "gesture", { key, isModifier: false, commandId: id });
       socket.write(speech("said by the script", 1));
-      emit(socket, "scriptDone", { commandId: id, after });
+      emit(socket, "scriptDone", { commandId: id, after, mode: "browse" });
       socket.write(speech("later", 2));
     });
     const client = await connect(server);
@@ -438,10 +447,10 @@ describe("waits that end on events", () => {
 
   test("a buffer wait ends on ready, not on loading", async () => {
     const { client, socket } = await connected();
-    const loading = emit(socket, "buffer", { state: "loading", document: 2 });
+    const loading = emit(socket, "buffer", { state: "loading", document: 2, mode: null });
     const wait = client.waitForBuffer({ afterSeq: 0 });
     await arrived();
-    const ready = emit(socket, "buffer", { state: "ready", document: 2 });
+    const ready = emit(socket, "buffer", { state: "ready", document: 2, mode: "browse" });
     assert.ok(loading < ready);
     assert.equal((await wait).seq, ready);
   });
@@ -470,7 +479,7 @@ describe("waits that end on events", () => {
   test("ping resolves on its own pong, and times out when the main thread says nothing though heartbeats come", async () => {
     const server = await fake((socket) => socket.write(hello()), (socket, message) => {
       const { id } = message;
-      if (id === 1) emit(socket, "pong", { id });
+      if (id === 1) emit(socket, "pong", { id, mode: null });
       else emit(socket, "heartbeat");
     });
     const client = await connect(server, { heartbeatTimeoutMs: 5000 });
