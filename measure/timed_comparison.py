@@ -30,6 +30,8 @@ STOP_BELOW = 0.15
 NOT_COMPARED = ("diagnostics", "environment", "observed", "capturedAt", "url", "interaction.focusEvents")
 # Times inside a list's items, which differ between any two captures.
 TIMINGS = ("atMs", "baselineWaitedMs")
+# Where the worker's marks say "deadline".
+DEADLINE_FIELDS = ("skipped", "stopped", "stop", "stopReason", "why", "prevStop", "nextStop")
 # Edge's and NVDA's mark for an embedded object, read the way the fleet's own agreement reads it.
 OBJECT_REPLACEMENT = "\ufffc"
 
@@ -95,8 +97,8 @@ def finished_capture(entry, capture, backend):
 
 
 def page_state(diagnostics):
-    """What the page was before the screen reader started."""
-    marks = {mark.get("event"): mark for mark in diagnostics}
+    """What the page was before the screen reader started: the first load's marks, since a later reload marks them again."""
+    marks = {mark.get("event"): mark for mark in reversed(diagnostics)}
     return {"shape": marks.get("pageSettled", {}).get("shape"), "tabbableAtLoad": marks.get("tabbableAtLoad", {}).get("count")}
 
 
@@ -107,8 +109,8 @@ def cut_probes(diagnostics):
     cut = set()
     for mark in diagnostics:
         no_tab = mark.get("event") == "focusReveal" and mark.get("tabs") == 0 and bool(tabbable)
-        if no_tab or "deadline" in (mark.get("skipped"), mark.get("stopped")):
-            cut.add(mark["event"])
+        if no_tab or "deadline" in (mark.get(field) for field in DEADLINE_FIELDS):
+            cut.add(":".join(filter(None, (mark["event"], mark.get("type")))))
     return sorted(cut)
 
 

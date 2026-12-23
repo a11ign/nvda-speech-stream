@@ -150,6 +150,17 @@ class Circumstances(unittest.TestCase):
         self.assertEqual(circumstances([*settled(), no_tab], [*settled(), walked])[2], ["focusReveal"])
         self.assertEqual(circumstances([*settled(tabbable=0), no_tab], [*settled(tabbable=0), walked])[2], [])
 
+    def test_the_page_state_is_the_first_load_not_a_later_reloads(self):
+        reloaded = [*settled(), *settled(shape="1/2/3/4", tabbable=5)]
+        self.assertEqual(circumstances(settled(), reloaded), (False, None, []))
+
+    def test_a_deadline_is_read_from_every_field_that_records_one(self):
+        cuts = [{"event": "sweep", "type": "link", "nextStop": "deadline"}, {"event": "sweep", "type": "heading", "prevStop": "deadline"},
+                {"event": "focusOrder", "stop": "deadline"}, {"event": "readThrough", "stopReason": "deadline"},
+                {"event": "configuredForm", "why": "deadline"}]
+        self.assertEqual(circumstances([*settled(), *cuts], settled())[2],
+                         ["configuredForm", "focusOrder", "readThrough", "sweep:heading", "sweep:link"])
+
 
 if __name__ == "__main__":
     unittest.main()
