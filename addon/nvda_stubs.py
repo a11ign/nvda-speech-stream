@@ -34,6 +34,10 @@ class Obj:
         self.name, self.role, self.states = name, Named(role), [Named(state) for state in states]
 
 
+class BrowseModeTreeInterceptor:
+    """NVDA's base of the documents that have a browse and a focus mode."""
+
+
 class Nvda:
     """One fake NVDA: the modules, the queues and the objects a test steers."""
 
@@ -64,7 +68,7 @@ class Nvda:
         return {
             "speech": speech, "speech.extensions": extensions, "inputCore": input_core, "keyboardHandler": keyboard,
             "queueHandler": queue, "eventHandler": event_handler, "api": api, "globalPluginHandler": plugin,
-            "synthDriverHandler": synth, "nvwave": nvwave, "versionInfo": module("versionInfo", version="2026.3.2"),
+            "synthDriverHandler": synth, "nvwave": nvwave, "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
 
     def on_emulate(self, gesture):

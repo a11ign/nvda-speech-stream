@@ -15,13 +15,13 @@ def on_command(message):
     gesture = streamer.emit("gesture", key=message["key"], isModifier=False, commandId=message["id"])
     for phrase in ("landmark context", message["key"]):
         streamer.emit("speech", raw=repr([phrase]), strings=[phrase], text=phrase, commands=[], priority="NORMAL", trigger={"kind": "key", "key": message["key"], "commandId": message["id"]}, source={"how": "focus", "role": "LINK", "states": [], "name": phrase, "ms": 0.1})
-    streamer.emit("scriptDone", commandId=message["id"], after=gesture["seq"])
+    streamer.emit("scriptDone", commandId=message["id"], after=gesture["seq"], mode="browse")
     time.sleep(0.01)
     streamer.emit("idle", after=gesture["seq"], commandId=message["id"], settleMs=150)
 
 
 streamer.on_command = on_command
-streamer.on_ping = lambda ping_id: streamer.emit("pong", id=ping_id)
+streamer.on_ping = lambda ping_id: streamer.emit("pong", id=ping_id, mode=None)
 streamer.start()
 print(streamer.port, flush=True)
 sys.stdin.read()

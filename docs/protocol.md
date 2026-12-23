@@ -33,20 +33,31 @@ connection is run.
 | `hello` | `nvda`, `wallClock`, `commands`, `settleMs` | First line of every accepted connection and of the record file. |
 | `gesture` | `key`, `isModifier`, `commandId` | NVDA is about to run a key (`inputCore.decide_executeGesture`). `commandId` is the client's id, or `null` for a key pressed by hand. |
 | `speech` | `raw`, `strings`, `text`, `commands`, `priority`, `trigger`, `source` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
-| `scriptDone` | `commandId`, `after` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A client's key NVDA has no script for is passed to Windows and gets one too. A key pressed by hand gets one only when NVDA has a script for it. |
+| `scriptDone` | `commandId`, `after`, `mode` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A client's key NVDA has no script for is passed to Windows and gets one too. A key pressed by hand gets one only when NVDA has a script for it. |
 | `cancel` | none | NVDA cancelled speech (`speechCanceled`). |
 | `event` | `name`, `source` | NVDA has **run** one of its events on an object: `gainFocus`, `focusEntered`, `valueChange`, `documentLoadComplete`, `typedCharacter`, `liveRegionChange`, `alert`, `nameChange` or `stateChange`. The speech it caused comes before it. |
-| `buffer` | `state`, `document` | The focused document's buffer changed: `loading`, `ready` (`isReady` and not `isLoading`) or `none`. `document` numbers each document seen, and is `null` for `none`. A document that is not a virtual buffer is `ready` at once. |
-| `sound` | `file` | NVDA played a wave file. `focusMode.wav` and `browseMode.wav` are the mode changes, which it does not speak. |
+| `buffer` | `state`, `document`, `mode` | The focused document's buffer changed: `loading`, `ready` (`isReady` and not `isLoading`) or `none`. `document` numbers each document seen, and is `null` for `none`. A document that is not a virtual buffer is `ready` at once. |
+| `sound` | `file` | NVDA played a wave file. `focusMode.wav` and `browseMode.wav` are played for mode changes, which it does not speak. They are not a sign of the mode: see `mode` below. |
 | `synthSpeak` | `indexes` | The synthesiser was handed an utterance that ends at these indexes (`pre_synthSpeak`). |
 | `index` | `index` | The synthesiser reached this index (`synthIndexReached`): the audio has got that far. A cancelled index is never reached, and the `silence` synthesiser reports none. |
 | `settled` | `after` | NVDA's event queue is empty and no events are pending, **checked on NVDA's main thread**, so never in the middle of a script or a handler. Sent after each burst of activity. `after` is the `seq` of the last `gesture`. |
 | `idle` | `after`, `commandId`, `settleMs` | `settleMs` milliseconds with no new gesture, speech or cancel, the queue empty and no buffer loading. A quiet window: see below. |
 | `audioDone` | none | The synthesiser finished playing (`synthDoneSpeaking`). Often long after `idle`. |
-| `pong` | `id` | The answer to a `ping`, from NVDA's main thread. |
+| `pong` | `id`, `mode` | The answer to a `ping`, from NVDA's main thread. |
 | `dropped` | `count`, `fromSeq`, `toSeq` | The sender's buffer was full and the oldest events were lost. Its own `seq` is `toSeq`, a number the lost events no longer use. |
 | `heartbeat` | none | Nothing else was sent for `heartbeatMs`. The client treats a longer silence as a half-open socket. It comes from a thread of its own, so it does **not** show that NVDA is alive: `ping` does. |
 | `error` | `where`, `message`, `commandId` | A handler in the add-on failed (speech is never affected), or a command or a connection was refused. |
+
+### `mode`
+
+`"browse"`, `"focus"`, or `null` where the focused object has no ready document that has these modes (no document, one still loading, or one with no browse mode). It is read on
+NVDA's main thread from the focused object's tree interceptor (`passThrough`), as the event is built. On `scriptDone` it is the mode
+the key left NVDA in; on `buffer` the mode when the buffer changed (a later change of mode sends no `buffer`); on `pong` the mode now.
+
+**Do not take the mode from the sound.** NVDA plays `focusMode.wav` or `browseMode.wav` only when the mode differs from the last one it
+*reported* (`reportPassThrough.last` in `browseMode.py`), not from the mode the document was in. A document refreshed or replaced while
+NVDA is in focus mode, whose focus is an editor, is in focus mode again with no sound (A11-903). A new document is not always in browse
+mode either. An answer is only as late as NVDA's queue: browser events still on their way can change the mode after a `pong`.
 
 ### `speech`
 
