@@ -10,6 +10,8 @@ Saving = 1 - (our total capture time / guidepup's), over the (box, page) pairs w
 enough only when each of the --pages pages did on each of the same --boxes boxes, and none of ours cut a sweep short that guidepup's finished.
 A difference in a list is `beyond noise` unless every item it turns on is one guidepup's own boxes disagree on, so the
 page and the box do not account for it. It then has to be explained from the raw captures, by hand.
+Each difference also says whether the two captures' pages differed before the screen reader started (`pageDiffered`, with
+the marks in `pageState`), and which probes a deadline skipped or cut in one of them only (`cutOnOneSide`) (A11-903).
 """
 
 import argparse
@@ -28,6 +30,8 @@ STOP_BELOW = 0.15
 NOT_COMPARED = ("diagnostics", "environment", "observed", "capturedAt", "url", "interaction.focusEvents")
 # Times inside a list's items, which differ between any two captures.
 TIMINGS = ("atMs", "baselineWaitedMs")
+# Where the worker's marks say "deadline".
+DEADLINE_FIELDS = ("skipped", "stopped", "stop", "stopReason", "why", "prevStop", "nextStop")
 # Edge's and NVDA's mark for an embedded object, read the way the fleet's own agreement reads it.
 OBJECT_REPLACEMENT = "\ufffc"
 
@@ -92,8 +96,26 @@ def finished_capture(entry, capture, backend):
     return True
 
 
+def page_state(diagnostics):
+    """What the page was before the screen reader started: the first load's marks, since a later reload marks them again."""
+    marks = {mark.get("event"): mark for mark in reversed(diagnostics)}
+    return {"shape": marks.get("pageSettled", {}).get("shape"), "tabbableAtLoad": marks.get("tabbableAtLoad", {}).get("count")}
+
+
+def cut_probes(diagnostics):
+    """The probes a deadline skipped or cut. A reveal walk with no Tab on a page that has tabbable elements is one: the
+    record words it "nothing focusable on this page"."""
+    tabbable = page_state(diagnostics)["tabbableAtLoad"]
+    cut = set()
+    for mark in diagnostics:
+        no_tab = mark.get("event") == "focusReveal" and mark.get("tabs") == 0 and bool(tabbable)
+        if no_tab or "deadline" in (mark.get(field) for field in DEADLINE_FIELDS):
+            cut.add(":".join(filter(None, (mark["event"], mark.get("type")))))
+    return sorted(cut)
+
+
 def load_captures(jobs_dir):
-    """{(page, box, backend): {"seconds", "finished", "parts", "incomplete", "failure"}}."""
+    """{(page, box, backend): {"seconds", "finished", "parts", "incomplete", "pageState", "cut", "failure"}}."""
     found = {}
     for manifest_path in sorted(glob.glob(os.path.join(jobs_dir, "*", "manifest.json"))):
         job_dir = os.path.dirname(manifest_path)
@@ -111,6 +133,8 @@ def load_captures(jobs_dir):
                 "seconds": seconds_between(entry["startedAt"], entry["finishedAt"]) if finished else None,
                 "parts": compared_parts(capture) if finished else {},
                 "incomplete": sorted(name for name, seen in (capture.get("observed") or {}).items() if seen.get("complete") is False),
+                "pageState": page_state(capture.get("diagnostics") or []),
+                "cut": cut_probes(capture.get("diagnostics") or []),
                 "failure": None if finished else without_addresses(entry.get("error") or capture.get("error") or entry["status"]),
             }
     return found
@@ -176,6 +200,14 @@ def beyond_noise(theirs, changed):
     return any(json.dumps(item, sort_keys=True) not in noise for item in changed)
 
 
+def circumstances(theirs, ours):
+    """What, beside the screen reader, was not the same for the two captures of a pair."""
+    differed = theirs["pageState"] != ours["pageState"]
+    return {"pageDiffered": differed,
+            "pageState": {"guidepup": theirs["pageState"], "own": ours["pageState"]} if differed else None,
+            "cutOnOneSide": sorted(set(theirs["cut"]) ^ set(ours["cut"]))}
+
+
 def list_differences(pairs):
     """(rows, detail): one row per list, page and box where the two backends differ."""
     rows, detail = [], []
@@ -191,7 +223,7 @@ def list_differences(pairs):
                 gone, added = only_in(guidepup, ours), only_in(ours, guidepup)
                 rows.append({"page": page, "box": box, "list": name, "guidepup": len(items_of(guidepup)), "own": len(items_of(ours)),
                              "onlyGuidepup": len(gone), "onlyOwn": len(added), "orderOnly": not gone and not added,
-                             "beyondNoise": beyond_noise(theirs, gone + added)})
+                             "beyondNoise": beyond_noise(theirs, gone + added), **circumstances(*pairs[(page, box)])})
                 detail.append({"page": page, "box": box, "list": name, "onlyGuidepup": gone, "onlyOwn": added})
     return rows, detail
 

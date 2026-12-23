@@ -11,10 +11,10 @@ PAGE = "http://10.0.0.1:18117/"
 OTHER = "http://10.0.0.1:18103/"
 
 
-def job(root, name, backend, box, seconds, links=("Home, link",), status="done", page=PAGE, said=None, cut_short=False, record=None):
+def job(root, name, backend, box, seconds, links=("Home, link",), status="done", page=PAGE, said=None, cut_short=False, record=None, marks=()):
     folder = os.path.join(root, name)
     os.makedirs(folder)
-    capture = {"environment": {"screenReaderBackend": said or backend}, "transcript": ["one"], "diagnostics": [{"atMs": seconds}],
+    capture = {"environment": {"screenReaderBackend": said or backend}, "transcript": ["one"], "diagnostics": [{"atMs": seconds}, *marks],
                "structure": {"links": list(links)}, "interaction": {"focusEvents": {"events": seconds}, "routeChange": {"atMs": seconds}, "formChanges": [{"baselineWaitedMs": seconds}]},
                "observed": {"links": {"complete": not cut_short}}}
     with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
@@ -114,6 +114,52 @@ class Lists(unittest.TestCase):
     def test_timings_and_the_object_mark_are_not_differences(self):
         result, _ = measure(one("guidepup", "a", 100, links=("Home, link, \ufffc",)), one("own", "a", 80))
         self.assertEqual(result["differences"], [])
+
+
+def settled(shape="26/220/22/10", tabbable=266):
+    return [{"event": "pageSettled", "shape": shape}, {"event": "tabbableAtLoad", "count": tabbable}]
+
+
+def circumstances(their_marks, our_marks):
+    result, _ = measure(one("guidepup", "a", 100, marks=their_marks), one("own", "a", 80, links=(), marks=our_marks))
+    row, = result["differences"]
+    return row["pageDiffered"], row["pageState"], row["cutOnOneSide"]
+
+
+class Circumstances(unittest.TestCase):
+    def test_a_page_that_came_up_in_another_state_is_said_on_the_difference(self):
+        differed, state, cut = circumstances(settled(), settled(shape="26/217/22/10", tabbable=265))
+        self.assertTrue(differed)
+        self.assertEqual(state, {"guidepup": {"shape": "26/220/22/10", "tabbableAtLoad": 266},
+                                 "own": {"shape": "26/217/22/10", "tabbableAtLoad": 265}})
+        self.assertEqual(cut, [])
+        self.assertTrue(circumstances(settled(), settled(shape="26/217/22/10"))[0])
+        self.assertTrue(circumstances(settled(), settled(tabbable=265))[0])
+        self.assertEqual(circumstances(settled(), settled()), (False, None, []))
+
+    def test_a_probe_a_deadline_skipped_or_cut_on_one_side_only_is_named(self):
+        theirs = [*settled(), {"event": "routeChange", "skipped": "deadline"}, {"event": "formFill", "stopped": "deadline"},
+                  {"event": "focusContext", "skipped": "deadline"}]
+        ours = [*settled(), {"event": "focusContext", "skipped": "deadline"}]
+        self.assertEqual(circumstances(theirs, ours)[2], ["formFill", "routeChange"])
+        self.assertEqual(circumstances(ours, theirs)[2], ["formFill", "routeChange"])
+
+    def test_a_reveal_walk_with_no_tab_on_a_page_with_tabbable_elements_was_cut(self):
+        no_tab = {"event": "focusReveal", "tabs": 0}
+        walked = {"event": "focusReveal", "tabs": 8}
+        self.assertEqual(circumstances([*settled(), no_tab], [*settled(), walked])[2], ["focusReveal"])
+        self.assertEqual(circumstances([*settled(tabbable=0), no_tab], [*settled(tabbable=0), walked])[2], [])
+
+    def test_the_page_state_is_the_first_load_not_a_later_reloads(self):
+        reloaded = [*settled(), *settled(shape="1/2/3/4", tabbable=5)]
+        self.assertEqual(circumstances(settled(), reloaded), (False, None, []))
+
+    def test_a_deadline_is_read_from_every_field_that_records_one(self):
+        cuts = [{"event": "sweep", "type": "link", "nextStop": "deadline"}, {"event": "sweep", "type": "heading", "prevStop": "deadline"},
+                {"event": "focusOrder", "stop": "deadline"}, {"event": "readThrough", "stopReason": "deadline"},
+                {"event": "configuredForm", "why": "deadline"}]
+        self.assertEqual(circumstances([*settled(), *cuts], settled())[2],
+                         ["configuredForm", "focusOrder", "readThrough", "sweep:heading", "sweep:link"])
 
 
 if __name__ == "__main__":
