@@ -101,7 +101,8 @@ Boxes 7, 9, 14 and 16 were deployed back to the manifest and our NVDA was remove
 fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3.2; Worker code: e0750baae1d7c498; Display: 1920x1080; all 11 boxes that answered
 ```
 
-No trial is listed. Boxes 2 to 5 are parked and did not answer. A smoke capture on each of the four boxes: PENDING
+No trial is listed. Boxes 2 to 5 are parked and did not answer. A smoke capture finished on each of the four boxes
+(`fj-20261224T193056Z-3d5d87`, worker code `e0750baae1d7c498`). The fleet's pins did not move and guidepup stays installed.
 
 ## For the Owner
 
