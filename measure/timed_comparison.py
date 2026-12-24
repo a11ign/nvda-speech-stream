@@ -7,7 +7,7 @@
 themselves, which hold page text: it stays on the machine and is never committed.
 
 Saving = 1 - (our total capture time / guidepup's), over the (box, page) pairs where both backends finished. It counts as
-enough only when each of the --pages pages did on each of the same --boxes boxes, and none of ours cut a sweep short that guidepup's finished.
+enough only when each of the --pages pages did on --boxes boxes (the same ones as another page's, or none of them), and none of ours cut a sweep short that guidepup's finished.
 A difference in a list is `beyond noise` unless every item it turns on is one guidepup's own boxes disagree on, so the
 page and the box do not account for it. It then has to be explained from the raw captures, by hand.
 Each difference also says whether the two captures' pages differed before the screen reader started (`pageDiffered`, with
@@ -337,9 +337,15 @@ def cut_short_only_own(pairs):
 
 
 def every_pair(pairs, pages, boxes, passes):
-    """Each of `pages` pages on each of the same `boxes` boxes, `passes` times: the right totals alone let one page stand in for another."""
-    seen_pages, seen_boxes = {page for page, _, _ in pairs}, {box for _, box, _ in pairs}
-    return len(seen_pages) == pages and len(seen_boxes) == boxes and len(pairs) == pages * boxes * passes
+    """Each of `pages` pages on `boxes` boxes, `passes` times: the right totals alone let one page stand in for another. Two
+    pages ran on the same boxes, or on none in common, as when two sets of boxes run at once (A11-933)."""
+    runs = collections.defaultdict(set)
+    for page, box, number in pairs:
+        runs[page].add((box, number))
+    box_sets = [frozenset(box for box, _ in one) for one in runs.values()]
+    return (len(runs) == pages
+            and all(len(one) == boxes * passes for one in runs.values()) and all(len(one) == boxes for one in box_sets)
+            and all(one == other or not one & other for one in box_sets for other in box_sets))
 
 
 def report(captures, pages, boxes, passes=1):

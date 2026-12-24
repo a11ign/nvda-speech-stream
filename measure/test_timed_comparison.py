@@ -66,6 +66,11 @@ class Saving(unittest.TestCase):
                      one("own", "a", 50, page=OTHER), one("guidepup", "c", 100, page=OTHER), one("own", "c", 50, page=OTHER)]
         self.assertFalse(measure(*elsewhere, pages=2)[0]["savesEnough"])
 
+    def test_two_pages_on_two_sets_of_boxes_count(self):
+        apart = [*both("a", 100, 50), *both("b", 100, 50), one("guidepup", "c", 100, page=OTHER), one("own", "c", 50, page=OTHER),
+                 one("guidepup", "d", 100, page=OTHER), one("own", "d", 50, page=OTHER)]
+        self.assertTrue(measure(*apart, pages=2)[0]["savesEnough"])
+
     def test_a_walk_only_ours_cut_short_is_not_a_saving(self):
         result, _ = measure(*both("a", 100, 50), one("guidepup", "b", 100), one("own", "b", 50, cut_short=True))
         self.assertEqual(result["cutShortOnlyOwn"], [{"page": "18117", "box": "b", "pass": 1, "channels": ["links"]}])
