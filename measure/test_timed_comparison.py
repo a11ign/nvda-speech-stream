@@ -25,11 +25,12 @@ def job(root, name, backend, box, seconds, code="f95256a10655248c", links=("Home
         json.dump({"body": {"screenReaderBackend": backend}, "captures": [entry]}, handle)
 
 
-def measure(*jobs, pages=1, boxes=2, passes=1):
+def measure(*jobs, pages=1, boxes=2, passes=1, void_bare=False):
     with tempfile.TemporaryDirectory() as root:
         for index, spec in enumerate(jobs):
             job(root, "fj-%d" % index, **spec)
-        return timed_comparison.report(timed_comparison.load_captures(root, passes), pages, boxes, passes)
+        captures, voids = timed_comparison.load_captures(root, passes, void_bare)
+        return timed_comparison.report(captures, pages, boxes, passes, voids)
 
 
 def one(backend, box, seconds, **more):
@@ -320,6 +321,110 @@ class ReviewFindings(unittest.TestCase):
         result = measure(one("guidepup", "a", 100, route={"headingAfter": ""}, marks=[mark], code="other"),
                          one("own", "a", 80, route={"headingAfter": "News, heading"}), boxes=1)[0]
         self.assertTrue(all("heardSame" not in row for row in result["differences"]))
+
+
+def probed(kind="before", read=True, link=None):
+    return {"marks": [{"event": "headingFromTop", "kind": kind, "firstLink": {"read": read, "link": link}}]}
+
+
+def run(backend, start, **more):
+    return one(backend, "a", 100 if backend == "guidepup" else 80, start=start, **more)
+
+
+def voided(*jobs, void_bare=True):
+    return measure(*jobs, boxes=1, passes=2, void_bare=void_bare)[0]
+
+
+def rows(result):
+    return [(row["backend"], row["pass"], row["replaced"], row["replacementBare"]) for row in result["void"]["captures"]]
+
+
+class VoidBare(unittest.TestCase):
+    AD = {"links": ("Ad",)}
+    PAIR = (run("own", 0), run("own", 1))
+
+    def test_a_replacement_made_last_takes_the_pass_it_replaces_for_either_backend(self):
+        for backend, other in (("guidepup", "own"), ("own", "guidepup")):
+            result = voided(run(backend, 0, links=(), **probed()), run(backend, 1), run(backend, 2, **self.AD),
+                            run(other, 0, **self.AD), run(other, 1))
+            self.assertEqual(result["differences"], [], backend)
+            self.assertEqual((result["saving"]["pairs"], result["captures"]), (2, 4))
+            self.assertEqual(rows(result), [(backend, 1, True, False)])
+            self.assertEqual(result["void"]["perBackend"], {backend: 1, other: 0})
+            self.assertTrue(result["savesEnough"])
+
+    def test_a_mark_after_the_change_voids_too(self):
+        result = voided(run("guidepup", 0), run("guidepup", 1), run("own", 0, **probed("after")), run("own", 1), run("own", 2))
+        self.assertEqual(rows(result), [("own", 1, True, False)])
+
+    def test_both_passes_of_one_backend_are_replaced_in_order(self):
+        result = voided(run("guidepup", 0, **probed()), run("guidepup", 1, **probed()), run("guidepup", 2, **self.AD),
+                        run("guidepup", 3), run("own", 0, **self.AD), run("own", 1))
+        self.assertEqual(result["differences"], [])
+        self.assertEqual(rows(result), [("guidepup", 1, True, False), ("guidepup", 2, True, False)])
+
+    def test_a_bare_replacement_counts(self):
+        result = voided(run("guidepup", 0, **probed()), run("guidepup", 1), run("guidepup", 2, **probed()), *self.PAIR)
+        self.assertEqual(rows(result), [("guidepup", 1, True, True)])
+        self.assertEqual(result["saving"]["pairs"], 2)
+
+    def test_a_void_capture_with_no_replacement_leaves_its_pass_out(self):
+        result = voided(run("guidepup", 0, **probed()), run("guidepup", 1), *self.PAIR)
+        self.assertEqual(rows(result), [("guidepup", 1, False, None)])
+        self.assertEqual((result["saving"]["pairs"], result["captures"]), (1, 3))
+        self.assertFalse(result["savesEnough"])
+
+    def test_a_void_capture_is_not_one_of_guidepups_own_two(self):
+        result = voided(run("guidepup", 0, links=("Bare",), **probed()), run("guidepup", 1), run("guidepup", 2),
+                        run("own", 0, links=("Bare",)), run("own", 1))
+        self.assertEqual(reasons(result), [(1, None)])
+
+    def test_a_failed_read_is_not_void_and_a_third_capture_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "3 captures of 18117 on a with guidepup; keep 2"):
+            voided(run("guidepup", 0, **probed(read=False)), run("guidepup", 1), run("guidepup", 2), *self.PAIR)
+
+    def test_a_replacement_is_not_replaced(self):
+        with self.assertRaisesRegex(ValueError, "keep 3"):
+            voided(*(run("guidepup", start, **(probed() if start != 1 else {})) for start in range(4)), *self.PAIR)
+
+    def test_a_replacement_that_never_started_leaves_the_order_as_it_was(self):
+        with tempfile.TemporaryDirectory() as root:
+            for index, spec in enumerate((run("guidepup", 0, **probed()), run("guidepup", 1), run("guidepup", 2, status="cancelled"))):
+                job(root, "fj-%d" % index, **spec)
+            path = os.path.join(root, "fj-2", "manifest.json")
+            with open(path, encoding="utf-8") as handle:
+                manifest = json.load(handle)
+            del manifest["captures"][0]["startedAt"]
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(manifest, handle)
+            captures, voids = timed_comparison.load_captures(root, 2, True)
+        self.assertEqual([captures[("18117", "a", "guidepup", number)]["finished"] for number in (1, 2)], [False, True])
+        self.assertTrue(voids[0]["replaced"])
+
+    def test_an_original_that_never_started_keeps_its_pass(self):
+        with tempfile.TemporaryDirectory() as root:
+            for index, spec in enumerate((run("guidepup", 0, status="cancelled"), run("guidepup", 1, **probed()), run("guidepup", 2))):
+                job(root, "fj-%d" % index, **spec)
+            path = os.path.join(root, "fj-0", "manifest.json")
+            with open(path, encoding="utf-8") as handle:
+                manifest = json.load(handle)
+            del manifest["captures"][0]["startedAt"]
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(manifest, handle)
+            captures, voids = timed_comparison.load_captures(root, 2, True)
+        self.assertEqual([captures[("18117", "a", "guidepup", number)]["finished"] for number in (1, 2)], [False, True])
+        self.assertEqual([(row["pass"], row["replaced"]) for row in voids], [(2, True)])
+
+    def test_a_failed_second_try_on_a_bare_page_is_said_to_be_bare(self):
+        result = voided(run("guidepup", 0, **probed()), run("guidepup", 1), run("guidepup", 2, status="failed", **probed()), *self.PAIR)
+        self.assertEqual(rows(result), [("guidepup", 1, True, True)])
+
+    def test_without_the_flag_a_bare_capture_counts_and_nothing_says_void(self):
+        result = voided(run("guidepup", 0, **probed()), run("guidepup", 1), *self.PAIR, void_bare=False)
+        self.assertEqual(result["saving"]["pairs"], 2)
+        self.assertNotIn("void", result)
+        with self.assertRaisesRegex(ValueError, "keep 2"):
+            voided(run("guidepup", 0, **probed()), run("guidepup", 1), run("guidepup", 2), *self.PAIR, void_bare=False)
 
 
 if __name__ == "__main__":

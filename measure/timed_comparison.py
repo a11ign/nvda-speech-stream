@@ -1,6 +1,6 @@
 """How much capture time does our NVDA save against guidepup's, and do the lists agree (A11-814, step 8)?
 
-    python3 -I measure/timed_comparison.py --jobs DIR --pages 7 --boxes 2 [--passes 2] --out measure/results/timed_comparison.json [--detail FILE]
+    python3 -I measure/timed_comparison.py --jobs DIR --pages 7 --boxes 2 [--passes 2] [--void-bare] --out measure/results/timed_comparison.json [--detail FILE]
 
 --jobs holds fetched fleet jobs (`fleet job fetch <id> --to DIR`). Each job is one backend's captures, named by the
 `screenReaderBackend` in its body. Only counts and times are written to --out. --detail writes the differing items
@@ -22,6 +22,12 @@ the first of these that holds (A11-933):
 Where guidepup's record holds "" for a heading its `headingFromTop` mark heard, `heardSame` says whether ours heard the same.
 A fourth reason, that guidepup's answer is wrong by NVDA's source, is for a person to show: it is never set here.
 `fewerOwn` flags a list both backends finished where ours holds fewer items, whatever its reason.
+
+With --void-bare, a finished capture whose route-change probe met a page with no link is void, whichever backend made it,
+and is used for nothing (A11-939). The first --passes captures, in order of start, are passes 1 and 2; a later one takes
+the place of a void one and counts as it is. A void one that none replaced leaves its pass out. `void` in --out lists them.
+The order is then that of the jobs' submission, which on one box is the order of start and also places a capture that
+never started.
 """
 
 import argparse
@@ -197,8 +203,31 @@ def one_capture(job_dir, entry, backend):
     }
 
 
-def load_captures(jobs_dir, passes=1):
-    """{(page, box, backend, pass): one capture}. Passes are numbered in order of start."""
+def met_bare_page(capture):
+    """The route-change probe read the page, before or after its change, and found no link on it. A failed read is not that."""
+    return any(first["link"] is None for first in capture["firstLinks"].values())
+
+
+def fill_passes(key, same, passes, void_bare):
+    """({pass: capture}, void rows) for the captures of one page, box and backend, given in order of start."""
+    first, later = same[:passes], same[passes:]
+    bare = [number for number, one in enumerate(first, 1) if void_bare and one["finished"] and met_bare_page(one)]
+    if len(later) > len(bare):
+        raise ValueError("%d captures of %s on %s with %s; keep %d" % (len(same), *key, passes + len(bare)))
+    filled, voids = dict(enumerate(first, 1)), []
+    for index, number in enumerate(bare):
+        replacement = later[index] if index < len(later) else None
+        del filled[number]
+        if replacement:
+            filled[number] = replacement
+        voids.append({"page": key[0], "box": key[1], "backend": key[2], "pass": number, "replaced": bool(replacement),
+                      "replacementBare": met_bare_page(replacement) if replacement else None})
+    return filled, voids
+
+
+def load_captures(jobs_dir, passes=1, void_bare=False):
+    """({(page, box, backend, pass): one capture}, void rows). Passes are numbered in order of start. The rows are None
+    where the void rule is off, so that `report` says nothing of it."""
     entries = collections.defaultdict(list)
     for manifest_path in sorted(glob.glob(os.path.join(jobs_dir, "*", "manifest.json"))):
         job_dir = os.path.dirname(manifest_path)
@@ -206,14 +235,19 @@ def load_captures(jobs_dir, passes=1):
             manifest = json.load(handle)
         backend = manifest["body"]["screenReaderBackend"]
         for entry in manifest["captures"]:
-            entries[(page_of(entry["page"]), entry["box"], backend)].append((entry.get("startedAt") or "", job_dir, entry))
-    found = {}
-    for key, same in entries.items():
-        if len(same) > passes:
-            raise ValueError("%d captures of %s on %s with %s; keep %d" % (len(same), *key, passes))
-        for number, (_, job_dir, entry) in enumerate(sorted(same, key=lambda one: one[0]), 1):
-            found[(*key, number)] = one_capture(job_dir, entry, key[2])
-    return found
+            order = (manifest.get("submittedAt") or "", job_dir) if void_bare else (entry.get("startedAt") or "",)
+            entries[(page_of(entry["page"]), entry["box"], backend)].append((order, job_dir, entry))
+    found, voids = {}, []
+    for key, same in sorted(entries.items()):
+        ordered = [one_capture(job_dir, entry, key[2]) for _, job_dir, entry in sorted(same, key=lambda one: one[0])]
+        filled, void = fill_passes(key, ordered, passes, void_bare)
+        found.update({(*key, number): capture for number, capture in filled.items()})
+        voids += void
+    return found, voids if void_bare else None
+
+
+def void_report(voids):
+    return {"captures": voids, "perBackend": {name: sum(row["backend"] == name for row in voids) for name in BACKENDS}}
 
 
 def saving(pairs):
@@ -376,7 +410,7 @@ def every_pair(pairs, pages, boxes, passes):
             and all(one == other or not one & other for one in box_sets for other in box_sets))
 
 
-def report(captures, pages, boxes, passes=1):
+def report(captures, pages, boxes, passes=1, voids=None):
     pairs = pairs_of(captures)
     rows, detail = list_differences(pairs, captures)
     result = {
@@ -390,6 +424,8 @@ def report(captures, pages, boxes, passes=1):
         "cutShortOnlyOwn": cut_short_only_own(pairs),
         "expectedPairs": pages * boxes * passes,
     }
+    if voids is not None:
+        result["void"] = void_report(voids)
     overall = result["saving"]["overall"]
     result["savesEnough"] = every_pair(pairs, pages, boxes, passes) and not result["cutShortOnlyOwn"] and overall >= STOP_BELOW
     return result, detail
@@ -407,10 +443,12 @@ def main(argv):
     parser.add_argument("--pages", type=int, required=True, help="pages the run was to compare")
     parser.add_argument("--boxes", type=int, required=True, help="boxes each page was to be compared on")
     parser.add_argument("--passes", type=int, default=1, help="captures of each page, box and backend")
+    parser.add_argument("--void-bare", action="store_true", help="a capture whose route-change probe met no link is void")
     parser.add_argument("--out", required=True)
     parser.add_argument("--detail")
     args = parser.parse_args(argv)
-    result, detail = report(load_captures(args.jobs, args.passes), args.pages, args.boxes, args.passes)
+    captures, voids = load_captures(args.jobs, args.passes, args.void_bare)
+    result, detail = report(captures, args.pages, args.boxes, args.passes, voids)
     write_json(args.out, result)
     if args.detail:
         write_json(args.detail, detail)
