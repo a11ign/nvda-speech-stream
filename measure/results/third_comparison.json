@@ -1,0 +1,1551 @@
+{
+ "captures": 32,
+ "cause": "ours: worker 0.30.9 records \"\" for guidepup's headingBefore and headingAfter",
+ "cutShortOnlyOwn": [],
+ "differences": [
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18117",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18135/search",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": true,
+   "pageState": {
+    "guidepup": {
+     "shape": "26/220/22/10",
+     "tabbableAtLoad": 266
+    },
+    "own": {
+     "shape": "26/217/22/10",
+     "tabbableAtLoad": 265
+    }
+   },
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": false,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": true,
+   "pageState": {
+    "guidepup": {
+     "shape": "26/220/22/10",
+     "tabbableAtLoad": 266
+    },
+    "own": {
+     "shape": "26/217/22/10",
+     "tabbableAtLoad": 265
+    }
+   },
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 15,
+   "list": "structure.graphics",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 15,
+   "page": "18174",
+   "pageDiffered": true,
+   "pageState": {
+    "guidepup": {
+     "shape": "26/220/22/10",
+     "tabbableAtLoad": 266
+    },
+    "own": {
+     "shape": "26/217/22/10",
+     "tabbableAtLoad": 265
+    }
+   },
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 92,
+   "list": "structure.links",
+   "onlyGuidepup": 2,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 91,
+   "page": "18174",
+   "pageDiffered": true,
+   "pageState": {
+    "guidepup": {
+     "shape": "26/220/22/10",
+     "tabbableAtLoad": 266
+    },
+    "own": {
+     "shape": "26/217/22/10",
+     "tabbableAtLoad": 265
+    }
+   },
+   "pass": 2,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 0,
+   "list": "interaction.formChanges",
+   "onlyGuidepup": 0,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": true,
+   "guidepup": 1,
+   "list": "interaction.formChanges",
+   "onlyGuidepup": 1,
+   "onlyOwn": 0,
+   "orderOnly": false,
+   "own": 0,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "guidepupDiffers",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.announced",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.announced",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.control",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.control",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": false,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": false,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "pageChanged",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": false,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "heardSame": true,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.nextFocusAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.nextFocusAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 0,
+   "list": "interaction.stateChanges",
+   "onlyGuidepup": 0,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": true,
+   "guidepup": 1,
+   "list": "interaction.stateChanges",
+   "onlyGuidepup": 1,
+   "onlyOwn": 0,
+   "orderOnly": false,
+   "own": 0,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "guidepupDiffers",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "byHand": "guidepup's own two captures on this box differ in this item",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.stateChanges",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "byHand": "guidepup's own two captures on this box differ in this item",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.stateChanges",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "guidepupDiffers"
+  }
+ ],
+ "expectedPairs": 16,
+ "experiments": {
+  "18182Landmark": {
+   "box": "a11y-worker-7",
+   "comparedCapturesLastLandmark": "the same icon in all 8, both backends",
+   "lastLandmark": {
+    "ownStepPauseMs0": "navigation landmark, clickable, icon",
+    "ownStepPauseMs500": "navigation landmark, clickable, icon"
+   },
+   "reproduced": false
+  }
+ },
+ "failed": [],
+ "incomplete": [
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  }
+ ],
+ "jobs": [
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162531Z-2a486f",
+   "page": "18174"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162533Z-181efa",
+   "page": "18174"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162534Z-3c3c47",
+   "page": "18174"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162536Z-2e3212",
+   "page": "18174"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162538Z-2f690e",
+   "page": "18117"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162540Z-0fc942",
+   "page": "18117"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162541Z-2be0c7",
+   "page": "18117"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T162543Z-0f39ba",
+   "page": "18117"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162940Z-0b0a7d",
+   "page": "18174"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162942Z-06561c",
+   "page": "18174"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162943Z-25c719",
+   "page": "18174"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162945Z-0c95fc",
+   "page": "18174"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162946Z-2ce715",
+   "page": "18117"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162948Z-0dd63d",
+   "page": "18117"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162949Z-2dcda7",
+   "page": "18117"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T162951Z-24aa10",
+   "page": "18117"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163418Z-09d943",
+   "page": "18182"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163419Z-28c19c",
+   "page": "18182"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163421Z-0d7952",
+   "page": "18182"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163422Z-335c42",
+   "page": "18182"
+  },
+  {
+   "body": "pause-0",
+   "box": "a11y-worker-7",
+   "compared": false,
+   "job": "fj-20261224T163424Z-256732",
+   "page": "18182"
+  },
+  {
+   "body": "pause-500",
+   "box": "a11y-worker-7",
+   "compared": false,
+   "job": "fj-20261224T163426Z-02ad80",
+   "page": "18182"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163427Z-1fad77",
+   "page": "18135/search"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163428Z-3e1fc8",
+   "page": "18135/search"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163430Z-1bde31",
+   "page": "18135/search"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T163431Z-33fa67",
+   "page": "18135/search"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163908Z-13cac0",
+   "page": "18182"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163909Z-2fa9b5",
+   "page": "18182"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163911Z-0dd039",
+   "page": "18182"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163912Z-29d88b",
+   "page": "18182"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163914Z-060019",
+   "page": "18135/search"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163915Z-1fcd58",
+   "page": "18135/search"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163917Z-1a68ab",
+   "page": "18135/search"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T163919Z-116a54",
+   "page": "18135/search"
+  }
+ ],
+ "savesEnough": true,
+ "saving": {
+  "overall": 0.5281,
+  "pairs": 16,
+  "perBox": {
+   "a11y-worker-14": 0.5029,
+   "a11y-worker-16": 0.5063,
+   "a11y-worker-7": 0.5428,
+   "a11y-worker-9": 0.5552
+  },
+  "perPage": {
+   "18117": 0.4965,
+   "18135/search": 0.5719,
+   "18174": 0.5138,
+   "18182": 0.5242
+  },
+  "seconds": {
+   "guidepup": 6004.9,
+   "own": 2833.9
+  }
+ },
+ "verdict": "no match",
+ "versions": {
+  "captureProtocol": 53,
+  "edge": "156.0.4314.42",
+  "guidepup": "0.41.1",
+  "nvda": "2026.3.2",
+  "ourNvdaRun": 51221135139,
+  "windows": "26300.9711",
+  "worker": "0.30.9",
+  "workerCode": "f95256a10655248c"
+ }
+}

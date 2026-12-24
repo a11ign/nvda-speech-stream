@@ -19,6 +19,7 @@ the first of these that holds (A11-933):
   guidepupDiffers  guidepup's own two captures on that box differ in the items it turns on;
   guidepupCut      a deadline or a spent budget cut guidepup there, and not ours (or ours less);
   pageChanged      the two pages' own marks differ.
+Where guidepup's record holds "" for a heading its `headingFromTop` mark heard, `heardSame` says whether ours heard the same.
 A fourth reason, that guidepup's answer is wrong by NVDA's source, is for a person to show: it is never set here.
 `fewerOwn` flags a list both backends finished where ours holds fewer items, whatever its reason.
 """
@@ -52,9 +53,15 @@ LISTS_OF_PROBE = {
     "focusReveal": ("interaction.focusReveal",),
     "focusOrder": ("interaction.focusOrder",),
     "readThrough": ("transcript",),
+    "typedFeedback": ("interaction.typedFeedback",),
+    "arrowNavigation": ("interaction.arrowNavigation",),
+    "dialogEscape": ("interaction.dialogEscape",),
+    "pressWalk": ACTIVATIONS,
 }
 # Where the worker's marks say "deadline".
 DEADLINE_FIELDS = ("skipped", "stopped", "stop", "stopReason", "why", "prevStop", "nextStop")
+# The worker code of 0.30.9, the one release that records "" for guidepup's headings (A11-933).
+LOST_HEADING_CODE = "f95256a10655248c"
 # Edge's and NVDA's mark for an embedded object, read the way the fleet's own agreement reads it.
 OBJECT_REPLACEMENT = "\ufffc"
 
@@ -132,6 +139,17 @@ def first_links(diagnostics):
             if mark.get("event") == "headingFromTop" and (mark.get("firstLink") or {}).get("read")}
 
 
+def heard_headings(diagnostics):
+    """{"before": ..., "after": ...}: what `h` said where the worker recorded "" for it. Worker 0.30.9 did that with guidepup,
+    whose live phrase log it kept: the mark's `top` then ends with what `h` said (A11-933)."""
+    heard = {}
+    for mark in diagnostics:
+        said = str(mark.get("top") or "").split(" | ")
+        if mark.get("event") == "headingFromTop" and mark.get("heading") == "" and len(said) > 1 and "heading" in said[-1]:
+            heard[mark["kind"]] = cleaned(said[-1])
+    return heard
+
+
 def cut_probes(diagnostics):
     """The probes a deadline skipped or cut. A reveal walk with no Tab on a page that has tabbable elements is one: the
     record words it "nothing focusable on this page"."""
@@ -172,6 +190,7 @@ def one_capture(job_dir, entry, backend):
         "incomplete": sorted(name for name, seen in (capture.get("observed") or {}).items() if seen.get("complete") is False),
         "pageState": page_state(diagnostics),
         "firstLinks": first_links(diagnostics),
+        "heard": heard_headings(diagnostics) if (capture.get("environment") or {}).get("workerCode") == LOST_HEADING_CODE else {},
         "cut": cut_probes(diagnostics),
         "cutLists": cut_lists(capture),
         "failure": None if finished else without_addresses(entry.get("error") or capture.get("error") or entry["status"]),
@@ -286,7 +305,9 @@ def reason_for(name, pair, guidepups_own, changed):
     """Why one difference does not count against ours, or None. `guidepups_own` are guidepup's captures of this page on this box."""
     theirs, ours = pair
     values = [capture["parts"].get(name) for capture in guidepups_own]
-    if any(value != values[0] for value in values) and not (changed and beyond_noise(values, changed)):
+    # A difference of order alone is excused only by guidepup's captures differing in order alone.
+    covered = not beyond_noise(values, changed) if changed else not noise_of(values)
+    if any(value != values[0] for value in values) and covered:
         return "guidepupDiffers"
     if cut_more(theirs, ours, name):
         return "guidepupCut"
@@ -302,7 +323,14 @@ def fewer_own(name, pair):
     return not unfinished and isinstance(held, list) and len(held) > len(items_of(have or []))
 
 
-def list_differences(pairs):
+def heard_same(name, pair):
+    """{"heardSame": bool} for a heading guidepup's record lost and its mark kept: did both hear the same? It sets no reason."""
+    theirs, ours = pair
+    kind = {"interaction.routeChange.headingBefore": "before", "interaction.routeChange.headingAfter": "after"}.get(name)
+    return {"heardSame": ours["parts"].get(name) == theirs["heard"][kind]} if kind in theirs["heard"] else {}
+
+
+def list_differences(pairs, captures):
     """(rows, detail): one row per list, page, box and pass where the two backends differ."""
     rows, detail = [], []
     for page in sorted({page for page, _, _ in pairs}):
@@ -316,12 +344,12 @@ def list_differences(pairs):
                 if ours == guidepup:
                     continue
                 gone, added = only_in(guidepup, ours), only_in(ours, guidepup)
-                own_runs = [pairs[(page, one, other)][0] for one, other in runs if one == box]
+                own_runs = [one for key, one in sorted(captures.items()) if key[:3] == (page, box, "guidepup") and one["finished"]]
                 where = {"page": page, "box": box, "pass": number, "list": name}
                 rows.append({**where, "guidepup": len(items_of(guidepup)), "own": len(items_of(ours)),
                              "onlyGuidepup": len(gone), "onlyOwn": len(added), "orderOnly": not gone and not added,
                              "beyondNoise": beyond_noise(theirs, gone + added), "reason": reason_for(name, pair, own_runs, gone + added),
-                             "fewerOwn": fewer_own(name, pair), **circumstances(*pair)})
+                             "fewerOwn": fewer_own(name, pair), **heard_same(name, pair), **circumstances(*pair)})
                 detail.append({**where, "onlyGuidepup": gone, "onlyOwn": added})
     return rows, detail
 
@@ -350,7 +378,7 @@ def every_pair(pairs, pages, boxes, passes):
 
 def report(captures, pages, boxes, passes=1):
     pairs = pairs_of(captures)
-    rows, detail = list_differences(pairs)
+    rows, detail = list_differences(pairs, captures)
     result = {
         "saving": savings(pairs),
         "captures": len(captures),

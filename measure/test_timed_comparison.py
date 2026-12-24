@@ -11,10 +11,10 @@ PAGE = "http://10.0.0.1:18117/"
 OTHER = "http://10.0.0.1:18103/"
 
 
-def job(root, name, backend, box, seconds, links=("Home, link",), status="done", page=PAGE, said=None, cut_short=False, record=None, marks=(), route=None, start=0, stop=None):
+def job(root, name, backend, box, seconds, code="f95256a10655248c", links=("Home, link",), status="done", page=PAGE, said=None, cut_short=False, record=None, marks=(), route=None, start=0, stop=None):
     folder = os.path.join(root, name)
     os.makedirs(folder)
-    capture = {"environment": {"screenReaderBackend": said or backend}, "transcript": ["one"], "diagnostics": [{"atMs": seconds}, *marks],
+    capture = {"environment": {"screenReaderBackend": said or backend, "workerCode": code}, "transcript": ["one"], "diagnostics": [{"atMs": seconds}, *marks],
                "structure": {"links": list(links)}, "interaction": {"focusEvents": {"events": seconds}, "routeChange": {"atMs": seconds, **(route or {})}, "formChanges": [{"baselineWaitedMs": seconds}]},
                "observed": {"links": {"complete": not cut_short, **({"stop": {"prev": stop, "next": "exhausted"}} if stop else {})}}}
     with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
@@ -276,6 +276,50 @@ class Fields(unittest.TestCase):
         result = twice({"route": {"headingAfter": "A", "control": "x"}}, {"route": {"headingAfter": "A", "control": "x"}},
                        {"route": {"headingAfter": "B", "control": "x"}}, {"route": {"headingAfter": "A", "control": "x"}})
         self.assertEqual([(row["pass"], row["list"]) for row in result["differences"]], [(1, "interaction.routeChange.headingAfter")])
+
+
+class LostHeading(unittest.TestCase):
+    """Worker 0.30.9 recorded "" for guidepup's heading and kept what was said in the mark (A11-933)."""
+    ROW = "interaction.routeChange.headingAfter"
+
+    def row(self, top, ours, heading=""):
+        mark = {"event": "headingFromTop", "kind": "after", "top": top, "heading": heading}
+        result = measure(one("guidepup", "a", 100, route={"headingAfter": heading}, marks=[mark]),
+                         one("own", "a", 80, route={"headingAfter": ours}), boxes=1)[0]
+        return next(row for row in result["differences"] if row["list"] == self.ROW)
+
+    def test_it_is_read_from_the_last_thing_the_mark_heard_and_sets_no_reason(self):
+        row = self.row("link | News, heading, level 2", "News, heading, level 2")
+        self.assertEqual((row["heardSame"], row["reason"]), (True, None))
+
+    def test_another_heading_is_not_the_same(self):
+        self.assertFalse(self.row("link | News, heading, level 2", "Home, heading, level 1")["heardSame"])
+
+    def test_nothing_is_read_when_the_mark_cannot_say_what_h_said(self):
+        for top, heading in (("News, heading, level 2", ""), ("link | link", ""), ("link | News, heading", "Other, heading")):
+            self.assertNotIn("heardSame", self.row(top, "News, heading", heading))
+
+
+class ReviewFindings(unittest.TestCase):
+    def test_guidepups_runs_differing_in_items_do_not_excuse_an_order(self):
+        result = twice({"links": ("A", "B")}, {"links": ("A", "B", "C")}, {"links": ("B", "A")}, {"links": ("A", "B", "C")})
+        self.assertEqual(reasons(result), [(1, None)])
+
+    def test_a_guidepup_capture_counts_though_ours_of_that_pass_failed(self):
+        result = twice({"links": ("A",)}, {"links": ("B",)}, {"links": ("B",)}, {"status": "failed"})
+        self.assertEqual(reasons(result), [(1, "guidepupDiffers")])
+
+    def test_each_probe_with_a_deadline_mark_cuts_its_list(self):
+        for probe in ("typedFeedback", "arrowNavigation", "dialogEscape"):
+            cut = timed_comparison.cut_lists({"diagnostics": [{"event": probe, "skipped": "deadline"}]})
+            self.assertIn("interaction." + probe, cut)
+        self.assertIn("interaction.stateChanges", timed_comparison.cut_lists({"diagnostics": [{"event": "pressWalk", "stop": "deadline"}]}))
+
+    def test_only_the_release_that_lost_headings_is_read_for_them(self):
+        mark = {"event": "headingFromTop", "kind": "after", "top": "link | News, heading", "heading": ""}
+        result = measure(one("guidepup", "a", 100, route={"headingAfter": ""}, marks=[mark], code="other"),
+                         one("own", "a", 80, route={"headingAfter": "News, heading"}), boxes=1)[0]
+        self.assertTrue(all("heardSame" not in row for row in result["differences"]))
 
 
 if __name__ == "__main__":
