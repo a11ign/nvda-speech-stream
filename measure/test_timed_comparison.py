@@ -30,7 +30,7 @@ def measure(*jobs, pages=1, boxes=2, passes=1, void_bare=False):
         for index, spec in enumerate(jobs):
             job(root, "fj-%d" % index, **spec)
         captures, voids = timed_comparison.load_captures(root, passes, void_bare)
-        return timed_comparison.report(captures, pages, boxes, passes, voids if void_bare else None)
+        return timed_comparison.report(captures, pages, boxes, passes, voids)
 
 
 def one(backend, box, seconds, **more):
@@ -400,6 +400,24 @@ class VoidBare(unittest.TestCase):
             captures, voids = timed_comparison.load_captures(root, 2, True)
         self.assertEqual([captures[("18117", "a", "guidepup", number)]["finished"] for number in (1, 2)], [False, True])
         self.assertTrue(voids[0]["replaced"])
+
+    def test_an_original_that_never_started_keeps_its_pass(self):
+        with tempfile.TemporaryDirectory() as root:
+            for index, spec in enumerate((run("guidepup", 0, status="cancelled"), run("guidepup", 1, **probed()), run("guidepup", 2))):
+                job(root, "fj-%d" % index, **spec)
+            path = os.path.join(root, "fj-0", "manifest.json")
+            with open(path, encoding="utf-8") as handle:
+                manifest = json.load(handle)
+            del manifest["captures"][0]["startedAt"]
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(manifest, handle)
+            captures, voids = timed_comparison.load_captures(root, 2, True)
+        self.assertEqual([captures[("18117", "a", "guidepup", number)]["finished"] for number in (1, 2)], [False, True])
+        self.assertEqual([(row["pass"], row["replaced"]) for row in voids], [(2, True)])
+
+    def test_a_failed_second_try_on_a_bare_page_is_said_to_be_bare(self):
+        result = voided(run("guidepup", 0, **probed()), run("guidepup", 1), run("guidepup", 2, status="failed", **probed()), *self.PAIR)
+        self.assertEqual(rows(result), [("guidepup", 1, True, True)])
 
     def test_without_the_flag_a_bare_capture_counts_and_nothing_says_void(self):
         result = voided(run("guidepup", 0, **probed()), run("guidepup", 1), *self.PAIR, void_bare=False)

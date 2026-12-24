@@ -1,0 +1,988 @@
+{
+ "captures": 32,
+ "cause": "18174 box 14 headingAfter and 18182 box 7 nextFocusAfter and transcript differ with no reason of the rule; 18182 box 9 pass 2 ours holds fewer items (its second try met a bare page too)",
+ "cutShortOnlyOwn": [],
+ "differences": [
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-14",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-16",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18174",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": true,
+   "guidepup": 1,
+   "list": "interaction.formChanges",
+   "onlyGuidepup": 1,
+   "onlyOwn": 0,
+   "orderOnly": false,
+   "own": 0,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.announced",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.control",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.headingAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.headingBefore",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.nextFocusAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": false,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.nextFocusAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": "guidepupDiffers",
+   "verdict": "guidepupDiffers"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 1,
+   "list": "interaction.routeChange.nextFocusAfter",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 1,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "pageChanged"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-9",
+   "cutOnOneSide": [],
+   "fewerOwn": true,
+   "guidepup": 1,
+   "list": "interaction.stateChanges",
+   "onlyGuidepup": 1,
+   "onlyOwn": 0,
+   "orderOnly": false,
+   "own": 0,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": "pageChanged",
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 51,
+   "list": "transcript",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 51,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 1,
+   "reason": null,
+   "verdict": "no match"
+  },
+  {
+   "beyondNoise": true,
+   "box": "a11y-worker-7",
+   "cutOnOneSide": [],
+   "fewerOwn": false,
+   "guidepup": 51,
+   "list": "transcript",
+   "onlyGuidepup": 1,
+   "onlyOwn": 1,
+   "orderOnly": false,
+   "own": 51,
+   "page": "18182",
+   "pageDiffered": false,
+   "pageState": null,
+   "pass": 2,
+   "reason": null,
+   "verdict": "no match"
+  }
+ ],
+ "expectedPairs": 16,
+ "failed": [],
+ "headingCheck": {
+  "box": "a11y-worker-14",
+  "headingAfterEmpty": false,
+  "headingBeforeEmpty": false,
+  "job": "fj-20261224T182322Z-0fb557",
+  "page": "18117",
+  "passed": true
+ },
+ "incomplete": [
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "graphics",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18117",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "formFields",
+    "links"
+   ],
+   "page": "18135/search",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-14",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-16",
+   "channels": [
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "page": "18174",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 1
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "channels": [
+    "landmarks",
+    "links"
+   ],
+   "page": "18182",
+   "pass": 2
+  }
+ ],
+ "jobs": [
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": false,
+   "job": "fj-20261224T182322Z-0fb557",
+   "page": "18117",
+   "purpose": "heading check"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183136Z-35031d",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183138Z-1885af",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183140Z-048501",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183141Z-25e824",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183143Z-0ae323",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183144Z-2c9198",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183146Z-0e39e5",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-14",
+   "compared": true,
+   "job": "fj-20261224T183147Z-3b10b4",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T183607Z-0e9b8a",
+   "page": "18182",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": false,
+   "job": "fj-20261224T183608Z-324933",
+   "page": "18182",
+   "purpose": "comparison",
+   "void": true
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T183610Z-13e4ed",
+   "page": "18182",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": false,
+   "job": "fj-20261224T183611Z-3261e9",
+   "page": "18182",
+   "purpose": "comparison",
+   "void": true
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T183613Z-165389",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T183615Z-109206",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T183616Z-2eed7b",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T183618Z-109625",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T184048Z-1bfc50",
+   "page": "18182",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T184049Z-3cd507",
+   "page": "18182",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": false,
+   "job": "fj-20261224T184051Z-2dfcf8",
+   "page": "18182",
+   "purpose": "comparison",
+   "void": true
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T184053Z-21e736",
+   "page": "18182",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T184055Z-024e95",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T184056Z-21c456",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T184057Z-3c41bd",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T184059Z-1ab2ee",
+   "page": "18135/search",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184538Z-3b79ec",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184540Z-1e560c",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184541Z-3e7cfd",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184543Z-1edadd",
+   "page": "18174",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184545Z-025324",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184546Z-239470",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184548Z-327715",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-guidepup",
+   "box": "a11y-worker-16",
+   "compared": true,
+   "job": "fj-20261224T184550Z-12362a",
+   "page": "18117",
+   "purpose": "comparison"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T190135Z-397cdd",
+   "page": "18182",
+   "purpose": "second try"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-7",
+   "compared": true,
+   "job": "fj-20261224T190137Z-1e6047",
+   "page": "18182",
+   "purpose": "second try"
+  },
+  {
+   "body": "s50-own",
+   "box": "a11y-worker-9",
+   "compared": true,
+   "job": "fj-20261224T190138Z-3cf4af",
+   "page": "18182",
+   "purpose": "second try"
+  }
+ ],
+ "savesEnough": true,
+ "saving": {
+  "overall": 0.5292,
+  "pairs": 16,
+  "perBox": {
+   "a11y-worker-14": 0.5065,
+   "a11y-worker-16": 0.508,
+   "a11y-worker-7": 0.5499,
+   "a11y-worker-9": 0.5484
+  },
+  "perPage": {
+   "18117": 0.502,
+   "18135/search": 0.5734,
+   "18174": 0.5133,
+   "18182": 0.5222
+  },
+  "seconds": {
+   "guidepup": 6002.5,
+   "own": 2825.7
+  }
+ },
+ "verdict": "no match",
+ "versions": {
+  "captureProtocol": 53,
+  "edge": "156.0.4314.42",
+  "guidepup": "0.41.1",
+  "nvda": "2026.3.2",
+  "ourNvdaRun": 51221135139,
+  "windows": "26300.9711",
+  "worker": "0.30.10",
+  "workerCode": "6be75765fb6a59f6"
+ },
+ "void": {
+  "captures": [
+   {
+    "backend": "own",
+    "box": "a11y-worker-7",
+    "page": "18182",
+    "pass": 1,
+    "replaced": true,
+    "replacementBare": false
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-7",
+    "page": "18182",
+    "pass": 2,
+    "replaced": true,
+    "replacementBare": false
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-9",
+    "page": "18182",
+    "pass": 2,
+    "replaced": true,
+    "replacementBare": true
+   }
+  ],
+  "perBackend": {
+   "guidepup": 0,
+   "own": 3
+  }
+ }
+}

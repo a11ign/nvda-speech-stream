@@ -26,7 +26,8 @@ A fourth reason, that guidepup's answer is wrong by NVDA's source, is for a pers
 With --void-bare, a finished capture whose route-change probe met a page with no link is void, whichever backend made it,
 and is used for nothing (A11-939). The first --passes captures, in order of start, are passes 1 and 2; a later one takes
 the place of a void one and counts as it is. A void one that none replaced leaves its pass out. `void` in --out lists them.
-A capture with no start time then sorts last.
+The order is then that of the jobs' submission, which on one box is the order of start and also places a capture that
+never started.
 """
 
 import argparse
@@ -204,13 +205,13 @@ def one_capture(job_dir, entry, backend):
 
 def met_bare_page(capture):
     """The route-change probe read the page, before or after its change, and found no link on it. A failed read is not that."""
-    return capture["finished"] and any(first["link"] is None for first in capture["firstLinks"].values())
+    return any(first["link"] is None for first in capture["firstLinks"].values())
 
 
 def fill_passes(key, same, passes, void_bare):
     """({pass: capture}, void rows) for the captures of one page, box and backend, given in order of start."""
     first, later = same[:passes], same[passes:]
-    bare = [number for number, one in enumerate(first, 1) if void_bare and met_bare_page(one)]
+    bare = [number for number, one in enumerate(first, 1) if void_bare and one["finished"] and met_bare_page(one)]
     if len(later) > len(bare):
         raise ValueError("%d captures of %s on %s with %s; keep %d" % (len(same), *key, passes + len(bare)))
     filled, voids = dict(enumerate(first, 1)), []
@@ -225,7 +226,8 @@ def fill_passes(key, same, passes, void_bare):
 
 
 def load_captures(jobs_dir, passes=1, void_bare=False):
-    """({(page, box, backend, pass): one capture}, void rows). Passes are numbered in order of start."""
+    """({(page, box, backend, pass): one capture}, void rows). Passes are numbered in order of start. The rows are None
+    where the void rule is off, so that `report` says nothing of it."""
     entries = collections.defaultdict(list)
     for manifest_path in sorted(glob.glob(os.path.join(jobs_dir, "*", "manifest.json"))):
         job_dir = os.path.dirname(manifest_path)
@@ -233,16 +235,15 @@ def load_captures(jobs_dir, passes=1, void_bare=False):
             manifest = json.load(handle)
         backend = manifest["body"]["screenReaderBackend"]
         for entry in manifest["captures"]:
-            # A replacement cancelled before it started must not sort ahead of the capture it was to replace.
-            started = entry.get("startedAt") or ("~" if void_bare else "")
-            entries[(page_of(entry["page"]), entry["box"], backend)].append((started, job_dir, entry))
+            order = (manifest.get("submittedAt") or "", job_dir) if void_bare else (entry.get("startedAt") or "",)
+            entries[(page_of(entry["page"]), entry["box"], backend)].append((order, job_dir, entry))
     found, voids = {}, []
     for key, same in sorted(entries.items()):
         ordered = [one_capture(job_dir, entry, key[2]) for _, job_dir, entry in sorted(same, key=lambda one: one[0])]
         filled, void = fill_passes(key, ordered, passes, void_bare)
         found.update({(*key, number): capture for number, capture in filled.items()})
         voids += void
-    return found, voids
+    return found, voids if void_bare else None
 
 
 def void_report(voids):
@@ -447,7 +448,7 @@ def main(argv):
     parser.add_argument("--detail")
     args = parser.parse_args(argv)
     captures, voids = load_captures(args.jobs, args.passes, args.void_bare)
-    result, detail = report(captures, args.pages, args.boxes, args.passes, voids if args.void_bare else None)
+    result, detail = report(captures, args.pages, args.boxes, args.passes, voids)
     write_json(args.out, result)
     if args.detail:
         write_json(args.detail, detail)
