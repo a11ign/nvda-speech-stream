@@ -1,6 +1,6 @@
 """How much capture time does our NVDA save against guidepup's, and do the lists agree (A11-814, step 8)?
 
-    python3 -I measure/timed_comparison.py --jobs DIR --pages 7 --boxes 2 --out measure/results/timed_comparison.json [--detail FILE]
+    python3 -I measure/timed_comparison.py --jobs DIR --pages 7 --boxes 2 [--passes 2] --out measure/results/timed_comparison.json [--detail FILE]
 
 --jobs holds fetched fleet jobs (`fleet job fetch <id> --to DIR`). Each job is one backend's captures, named by the
 `screenReaderBackend` in its body. Only counts and times are written to --out. --detail writes the differing items
@@ -11,7 +11,16 @@ enough only when each of the --pages pages did on each of the same --boxes boxes
 A difference in a list is `beyond noise` unless every item it turns on is one guidepup's own boxes disagree on, so the
 page and the box do not account for it. It then has to be explained from the raw captures, by hand.
 Each difference also says whether the two captures' pages differed before the screen reader started (`pageDiffered`, with
-the marks in `pageState`), and which probes a deadline skipped or cut in one of them only (`cutOnOneSide`) (A11-903).
+the marks in `pageState`), and which probes a deadline or a spent budget skipped or cut in one of them only (`cutOnOneSide`) (A11-903).
+
+With --passes 2, two captures of one page, box and backend are passes 1 and 2 in order of start, and pass n of one backend
+is compared with pass n of the other. A dictionary is compared field by field. Each difference has one `reason` or none,
+the first of these that holds (A11-933):
+  guidepupDiffers  guidepup's own two captures on that box differ in the items it turns on;
+  guidepupCut      a deadline or a spent budget cut guidepup there, and not ours (or ours less);
+  pageChanged      the two pages' own marks differ.
+A fourth reason, that guidepup's answer is wrong by NVDA's source, is for a person to show: it is never set here.
+`fewerOwn` flags a list both backends finished where ours holds fewer items, whatever its reason.
 """
 
 import argparse
@@ -30,6 +39,20 @@ STOP_BELOW = 0.15
 NOT_COMPARED = ("diagnostics", "environment", "observed", "capturedAt", "url", "interaction.focusEvents")
 # Times inside a list's items, which differ between any two captures.
 TIMINGS = ("atMs", "baselineWaitedMs")
+# A sweep's two ways of ending before the page did (`observed`).
+SWEEP_CUTS = ("deadline", "budget")
+# The lists a probe's mark feeds. A sweep's is `structure.<type>s`; a route change also adds an entry to `formChanges`.
+ACTIVATIONS = ("interaction.formChanges", "interaction.stateChanges", "interaction.postSubmitFields")
+LISTS_OF_PROBE = {
+    "activationBudget": ACTIVATIONS,
+    "configuredForm": ACTIVATIONS,
+    "formFill": ACTIVATIONS,
+    "routeChange": ("interaction.routeChange", "interaction.formChanges"),
+    "focusContext": ("interaction.focusContext",),
+    "focusReveal": ("interaction.focusReveal",),
+    "focusOrder": ("interaction.focusOrder",),
+    "readThrough": ("transcript",),
+}
 # Where the worker's marks say "deadline".
 DEADLINE_FIELDS = ("skipped", "stopped", "stop", "stopReason", "why", "prevStop", "nextStop")
 # Edge's and NVDA's mark for an embedded object, read the way the fleet's own agreement reads it.
@@ -59,8 +82,9 @@ def compared_parts(capture, path=()):
         name = ".".join(path + (key,))
         if name in NOT_COMPARED:
             continue
-        if name in ("structure", "interaction"):
-            parts.update(compared_parts(value or {}, path + (key,)))
+        probe = path == ("interaction",) and isinstance(value, dict)
+        if probe or name in ("structure", "interaction"):
+            parts.update(compared_parts(cleaned(value) if probe else value or {}, path + (key,)))
         else:
             parts[name] = cleaned(value)
     return parts
@@ -102,6 +126,12 @@ def page_state(diagnostics):
     return {"shape": marks.get("pageSettled", {}).get("shape"), "tabbableAtLoad": marks.get("tabbableAtLoad", {}).get("count")}
 
 
+def first_links(diagnostics):
+    """{"before": ..., "after": ...}: the page's own first link beside each heading probe that could read it."""
+    return {mark["kind"]: mark["firstLink"] for mark in diagnostics
+            if mark.get("event") == "headingFromTop" and (mark.get("firstLink") or {}).get("read")}
+
+
 def cut_probes(diagnostics):
     """The probes a deadline skipped or cut. A reveal walk with no Tab on a page that has tabbable elements is one: the
     record words it "nothing focusable on this page"."""
@@ -109,34 +139,61 @@ def cut_probes(diagnostics):
     cut = set()
     for mark in diagnostics:
         no_tab = mark.get("event") == "focusReveal" and mark.get("tabs") == 0 and bool(tabbable)
-        if no_tab or "deadline" in (mark.get(field) for field in DEADLINE_FIELDS):
+        spent = mark.get("event") == "activationBudget" and mark.get("exhausted")
+        if no_tab or spent or "deadline" in (mark.get(field) for field in DEADLINE_FIELDS):
             cut.add(":".join(filter(None, (mark["event"], mark.get("type")))))
     return sorted(cut)
 
 
-def load_captures(jobs_dir):
-    """{(page, box, backend): {"seconds", "finished", "parts", "incomplete", "pageState", "cut", "failure"}}."""
-    found = {}
+def cut_lists(capture):
+    """{list name: {what cut it: how much}}: what a deadline or a spent budget cut in one capture. How much is the
+    number of activations a spent budget skipped, and 1 for any other cut."""
+    cut = collections.defaultdict(dict)
+    diagnostics = capture.get("diagnostics") or []
+    skipped = next((mark.get("skipped") for mark in diagnostics if mark.get("event") == "activationBudget" and mark.get("exhausted")), None)
+    for probe in cut_probes(diagnostics):
+        kind, _, sweep = probe.partition(":")
+        for name in ("structure.%ss" % sweep,) if kind == "sweep" else LISTS_OF_PROBE.get(kind, ()):
+            cut[name][probe] = (skipped or 1) if kind == "activationBudget" else 1
+    for channel, seen in (capture.get("observed") or {}).items():
+        if set((seen.get("stop") or {}).values()) & set(SWEEP_CUTS):
+            cut["structure.%s" % channel]["sweep:%s" % channel.removesuffix("s")] = 1
+    return dict(cut)
+
+
+def one_capture(job_dir, entry, backend):
+    capture = record_of(job_dir, entry)
+    finished = finished_capture(entry, capture, backend)
+    diagnostics = capture.get("diagnostics") or []
+    return {
+        "finished": finished,
+        "seconds": seconds_between(entry["startedAt"], entry["finishedAt"]) if finished else None,
+        "parts": compared_parts(capture) if finished else {},
+        "incomplete": sorted(name for name, seen in (capture.get("observed") or {}).items() if seen.get("complete") is False),
+        "pageState": page_state(diagnostics),
+        "firstLinks": first_links(diagnostics),
+        "cut": cut_probes(diagnostics),
+        "cutLists": cut_lists(capture),
+        "failure": None if finished else without_addresses(entry.get("error") or capture.get("error") or entry["status"]),
+    }
+
+
+def load_captures(jobs_dir, passes=1):
+    """{(page, box, backend, pass): one capture}. Passes are numbered in order of start."""
+    entries = collections.defaultdict(list)
     for manifest_path in sorted(glob.glob(os.path.join(jobs_dir, "*", "manifest.json"))):
         job_dir = os.path.dirname(manifest_path)
         with open(manifest_path, encoding="utf-8") as handle:
             manifest = json.load(handle)
         backend = manifest["body"]["screenReaderBackend"]
         for entry in manifest["captures"]:
-            key = (page_of(entry["page"]), entry["box"], backend)
-            if key in found:
-                raise ValueError("two captures of %s on %s with %s; keep one job of each" % key)
-            capture = record_of(job_dir, entry)
-            finished = finished_capture(entry, capture, backend)
-            found[key] = {
-                "finished": finished,
-                "seconds": seconds_between(entry["startedAt"], entry["finishedAt"]) if finished else None,
-                "parts": compared_parts(capture) if finished else {},
-                "incomplete": sorted(name for name, seen in (capture.get("observed") or {}).items() if seen.get("complete") is False),
-                "pageState": page_state(capture.get("diagnostics") or []),
-                "cut": cut_probes(capture.get("diagnostics") or []),
-                "failure": None if finished else without_addresses(entry.get("error") or capture.get("error") or entry["status"]),
-            }
+            entries[(page_of(entry["page"]), entry["box"], backend)].append((entry.get("startedAt") or "", job_dir, entry))
+    found = {}
+    for key, same in entries.items():
+        if len(same) > passes:
+            raise ValueError("%d captures of %s on %s with %s; keep %d" % (len(same), *key, passes))
+        for number, (_, job_dir, entry) in enumerate(sorted(same, key=lambda one: one[0]), 1):
+            found[(*key, number)] = one_capture(job_dir, entry, key[2])
     return found
 
 
@@ -147,19 +204,19 @@ def saving(pairs):
 
 
 def pairs_of(captures):
-    """{(page, box): (guidepup capture, our capture)} where both finished."""
+    """{(page, box, pass): (guidepup capture, our capture)} where both finished."""
     pairs = {}
-    for page, box, backend in captures:
-        both = [captures.get((page, box, name)) for name in BACKENDS]
+    for page, box, backend, number in captures:
+        both = [captures.get((page, box, name, number)) for name in BACKENDS]
         if all(one and one["finished"] for one in both):
-            pairs[(page, box)] = tuple(both)
+            pairs[(page, box, number)] = tuple(both)
     return pairs
 
 
 def savings(pairs):
     times = {key: (theirs["seconds"], ours["seconds"]) for key, (theirs, ours) in pairs.items()}
     grouped = {"perPage": collections.defaultdict(list), "perBox": collections.defaultdict(list)}
-    for (page, box), pair in times.items():
+    for (page, box, _), pair in times.items():
         grouped["perPage"][page].append(pair)
         grouped["perBox"][box].append(pair)
     return {
@@ -208,58 +265,99 @@ def circumstances(theirs, ours):
             "cutOnOneSide": sorted(set(theirs["cut"]) ^ set(ours["cut"]))}
 
 
+def cuts_of(capture, name):
+    """{what cut it: how much} for one list: a field of a probe is cut with its probe."""
+    return {probe: amount for cut, probes in capture["cutLists"].items() if name == cut or name.startswith(cut + ".")
+            for probe, amount in probes.items()}
+
+
+def cut_more(theirs, ours, name):
+    """Something cut guidepup's list that did not cut ours, or not as much."""
+    own = cuts_of(ours, name)
+    return any(amount > own.get(probe, 0) for probe, amount in cuts_of(theirs, name).items())
+
+
+def page_changed(theirs, ours):
+    links = set(theirs["firstLinks"]) & set(ours["firstLinks"])
+    return theirs["pageState"] != ours["pageState"] or any(theirs["firstLinks"][kind] != ours["firstLinks"][kind] for kind in links)
+
+
+def reason_for(name, pair, guidepups_own, changed):
+    """Why one difference does not count against ours, or None. `guidepups_own` are guidepup's captures of this page on this box."""
+    theirs, ours = pair
+    values = [capture["parts"].get(name) for capture in guidepups_own]
+    if any(value != values[0] for value in values) and not (changed and beyond_noise(values, changed)):
+        return "guidepupDiffers"
+    if cut_more(theirs, ours, name):
+        return "guidepupCut"
+    return "pageChanged" if page_changed(theirs, ours) else None
+
+
+def fewer_own(name, pair):
+    """Both backends finished this list and ours holds fewer items."""
+    theirs, ours = pair
+    channel = name.rpartition(".")[2]
+    unfinished = any(cuts_of(capture, name) or (name.startswith("structure.") and channel in capture["incomplete"]) for capture in pair)
+    held, have = theirs["parts"].get(name), ours["parts"].get(name)
+    return not unfinished and isinstance(held, list) and len(held) > len(items_of(have or []))
+
+
 def list_differences(pairs):
-    """(rows, detail): one row per list, page and box where the two backends differ."""
+    """(rows, detail): one row per list, page, box and pass where the two backends differ."""
     rows, detail = [], []
-    for page in sorted({page for page, _ in pairs}):
-        boxes = sorted(box for one, box in pairs if one == page)
-        names = sorted({name for box in boxes for side in pairs[(page, box)] for name in side["parts"]})
+    for page in sorted({page for page, _, _ in pairs}):
+        runs = sorted((box, number) for one, box, number in pairs if one == page)
+        names = sorted({name for run in runs for side in pairs[(page, *run)] for name in side["parts"]})
         for name in names:
-            theirs = [pairs[(page, box)][0]["parts"].get(name) for box in boxes]
-            for box, guidepup in zip(boxes, theirs):
-                ours = pairs[(page, box)][1]["parts"].get(name)
+            theirs = [pairs[(page, *run)][0]["parts"].get(name) for run in runs]
+            for (box, number), guidepup in zip(runs, theirs):
+                pair = pairs[(page, box, number)]
+                ours = pair[1]["parts"].get(name)
                 if ours == guidepup:
                     continue
                 gone, added = only_in(guidepup, ours), only_in(ours, guidepup)
-                rows.append({"page": page, "box": box, "list": name, "guidepup": len(items_of(guidepup)), "own": len(items_of(ours)),
+                own_runs = [pairs[(page, one, other)][0] for one, other in runs if one == box]
+                where = {"page": page, "box": box, "pass": number, "list": name}
+                rows.append({**where, "guidepup": len(items_of(guidepup)), "own": len(items_of(ours)),
                              "onlyGuidepup": len(gone), "onlyOwn": len(added), "orderOnly": not gone and not added,
-                             "beyondNoise": beyond_noise(theirs, gone + added), **circumstances(*pairs[(page, box)])})
-                detail.append({"page": page, "box": box, "list": name, "onlyGuidepup": gone, "onlyOwn": added})
+                             "beyondNoise": beyond_noise(theirs, gone + added), "reason": reason_for(name, pair, own_runs, gone + added),
+                             "fewerOwn": fewer_own(name, pair), **circumstances(*pair)})
+                detail.append({**where, "onlyGuidepup": gone, "onlyOwn": added})
     return rows, detail
 
 
 def cut_short_only_own(pairs):
     """A sweep ours did not finish and guidepup's did makes ours quicker for reading less."""
     rows = []
-    for (page, box), (theirs, ours) in sorted(pairs.items()):
+    for (page, box, number), (theirs, ours) in sorted(pairs.items()):
         channels = sorted(set(ours["incomplete"]) - set(theirs["incomplete"]))
         if channels:
-            rows.append({"page": page, "box": box, "channels": channels})
+            rows.append({"page": page, "box": box, "pass": number, "channels": channels})
     return rows
 
 
-def every_pair(pairs, pages, boxes):
-    """Each of `pages` pages on each of the same `boxes` boxes: the right totals alone let one page stand in for another."""
-    seen_pages, seen_boxes = {page for page, _ in pairs}, {box for _, box in pairs}
-    return len(seen_pages) == pages and len(seen_boxes) == boxes and len(pairs) == pages * boxes
+def every_pair(pairs, pages, boxes, passes):
+    """Each of `pages` pages on each of the same `boxes` boxes, `passes` times: the right totals alone let one page stand in for another."""
+    seen_pages, seen_boxes = {page for page, _, _ in pairs}, {box for _, box, _ in pairs}
+    return len(seen_pages) == pages and len(seen_boxes) == boxes and len(pairs) == pages * boxes * passes
 
 
-def report(captures, pages, boxes):
+def report(captures, pages, boxes, passes=1):
     pairs = pairs_of(captures)
     rows, detail = list_differences(pairs)
     result = {
         "saving": savings(pairs),
         "captures": len(captures),
-        "failed": [{"page": page, "box": box, "backend": backend, "failure": one["failure"]}
-                   for (page, box, backend), one in sorted(captures.items()) if not one["finished"]],
-        "incomplete": [{"page": page, "box": box, "backend": backend, "channels": one["incomplete"]}
-                       for (page, box, backend), one in sorted(captures.items()) if one["incomplete"]],
+        "failed": [{"page": page, "box": box, "backend": backend, "pass": number, "failure": one["failure"]}
+                   for (page, box, backend, number), one in sorted(captures.items()) if not one["finished"]],
+        "incomplete": [{"page": page, "box": box, "backend": backend, "pass": number, "channels": one["incomplete"]}
+                       for (page, box, backend, number), one in sorted(captures.items()) if one["incomplete"]],
         "differences": rows,
         "cutShortOnlyOwn": cut_short_only_own(pairs),
-        "expectedPairs": pages * boxes,
+        "expectedPairs": pages * boxes * passes,
     }
     overall = result["saving"]["overall"]
-    result["savesEnough"] = every_pair(pairs, pages, boxes) and not result["cutShortOnlyOwn"] and overall >= STOP_BELOW
+    result["savesEnough"] = every_pair(pairs, pages, boxes, passes) and not result["cutShortOnlyOwn"] and overall >= STOP_BELOW
     return result, detail
 
 
@@ -274,10 +372,11 @@ def main(argv):
     parser.add_argument("--jobs", required=True)
     parser.add_argument("--pages", type=int, required=True, help="pages the run was to compare")
     parser.add_argument("--boxes", type=int, required=True, help="boxes each page was to be compared on")
+    parser.add_argument("--passes", type=int, default=1, help="captures of each page, box and backend")
     parser.add_argument("--out", required=True)
     parser.add_argument("--detail")
     args = parser.parse_args(argv)
-    result, detail = report(load_captures(args.jobs), args.pages, args.boxes)
+    result, detail = report(load_captures(args.jobs, args.passes), args.pages, args.boxes, args.passes)
     write_json(args.out, result)
     if args.detail:
         write_json(args.detail, detail)

@@ -11,25 +11,25 @@ PAGE = "http://10.0.0.1:18117/"
 OTHER = "http://10.0.0.1:18103/"
 
 
-def job(root, name, backend, box, seconds, links=("Home, link",), status="done", page=PAGE, said=None, cut_short=False, record=None, marks=()):
+def job(root, name, backend, box, seconds, links=("Home, link",), status="done", page=PAGE, said=None, cut_short=False, record=None, marks=(), route=None, start=0, stop=None):
     folder = os.path.join(root, name)
     os.makedirs(folder)
     capture = {"environment": {"screenReaderBackend": said or backend}, "transcript": ["one"], "diagnostics": [{"atMs": seconds}, *marks],
-               "structure": {"links": list(links)}, "interaction": {"focusEvents": {"events": seconds}, "routeChange": {"atMs": seconds}, "formChanges": [{"baselineWaitedMs": seconds}]},
-               "observed": {"links": {"complete": not cut_short}}}
+               "structure": {"links": list(links)}, "interaction": {"focusEvents": {"events": seconds}, "routeChange": {"atMs": seconds, **(route or {})}, "formChanges": [{"baselineWaitedMs": seconds}]},
+               "observed": {"links": {"complete": not cut_short, **({"stop": {"prev": stop, "next": "exhausted"}} if stop else {})}}}
     with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
         json.dump({"capture": capture if record is None else record}, handle)
     entry = {"page": page, "box": box, "file": "p.json", "status": status, "httpStatus": 200, "error": None,
-             "startedAt": "2026-12-22T10:00:00.000Z", "finishedAt": "2026-12-22T10:%02d:%02d.000Z" % divmod(seconds, 60)}
+             "startedAt": "2026-12-22T%02d:00:00.000Z" % (10 + start), "finishedAt": "2026-12-22T%02d:%02d:%02d.000Z" % (10 + start, *divmod(seconds, 60))}
     with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"body": {"screenReaderBackend": backend}, "captures": [entry]}, handle)
 
 
-def measure(*jobs, pages=1, boxes=2):
+def measure(*jobs, pages=1, boxes=2, passes=1):
     with tempfile.TemporaryDirectory() as root:
         for index, spec in enumerate(jobs):
             job(root, "fj-%d" % index, **spec)
-        return timed_comparison.report(timed_comparison.load_captures(root), pages, boxes)
+        return timed_comparison.report(timed_comparison.load_captures(root, passes), pages, boxes, passes)
 
 
 def one(backend, box, seconds, **more):
@@ -68,7 +68,7 @@ class Saving(unittest.TestCase):
 
     def test_a_walk_only_ours_cut_short_is_not_a_saving(self):
         result, _ = measure(*both("a", 100, 50), one("guidepup", "b", 100), one("own", "b", 50, cut_short=True))
-        self.assertEqual(result["cutShortOnlyOwn"], [{"page": "18117", "box": "b", "channels": ["links"]}])
+        self.assertEqual(result["cutShortOnlyOwn"], [{"page": "18117", "box": "b", "pass": 1, "channels": ["links"]}])
         self.assertFalse(result["savesEnough"])
 
     def test_a_failed_capture_whose_record_is_only_an_error_is_listed_without_its_address(self):
@@ -160,6 +160,117 @@ class Circumstances(unittest.TestCase):
                 {"event": "configuredForm", "why": "deadline"}]
         self.assertEqual(circumstances([*settled(), *cuts], settled())[2],
                          ["configuredForm", "focusOrder", "readThrough", "sweep:heading", "sweep:link"])
+
+
+def twice(their_first, their_second, our_first, our_second):
+    """Two passes of each backend on one box: each argument is what `job` takes for one capture."""
+    return measure(one("guidepup", "a", 100, start=0, **their_first), one("guidepup", "a", 100, start=1, **their_second),
+                   one("own", "a", 80, start=0, **our_first), one("own", "a", 80, start=1, **our_second), boxes=1, passes=2)[0]
+
+
+def reasons(result, name="structure.links"):
+    return [(row["pass"], row["reason"]) for row in result["differences"] if row["list"] == name]
+
+
+class Passes(unittest.TestCase):
+    def test_two_captures_of_a_page_box_and_backend_are_passes_in_order_of_start(self):
+        result = twice({}, {"links": ("Ad",)}, {}, {})
+        self.assertEqual((result["saving"]["pairs"], result["expectedPairs"]), (2, 2))
+        self.assertEqual([row["pass"] for row in result["differences"]], [2])
+        self.assertTrue(result["savesEnough"])
+
+    def test_more_captures_than_passes_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "2 captures of 18117 on a with own; keep 1"):
+            measure(one("own", "a", 90), one("own", "a", 90, start=1))
+
+
+class Reasons(unittest.TestCase):
+    AWAY = {"links": ("Away, link",)}
+
+    def test_a_difference_with_no_cause_has_no_reason(self):
+        self.assertEqual(reasons(twice({}, {}, self.AWAY, {})), [(1, None)])
+
+    def test_guidepups_own_two_captures_differing_in_the_item_is_a_reason(self):
+        self.assertEqual(reasons(twice({}, self.AWAY, {}, {})), [(2, "guidepupDiffers")])
+        self.assertEqual(reasons(twice({}, self.AWAY, {"links": ("Third, link",)}, self.AWAY)), [(1, None)])
+
+    def test_guidepups_order_alone_differing_excuses_a_difference_of_order(self):
+        forward, back = {"links": ("A", "B")}, {"links": ("B", "A")}
+        self.assertEqual(reasons(twice(forward, back, forward, forward)), [(2, "guidepupDiffers")])
+
+    def test_another_boxes_guidepup_is_not_this_boxes_own(self):
+        result, _ = measure(one("guidepup", "a", 100), one("own", "a", 80, **self.AWAY),
+                            one("guidepup", "b", 100, **self.AWAY), one("own", "b", 80, **self.AWAY))
+        self.assertEqual(reasons(result), [(1, None)])
+
+    def test_a_probe_guidepups_deadline_skipped_is_cut_for_its_fields_and_not_the_other_way(self):
+        skipped = {"marks": [{"event": "routeChange", "skipped": "deadline"}]}
+        ran = {"route": {"headingAfter": "News"}}
+        self.assertEqual(reasons(twice(skipped, skipped, ran, ran), "interaction.routeChange.headingAfter"),
+                         [(1, "guidepupCut"), (2, "guidepupCut")])
+        theirs = {"route": {"headingAfter": "News"}}
+        ours = {"route": {"headingAfter": "Other"}, **skipped}
+        self.assertEqual(reasons(twice(theirs, theirs, ours, ours), "interaction.routeChange.headingAfter"), [(1, None), (2, None)])
+
+    def test_a_spent_activation_budget_cuts_guidepup_when_it_skipped_more_than_ours(self):
+        def spent(skipped):
+            return {"marks": [{"event": "activationBudget", "exhausted": True, "skipped": skipped}]}
+
+        def row(their_marks, our_marks):
+            result, _ = measure(one("guidepup", "a", 100, record=state([], their_marks)), one("own", "a", 80, record=state(["x"], our_marks)))
+            return next(row["reason"] for row in result["differences"] if row["list"] == "interaction.stateChanges")
+
+        def state(changes, extra):
+            return {"environment": {"screenReaderBackend": "guidepup" if not changes else "own"},
+                    "interaction": {"stateChanges": changes}, "diagnostics": extra.get("marks", [])}
+
+        self.assertEqual(row(spent(22), {}), "guidepupCut")
+        self.assertEqual(row(spent(22), spent(3)), "guidepupCut")
+        self.assertIsNone(row(spent(3), spent(3)))
+
+    def test_a_budget_both_spent_does_not_hide_a_probe_only_guidepup_lost(self):
+        spent = {"event": "activationBudget", "exhausted": True, "skipped": 3}
+        theirs = {"capture": {"environment": {"screenReaderBackend": "guidepup"}, "interaction": {"formChanges": []},
+                              "diagnostics": [spent, {"event": "routeChange", "skipped": "deadline"}]}}
+        ours = {"capture": {"environment": {"screenReaderBackend": "own"}, "interaction": {"formChanges": ["route"]}, "diagnostics": [spent]}}
+        result, _ = measure(one("guidepup", "a", 100, record=theirs["capture"]), one("own", "a", 80, record=ours["capture"]))
+        self.assertEqual(reasons(result, "interaction.formChanges"), [(1, "guidepupCut")])
+
+    def test_a_sweep_budget_that_ended_guidepups_list_is_a_cut(self):
+        self.assertEqual(reasons(twice({"links": (), "stop": "budget"}, {"links": (), "stop": "budget"}, {}, {})),
+                         [(1, "guidepupCut"), (2, "guidepupCut")])
+
+    def test_pages_whose_own_marks_differ_changed(self):
+        def linked(name):
+            return {"event": "headingFromTop", "kind": "after", "firstLink": {"read": True, "link": {"name": name}}}
+
+        moved = {**self.AWAY, "marks": settled(tabbable=265)}
+        self.assertEqual(reasons(twice({"marks": settled()}, {"marks": settled()}, moved, moved)),
+                         [(1, "pageChanged"), (2, "pageChanged")])
+        theirs, ours = {"marks": [linked("Home")]}, {**self.AWAY, "marks": [linked("Skip")]}
+        self.assertEqual(reasons(twice(theirs, theirs, ours, ours)), [(1, "pageChanged"), (2, "pageChanged")])
+        unread = {**self.AWAY, "marks": [{"event": "headingFromTop", "kind": "after", "firstLink": {"read": False}}]}
+        self.assertEqual(reasons(twice(theirs, theirs, unread, unread)), [(1, None), (2, None)])
+
+
+class Fewer(unittest.TestCase):
+    def fewer(self, theirs, ours):
+        return [row["fewerOwn"] for row in twice(theirs, theirs, ours, ours)["differences"] if row["list"] == "structure.links"]
+
+    def test_fewer_items_on_a_list_both_finished_is_flagged_whatever_the_reason(self):
+        changed = {"links": ("A",), "marks": settled(tabbable=265)}
+        self.assertEqual(self.fewer({"links": ("A", "B"), "marks": settled()}, changed), [True, True])
+
+    def test_a_list_either_side_did_not_finish_is_not_flagged(self):
+        self.assertEqual(self.fewer({"links": ("A", "B")}, {"links": ("A",), "cut_short": True}), [False, False])
+        self.assertEqual(self.fewer({"links": ("A", "B"), "stop": "budget"}, {"links": ("A",)}), [False, False])
+
+
+class Fields(unittest.TestCase):
+    def test_a_probes_dictionary_is_compared_field_by_field(self):
+        result = twice({"route": {"headingAfter": "A", "control": "x"}}, {"route": {"headingAfter": "A", "control": "x"}},
+                       {"route": {"headingAfter": "B", "control": "x"}}, {"route": {"headingAfter": "A", "control": "x"}})
+        self.assertEqual([(row["pass"], row["list"]) for row in result["differences"]], [(1, "interaction.routeChange.headingAfter")])
 
 
 if __name__ == "__main__":
