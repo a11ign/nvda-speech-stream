@@ -49,7 +49,7 @@ Of the 31 heading differences with a mark to read, ours heard the same as guidep
   pass 2, so each pair differs one way, and both `routeChange.control`, `announced`, `nextFocusAfter`, `formChanges` and `stateChanges`
   differ. guidepup's own two captures differ, so the script gives `guidepupDiffers` or `pageChanged`. In pass 2 ours holds **fewer** items
   than guidepup in `formChanges` and `stateChanges`; those two are counted **no match**, under the ticket's rule for fewer items. Why the
-  page was bare was not traced further.
+  page was bare was not traced further; it is filed as a finding.
 - **18182, box 9, `stateChanges`** (both passes): guidepup's own two captures differ in this item (the button "expanded" or "collapsed",
   with or without its landmarks). The script gives no reason, because ours matches neither as a whole; the reason `guidepupDiffers` is
   written by hand.
@@ -67,11 +67,19 @@ Of the 31 heading differences with a mark to read, ours heard the same as guidep
 
 ## After the run
 
-@@PUTBACK@@
+Boxes 7, 9, 14 and 16 were deployed back to the manifest and our NVDA was removed from them, 66 minutes after the first deploy (limit:
+90). `fleet:status`, read at 2026-12-24T17:26Z from control's `main`:
+
+```
+fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3.2; Worker code: e0750baae1d7c498; Display: 1920x1080; all 11 boxes that answered
+```
+
+No trial is listed. Boxes 2 to 5 are parked and did not answer. A smoke capture finished on each of the four boxes
+(`fj-20261224T172644Z-15b000`, worker code `e0750baae1d7c498`). The fleet's pins did not move and guidepup stays installed.
 
 ## What is left, for the Owner
 
-1. The heading fix needs a release (screenreader-worker). Until then no worker from 0.30.9 should reach the fleet: guidepup's route-change
+1. The heading fix is a11ign/screenreader-worker#216 and needs a release. Until then no worker from 0.30.9 should reach the fleet: guidepup's route-change
    headings are empty on it.
 2. Whether to run a fourth comparison. The headings are the only recorded difference on 18117 and 18135/search. 18182 also has the bare
    page on box 7, which both backends met once.
