@@ -1,0 +1,158 @@
+"""twenty_pages/together.py and choose_pages.py on made-up captures and pages (A11-966)."""
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "twenty_pages"))
+import choose_pages
+import together
+
+FRESH = {"event": "nvdaStart", "ok": True, "reused": False}
+TIMED_OUT = {"event": "pageLoadTimedOut"}
+NAME = "interaction.routeChange.headingAfter"
+PORTS = [str(18000 + number) for number in range(20)]
+
+
+def write_job(root, number, page, backend, box, heading, marks=(FRESH,), status="done"):
+    folder = os.path.join(root, "fj-%04d" % number)
+    os.makedirs(folder)
+    capture = {"environment": {"screenReaderBackend": backend, "workerCode": "abc"}, "diagnostics": list(marks),
+               "transcript": ["Home", "News"], "interaction": {"routeChange": {"headingAfter": heading}}}
+    with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
+        json.dump({"capture": capture}, handle)
+    entry = {"page": "http://pages.test:%s/" % page, "box": box, "file": "p.json", "status": status, "httpStatus": 200,
+             "error": None, "startedAt": "2026-12-25T10:00:00.000Z", "finishedAt": "2026-12-25T10:01:40.000Z"}
+    with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump({"job": "fj-%04d" % number, "submittedAt": "2026-12-25T10:00:00.%06d" % number,
+                   "body": {"screenReaderBackend": backend}, "captures": [entry]}, handle)
+
+
+def write_run(root, pages, boxes=("a",)):
+    """`pages` is {port: (guidepup's headings, ours)}, a letter a capture, the same on each box."""
+    number = 0
+    for page, headings in pages.items():
+        for box in boxes:
+            for backend, letters in zip(("guidepup", "own"), headings):
+                for letter in letters:
+                    number += 1
+                    write_job(root, number, page, backend, box, letter)
+
+
+def run(pages, again=None, boxes=("a",), not_judged=()):
+    with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+        write_run(first, pages)
+        if again:
+            write_run(second, again, boxes)
+        return together.compare(first, second if again else None, not_judged, trials=2000)[0]
+
+
+def twenty(**different):
+    """Twenty pages that both backends read alike, but those named `p<index>`."""
+    pages = {port: ("AAAA", "AAAA") for port in PORTS}
+    pages.update({PORTS[int(key[1:])]: value for key, value in different.items()})
+    return pages
+
+
+class Together(unittest.TestCase):
+    def test_no_difference_is_a_match(self):
+        result = run(twenty())
+        self.assertEqual((result["verdict"], result["decidedBy"], result["noMatchPages"]), ("match", [], []))
+        self.assertEqual([row["p"] for row in result["together"].values()], [1.0, 1.0, 1.0])
+        self.assertEqual(result["noMatchPagesExpectedByChance"], 0)
+
+    def test_one_page_different_does_not_fail_the_whole(self):
+        result = run(twenty(p0=("AAAA", "AAAB")))
+        self.assertEqual((result["verdict"], result["noMatchPages"]), ("match", [PORTS[0]]))
+        # B is in one capture of 8: every relabelling puts it on one side alone, so the page would fail whoever read it.
+        self.assertEqual(result["pages"][PORTS[0]]["share"], 1.0)
+        self.assertEqual(result["toCaptureAgain"], {"pages": [PORTS[0]], "capturesOfEachBackend": 8})
+        self.assertEqual(result["notCapturedAgain"], [PORTS[0]])
+
+    def test_a_difference_in_many_pages_is_found_by_the_whole(self):
+        result = run(twenty(**{"p%d" % number: ("AAAA", "BBBB") for number in range(10)}))
+        self.assertEqual(result["verdict"], "no match")
+        self.assertEqual(result["decidedBy"], ["moreDifferent", "onlyOwn", "onlyGuidepup"])
+        self.assertEqual(result["together"]["moreDifferent"]["observed"], 10.0)
+        self.assertEqual(result["together"]["onlyOwn"]["observed"], 10)
+
+    def test_a_page_with_an_empty_place(self):
+        result = run(twenty(p0=("AAAA", "AAA")))
+        self.assertEqual((result["verdict"], result["decidedBy"]), ("no match", ["emptyPlace"]))
+
+    def test_a_page_not_judged_leaves_the_whole_incomplete(self):
+        result = run(twenty(), not_judged=[PORTS[3]])
+        self.assertEqual(result["decidedBy"], ["emptyPlace"])
+
+    def test_a_repeated_difference_fails_the_whole(self):
+        page = ("AAAA", "BBBB")
+        result = run(twenty(p0=page), again={PORTS[0]: page}, boxes=("a", "b"))
+        self.assertEqual((result["decidedBy"], result["repeatedPages"]), (["repeated"], [PORTS[0]]))
+        self.assertEqual(sorted({row["reason"] for row in result["pages"][PORTS[0]]["again"]["repeated"]}),
+                         ["missing", "moreDifferent", "new"])
+
+    def test_a_second_no_match_on_another_value_is_not_repeated(self):
+        result = run(twenty(p0=("AAAA", "AAAB")), again={PORTS[0]: ("AAAA", "AAAC")}, boxes=("a", "b"))
+        second = result["pages"][PORTS[0]]["again"]
+        self.assertEqual((result["verdict"], second["result"], second["repeated"]), ("match", "no match", []))
+        self.assertEqual([row["reason"] for row in second["couldBeChance"]], ["new"])
+
+    def test_the_same_value_that_chance_would_often_put_there_is_not_repeated(self):
+        # B in one of 4 of ours on one box: half of the relabellings of the new captures would put it on ours alone.
+        result = run(twenty(p0=("AAAA", "AAAB")), again={PORTS[0]: ("AAAA", "AAAB")})
+        second = result["pages"][PORTS[0]]["again"]
+        self.assertEqual((second["repeated"], second["couldBeChance"][0]["share"]), ([], 0.5))
+
+
+class Again(unittest.TestCase):
+    def test_eight_a_side_up_to_six_pages_then_four(self):
+        shares = {str(number): number / 100 for number in range(20)}
+        self.assertEqual(together.captured_again(list(shares)[:6], shares)[1], 8)
+        self.assertEqual(together.captured_again(list(shares)[:7], shares)[1], 4)
+
+    def test_over_twelve_the_lowest_shares_are_captured(self):
+        shares = {str(number): (20 - number) / 100 for number in range(13)}
+        pages, _ = together.captured_again(list(shares), shares)
+        self.assertEqual((len(pages), "0" in pages), (12, False))
+
+
+class Marks(unittest.TestCase):
+    def test_a_page_that_never_loaded_is_recorded_for_that_capture(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_job(root, 1, "18000", "guidepup", "a", "A", marks=(FRESH, TIMED_OUT))
+            write_job(root, 2, "18000", "own", "a", "A")
+            rows = together.capture_marks(root)
+        self.assertEqual([(row["backend"], row["pageLoadTimedOut"]) for row in rows], [("guidepup", True), ("own", False)])
+
+
+class Choose(unittest.TestCase):
+    def page(self, port, category, changed=(), broken=False):
+        frames = [{"visible": True, "empty": True, "onlyError": False}] if broken else []
+        return {"port": port, "category": category, "loaded": True, "changedAfterTheFirstSecond": list(changed), "frameFailures": frames}
+
+    def pool(self):
+        kinds = choose_pages.KINDS
+        return ([self.page(19000 + n, kinds[n % 5], broken=True) for n in range(5)]
+                + [self.page(19100 + n, kinds[n % 5], changed=[3]) for n in range(10)]
+                + [self.page(19200 + n, kinds[n % 5]) for n in range(30)])
+
+    def test_the_groups_and_the_spread_of_the_rest(self):
+        broken, movers, reserves, further, rest = choose_pages.choose(self.pool())
+        self.assertEqual([len(group) for group in (broken, movers, reserves, further, rest)], [5, 5, 3, 2, 10])
+        self.assertFalse({page["port"] for page in rest} & {page["port"] for page in broken + movers + reserves})
+        kinds = [page["category"] for page in broken + movers + rest]
+        self.assertEqual({kind: kinds.count(kind) for kind in choose_pages.KINDS}, dict.fromkeys(choose_pages.KINDS, 4))
+
+    def test_the_moving_pages_go_to_the_boxes_that_start_late(self):
+        broken, movers, _, _, rest = choose_pages.choose(self.pool())
+        placed = choose_pages.boxes_of(broken, movers, rest)
+        self.assertTrue({placed[page["port"]][0] for page in movers} <= set(choose_pages.BOXES_LATER))
+        boxes = [box for box, _ in placed.values()]
+        self.assertEqual({box: boxes.count(box) for box in boxes},
+                         {**dict.fromkeys(choose_pages.BOXES_FIRST, 3), **dict.fromkeys(choose_pages.BOXES_LATER, 2)})
+
+
+if __name__ == "__main__":
+    unittest.main()
