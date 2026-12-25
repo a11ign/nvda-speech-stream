@@ -1,9 +1,9 @@
 """For each field that decided a page against ours: what each stack read in every capture (A11-966 Decision).
 
     python3 -I measure/twenty_pages/field_tables.py --jobs DIR --again DIR --result measure/results/twenty_pages.json \\
-        --causes measure/twenty_pages/causes.json --out tables.md
+        --detail detail.json --causes measure/twenty_pages/causes.json --out tables.md
 
---jobs and --again are the folders together.py judged, --result what it wrote. --causes holds, for each page and field, one
+--jobs and --again are the folders together.py judged, --result and --detail what it wrote. --causes holds, for each page and field, one
 of the causes (a), (b), (c) and its evidence, written by hand from the raw captures. --out is markdown for the report: it
 quotes page text, cut short.
 """
@@ -22,6 +22,7 @@ timed_comparison = together.timed_comparison
 
 QUOTE = 70
 SHOWN_ITEMS = 2
+SHORT = {"guidepup": "gp", "own": "ours"}
 CAUSES = {"a": "ours reads or sends something different", "b": "ours is faster and looks at the page at another moment",
           "c": "the page or guidepup varies"}
 
@@ -90,7 +91,7 @@ def field_table(name, sets):
         if not captures:
             continue
         differs = len({of(one) for one in captures if one["backend"] == "guidepup"}) > 1
-        each = ", ".join("%s V%d%s" % (one["backend"][0].replace("o", "ours").replace("g", "gp"), of(one),
+        each = ", ".join("%s V%d%s" % (SHORT[one["backend"]], of(one),
                                        " †" if one["timedOut"] else "") for one in captures)
         lines.append("")
         lines.append("%s set, each capture in order: %s. guidepup differs from itself: **%s**." % (label, each, "yes" if differs else "no"))
@@ -127,17 +128,34 @@ def tables(result, first, again, causes):
     return "\n".join(head + body) + "\n"
 
 
+def only_one_stack(detail):
+    """Markdown: every value (line or item) that only one stack gave, by page and field, first captures and second."""
+    lines = []
+    for label, pages in (("first", detail["first"]["fields"]), ("second", {page: one["fields"] for page, one in detail["again"].items()})):
+        lines.append("\n#### In the %s captures" % label)
+        for page, fields in sorted(pages.items()):
+            for name, found in sorted(fields.items()):
+                for side, key in (("ours", "new"), ("guidepup", "missing")):
+                    if found[key]:
+                        lines.append("- %s `%s`, only %s (%d): %s" % (
+                            page, name, side, len(found[key]), "; ".join(quoted(json.loads(text)) for text in found[key])))
+    return "\n".join(lines) + "\n"
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("jobs", "again", "result", "causes", "out"):
+    for name in ("jobs", "again", "result", "detail", "causes", "out"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args(argv)
     with open(args.result, encoding="utf-8") as handle:
         result = json.load(handle)
     with open(args.causes, encoding="utf-8") as handle:
         causes = json.load(handle)
+    with open(args.detail, encoding="utf-8") as handle:
+        detail = json.load(handle)
     with open(args.out, "w", encoding="utf-8") as handle:
-        handle.write(tables(result, captures_by_page(args.jobs), captures_by_page(args.again), causes))
+        handle.write("### Why each page did not match\n\n" + tables(result, captures_by_page(args.jobs), captures_by_page(args.again), causes)
+                     + "\n### Every value only one stack gave\n" + only_one_stack(detail))
 
 
 if __name__ == "__main__":

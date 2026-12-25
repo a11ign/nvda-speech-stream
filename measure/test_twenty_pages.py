@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "twe
 import blank_line
 import choose_pages
 import recordings
+import field_tables
 import together
 
 FRESH = {"event": "nvdaStart", "ok": True, "reused": False}
@@ -246,6 +247,34 @@ class BlankLine(unittest.TestCase):
         def row(blank, first):
             return {"backend": "own", "blankLine": blank, "recording": {"a": first and {"beforeLeavingPress": True}}}
         self.assertEqual(blank_line.answer([row(25, True), row(None, False), row(25, False)])["blankExactlyWhenAComesFirst"], 2)
+
+
+class FieldTables(unittest.TestCase):
+    def test_a_value_is_quoted_whole_when_short_and_by_its_first_words_and_length_when_long(self):
+        self.assertEqual(field_tables.quoted("blank"), "“blank”")
+        self.assertEqual(field_tables.quoted("a" * 100), "“%s…” (100 characters)" % ("a" * field_tables.QUOTE))
+
+    def test_a_list_value_is_described_by_what_it_adds_and_leaves_out(self):
+        self.assertEqual(field_tables.described(["a", "new"], ["a", "gone"]), "+ “new”; − “gone”")
+        self.assertEqual(field_tables.described(["b", "a"], ["a", "b"]), "the same items in another order")
+
+    def test_each_stacks_values_are_counted_and_guidepup_differing_from_itself_is_said(self):
+        captures = [{"backend": backend, "parts": {"f": value}, "timedOut": False}
+                    for backend, value in (("guidepup", "x"), ("own", "y"), ("guidepup", "x"), ("own", "x"))]
+        table = field_tables.field_table("f", (captures, []))
+        self.assertIn("| V0 | 2 | 1 | 0 | 0 | “x” |", table)
+        self.assertIn("| V1 | 0 | 1 | 0 | 0 | “y” |", table)
+        self.assertIn("guidepup differs from itself: **no**", table)
+
+    def test_a_deciding_field_without_a_cause_stops_the_tables(self):
+        with self.assertRaises(ValueError):
+            field_tables.cause_of({}, "18102", "transcript")
+
+    def test_every_value_only_one_stack_gave_is_listed_by_page_field_and_side(self):
+        fields = {"18102": {"transcript": {"new": ['"ours line"'], "missing": []}}}
+        listed = field_tables.only_one_stack({"first": {"fields": fields}, "again": {}})
+        self.assertIn("- 18102 `transcript`, only ours (1): “ours line”", listed)
+        self.assertNotIn("only guidepup", listed)
 
 
 if __name__ == "__main__":
