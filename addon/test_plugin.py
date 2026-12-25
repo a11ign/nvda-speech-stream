@@ -438,6 +438,154 @@ class TheBuffer(PluginCase):
             self.press_by_hand(name).executeScript(lambda: self.say(name))
         self.assertNotIn("snapshot", self.queued("speech")[-1]["source"])
 
+    def control(self, node, **attributes):
+        """The field commands NVDA puts around a node's text."""
+        field = {
+            "role": Named("PARAGRAPH"), "controlIdentifier_docHandle": "7", "controlIdentifier_ID": str(node),
+            **{"IAccessible2::attribute_" + name: value for name, value in attributes.items()},
+        }
+        start = type("Command", (), {"command": "controlStart", "field": field})()
+        return start, type("Command", (), {"command": "controlEnd", "field": None})()
+
+    def page(self, *, before="x" * 300, frame="frame", end="end", after="y" * 300):
+        """A page's items: each part in a control of its own."""
+        items = []
+        for node, text in enumerate((before, frame, end, after), start=1):
+            start, stop = self.control(node, tag="p", id="part%d" % node, **{"class": "part"})
+            items += [start, text, stop]
+        return items
+
+    def reading(self, **parts):
+        """A buffer whose read has started, so that its snapshot was taken."""
+        buffer = self.load(*self.page(**parts))
+        self.press("control+home", 1)
+        self.pump_until("scriptDone", 1)
+        self.nvda.scripts = {"downArrow": lambda: self.say("line")}
+        self.press("downArrow", 2)
+        self.pump_until("scriptDone", 2)
+        return buffer
+
+    def change(self, buffer, **parts):
+        buffer.items = self.page(**parts)
+        buffer._handleUpdate()
+
+    def test_the_snapshot_holds_each_nodes_identifier_and_attributes(self):
+        self.reading()
+        controls = self.queued("speech")[-1]["source"]["snapshot"]["controls"]
+        self.assertEqual({name: controls[1][name] for name in ("docHandle", "node", "tag", "id", "class")}, {"docHandle": 7, "node": 2, "tag": "p", "id": "part2", "class": "part"})
+
+    def test_a_snapshot_holds_far_more_than_400_fields(self):
+        items = []
+        for node in range(600):
+            start, end = self.control(node)
+            items += [start, "a", end]
+        self.load(*items)
+        self.press("control+home", 1)
+        self.press("downArrow", 2)
+        self.nvda.scripts = {"downArrow": lambda: self.say("line")}
+        self.pump_until("scriptDone", 2)
+        snapshot = self.queued("speech")[-1]["source"]["snapshot"]
+        self.assertEqual((len(snapshot["controls"]), snapshot["controlsDropped"]), (600, 0))
+
+    def test_a_change_after_the_snapshot_is_kept_with_its_offset_both_texts_and_what_surrounds_it(self):
+        buffer = self.reading()
+        self.change(buffer, frame="frXme")
+        (record,) = self.said()["buffer"]["around"]
+        self.assertEqual((record["offset"], record["removed"], record["inserted"]), (302, "a", "X"))
+        self.assertEqual((record["at"], record["text"]), (102, "x" * 198 + "frXme" + "end" + "y" * 195))
+        self.assertEqual([(c["id"], c["node"], c["at"], c["end"]) for c in record["controls"]], [
+            ("part1", 1, 102, 300), ("part2", 2, 300, 305), ("part3", 3, 305, 308), ("part4", 4, 308, 503),
+        ])
+        self.assertIsInstance(record["t"], float)
+        self.assertEqual(self.said()["buffer"]["around"], [])  # handed out once
+
+    def test_controls_out_of_reach_of_the_change_are_not_in_its_record(self):
+        buffer = self.reading(after="y" * 900)
+        self.change(buffer, before="X" + "x" * 299, after="y" * 900)
+        (record,) = self.said()["buffer"]["around"]
+        self.assertEqual([c["id"] for c in record["controls"]], ["part1"])
+
+    def test_the_same_change_again_is_only_counted_and_a_late_different_one_is_still_kept(self):
+        buffer = self.reading()
+        for _ in range(150):
+            self.change(buffer, end="end again")
+            self.change(buffer)
+        self.change(buffer, frame="fram")
+        read = self.said()["buffer"]
+        self.assertEqual([(r["removed"], r["inserted"]) for r in read["around"]], [("", " again"), (" again", ""), ("e", "")])
+        self.assertEqual(read["aroundCounts"], {"repeated": 298, "unchanged": 0, "omitted": 0, "unread": 0})
+
+    def test_a_change_of_the_same_length_is_kept(self):
+        buffer = self.reading()
+        self.change(buffer, end="and")
+        (record,) = self.said()["buffer"]["around"]
+        self.assertEqual((record["removed"], record["inserted"], record["removedLength"], record["insertedLength"]), ("e", "a", 1, 1))
+
+    def test_an_update_that_leaves_the_text_the_same_is_only_counted(self):
+        buffer = self.reading()
+        buffer._handleUpdate()
+        read = self.said()["buffer"]
+        self.assertEqual((read["around"], read["aroundCounts"]["unchanged"], read["changes"]), ([], 1, 1))
+
+    def test_offsets_are_nvdas_after_a_character_outside_the_basic_plane(self):
+        buffer = self.reading(before="\U0001F600" * 2)
+        self.change(buffer, before="\U0001F600" * 2, frame="frame\U0001F601")
+        (record,) = self.said()["buffer"]["around"]
+        self.assertEqual((record["offset"], record["inserted"], record["insertedLength"]), (9, "\U0001F601", 2))
+        self.assertEqual([(c["id"], c["at"], c["end"]) for c in record["controls"]][1], ("part2", 4, 11))
+
+    def test_the_caps_count_what_they_leave_out_and_cut_long_text(self):
+        buffer = self.reading()
+        for number in range(62):
+            self.change(buffer, frame="f" * (number + 1))
+        read = self.said()["buffer"]
+        self.assertEqual((len(read["around"]), read["aroundCounts"]["omitted"]), (60, 2))
+
+    def test_a_long_text_put_in_is_cut_and_says_how_long_it_was(self):
+        buffer = self.reading()
+        self.change(buffer, frame="z" * 2500)
+        (record,) = self.said()["buffer"]["around"]
+        self.assertEqual((len(record["inserted"]), record["insertedLength"]), (2000, 2500))
+
+    def test_surroundings_that_cannot_be_read_are_said_in_the_record(self):
+        buffer = self.reading()
+        make = buffer.makeTextInfo
+        offsets = self.nvda.modules["textInfos.offsets"].Offsets
+        buffer.makeTextInfo = lambda position: 1 / 0 if isinstance(position, offsets) else make(position)
+        self.change(buffer, end="and")
+        (record,) = self.said()["buffer"]["around"]
+        self.assertEqual((record["offset"], record["inserted"]), (305, "a"))
+        self.assertIn("ZeroDivisionError", record["error"])
+
+    def test_a_text_that_cannot_be_read_leaves_the_speech_whole_and_is_counted(self):
+        buffer = self.reading()
+        text_info = type(buffer.makeTextInfo("all"))
+        original = text_info.text
+        self.addCleanup(setattr, text_info, "text", original)
+        text_info.text = property(lambda self: 1 / 0)
+        self.change(buffer, end="and")
+        source = self.said()
+        self.assertEqual((source["role"], source["buffer"]["aroundCounts"]["unread"], source["buffer"]["changes"]), ("LINK", 1, 1))
+        self.assertEqual([e["where"] for e in self.queued("error")], ["around"])
+        text_info.text = original
+        buffer._handleUpdate()
+        self.assertEqual(self.said()["buffer"]["around"][0]["inserted"], "a")  # compared with the text before both
+
+    def test_speech_says_what_the_changes_since_the_last_one_cost(self):
+        buffer = self.reading()
+        self.change(buffer, end="and")
+        self.change(buffer)
+        cost = self.said()["buffer"]["changeMs"]
+        self.assertGreater(cost["sum"], cost["max"])
+        self.assertEqual(self.said()["buffer"]["changeMs"], {"max": 0.0, "sum": 0.0})
+
+    def test_a_change_before_the_first_snapshot_is_only_counted(self):
+        buffer = self.load(*self.page())
+        buffer.makeTextInfo("all")
+        self.change(buffer, end="and")
+        read = self.said()["buffer"]
+        self.assertEqual((read["changes"], read["around"], read["aroundCounts"]["unchanged"]), (1, [], 0))
+
     def test_terminate_puts_nvdas_method_back(self):
         buffers = self.nvda.modules["virtualBuffers"].VirtualBuffer
         self.assertIsNot(buffers._handleUpdate, ORIGINAL_UPDATE)

@@ -1,6 +1,7 @@
 // The smoke test of OUR NVDA build (A11-814): the built nvda.exe starts with a configuration folder, the add-on in it says
 // hello with the pinned version, and protocol 2 works against a real NVDA and a real document in Edge: a caret key, a silent
-// key, a Tab, a mode change, and the mode reported for a page that focuses an editor on load (A11-903).
+// key, a Tab, a mode change, the mode reported for a page that focuses an editor on load (A11-903), and the recording's account of
+// what changed on a page with more than 400 fields (A11-966).
 // Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
 //
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
@@ -23,6 +24,20 @@ const PAGE = `<!doctype html><html lang="en"><title>Smoke page</title>
 const EDITOR_PAGE = `<!doctype html><html lang="en"><title>Editor page</title>
 <h1>Editor heading</h1><p>A line above the editor.</p><div contenteditable="true" role="textbox" aria-label="Editor"></div>
 <p>A line below the editor.</p><script>document.querySelector("[role=textbox]").focus();</script></html>`;
+// The page of A11-966: more than 400 fields, then two parts that change once F8 is pressed, which is after the read has started.
+// The frame's line gets one more character, once. The heading then gains and loses five, over and over.
+const CHANGING_PAGE = `<!doctype html><html lang="en"><title>Changing page</title>
+<h1>Changing heading</h1>${Array.from({ length: 450 }, (_, n) => `<p>Line ${n}</p>`).join("")}
+<iframe title="Changing frame" srcdoc="<p id='grows'>Frame line</p>"></iframe>
+<h2 id="ticker">Ticker</h2><p>After the ticker.</p>
+<script>addEventListener("keydown", (event) => {
+  if (event.key !== "F8" || window.changing) return;
+  window.changing = true;
+  document.querySelector("iframe").contentDocument.getElementById("grows").append("!");
+  const ticker = document.getElementById("ticker");
+  setTimeout(() => setInterval(() => (ticker.textContent = ticker.textContent === "Ticker" ? "Ticker more" : "Ticker"), 700), 1500);
+});</script></html>`;
+const CHANGING_MS = 7000;
 const PAGE_LIMIT_MS = 90_000;
 /** NVDA's own log, at debugWarning: a handler that raised or a main thread that froze is said there and nowhere else. */
 const NVDA_LOG = join(mkdtempSync(join(tmpdir(), "smoke-nvda-log-")), "nvda.log");
@@ -149,6 +164,41 @@ async function readFromTheTop(client, mode) {
   assert.ok(client.phraseLog(line).join(" ").includes("A line above the editor."), "the page's own line was not read");
 }
 
+/** True when a field around the change is the element: by its `id`, or by its tag and node ID where Edge gives no `id`. */
+const names = (record, id, tag) =>
+  record.controls.some((c) => c.at <= record.offset && record.offset <= c.end && (c.id === id || (!c.id && c.tag === tag && Number.isInteger(c.node))));
+
+function assertChangesNamed(records, counts) {
+  const frame = records.filter((record) => record.inserted === "!");
+  const gained = records.filter((record) => record.inserted === " more" && record.removed === "");
+  const lost = records.filter((record) => record.removed === " more" && record.inserted === "");
+  assert.equal(frame.length, 1, "the frame's one change");
+  assert.ok(names(frame[0], "grows", "p"), "the frame's changed element is not named");
+  assert.deepEqual([gained.length, lost.length], [1, 1], "the repeated change is kept once each way");
+  assert.ok(names(gained[0], "ticker", "h2"), "the repeating element is not named");
+  assert.ok(counts.some((count) => count.repeated > 0), "no repeat was counted");
+}
+
+/** A read starts, the page then changes under it, and the next speech says where (A11-966). */
+async function changingPage(client, seen) {
+  await client.pressScript("control+home");
+  const first = await client.pressScript("downArrow");
+  const snapshot = since(seen, first.gesture.seq, "speech").map((event) => event.source.snapshot).find(Boolean);
+  console.log("snapshot:", snapshot?.controls?.length, "fields,", snapshot?.controlsDropped, "dropped,", snapshot?.ms, "ms", snapshot?.error ?? "");
+  assert.ok(snapshot.controls.length > 400 && snapshot.controlsDropped === 0, "the snapshot does not hold every field");
+  await client.pressScript("f8");
+  await new Promise((resolve) => setTimeout(resolve, CHANGING_MS));
+  await client.pressScript("downArrow");
+  const buffers = since(seen, first.gesture.seq, "speech").flatMap((event) => event.source.buffer ?? []);
+  const records = buffers.flatMap((buffer) => buffer.around);
+  for (const record of records) {
+    const around = record.controls?.filter((c) => c.at <= record.offset && record.offset <= c.end);
+    console.log("change:", JSON.stringify([record.offset, record.removed, record.inserted, record.error, around?.map((c) => [c.role, c.tag, c.id, c.class, c.docHandle, c.node])]));
+  }
+  console.log("changes counted:", JSON.stringify(buffers.map((buffer) => [buffer.aroundCounts, buffer.changeMs])));
+  assertChangesNamed(records, buffers.map((buffer) => buffer.aroundCounts));
+}
+
 const FOCUS_LINES = /Starting freeze recovery|Recovered from freeze|CallCancelled|error executing event: gainFocus|nvdaSpeechStream:/;
 
 /** For a run that passed too: what NVDA's watchdog did, and what the recording cost on NVDA's main thread (A11-964). */
@@ -159,6 +209,7 @@ function report(seen) {
   cost("bufferChange", seen.filter((event) => event.type === "bufferChange").map((event) => event.ms));
   cost("source.buffer", seen.flatMap((event) => event.source?.buffer?.ms ?? []));
   cost("source.snapshot", seen.flatMap((event) => event.source?.snapshot?.ms ?? []));
+  cost("changes since the last speech, summed", seen.flatMap((event) => event.source?.buffer?.changeMs?.sum ?? []));
 }
 
 /** NVDA's focus object, as NVDA itself reports it on NVDA+tab. */
@@ -217,8 +268,12 @@ try {
   edge = openEdge(EDITOR_PAGE);
   await pageLoaded(client, seen, openedAfter, "Editor page");
   await editorOnLoad(client, seen);
+  openedAfter = (await closeAndWaitForFocus(client, seen, edge)).seq;
+  edge = openEdge(CHANGING_PAGE);
+  await pageLoaded(client, seen, openedAfter, "Changing page");
+  await changingPage(client, seen);
   report(seen);
-  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change and an editor focused on load");
+  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change, an editor focused on load and a page that changes under a read");
   client.close();
 } catch (error) {
   console.log("what the add-on sent:");

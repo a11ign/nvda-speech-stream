@@ -61,9 +61,46 @@ export interface BufferAtSpeech {
   omitted: number;
   /** The cursor: where the key before this speech's key left it. */
   offset: number;
+  /** The different changes of the text since the last speech event of this document, each with what surrounds it (A11-966). */
+  around: ChangeAround[];
+  /** Since the same: changes already kept, updates that left the text the same, different changes past the cap, unreadable texts. */
+  aroundCounts: { repeated: number; unchanged: number; omitted: number; unread: number };
+  /** What the changes since the same cost on NVDA's main thread, in milliseconds. */
+  changeMs: { max: number; sum: number };
   /** Milliseconds the add-on spent reading this. */
   ms: number;
 }
+
+/** One control field. Its offsets are clipped to the range that was read. */
+export interface BufferControl {
+  role: string;
+  name: string | null;
+  level: string | null;
+  landmark: string | null;
+  states: string[];
+  /** With `node`, NVDA's identifier of the node. */
+  docHandle: number | null;
+  node: number | null;
+  tag: string | null;
+  id: string | null;
+  class: string | null;
+  at: number;
+  end: number | null;
+}
+
+/** One change of the text. `removed` and `inserted` are cut at 2,000 characters, and the lengths say how long they were. */
+export type ChangeAround = {
+  t: number;
+  offset: number;
+  removed: string;
+  removedLength: number;
+  inserted: string;
+  insertedLength: number;
+} & (
+  | { error: string }
+  /** The text and fields now, from 200 characters before the change to 200 after it, starting at offset `at`. */
+  | { error?: undefined; at: number; text: string; textTruncated: boolean; controls: BufferControl[]; controlsDropped: number }
+);
 
 /** `error` and `ms` alone when the buffer could not be read. */
 export type BufferSnapshot = { error: string; ms: number } | ReadSnapshot;
@@ -72,7 +109,7 @@ export interface ReadSnapshot {
   error?: undefined;
   text: string;
   textTruncated: boolean;
-  controls: { role: string; name: string | null; level: string | null; landmark: string | null; states: string[]; at: number; end: number | null }[];
+  controls: BufferControl[];
   controlsDropped: number;
   changes: number;
   offset: number;
