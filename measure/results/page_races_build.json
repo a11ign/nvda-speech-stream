@@ -1,0 +1,10 @@
+{
+ "artifact": "nvda-2026.3.2-a11ign",
+ "compared": {
+  "run": 51856297007,
+  "commit": "5165182540801556e23f489e1e64dd9a983ef628",
+  "bufferRecordingByDefault": false,
+  "zipSha256": "366d1317d18315d24ba5b2fe8f4140774ffb9a2dc45a0cf164ac8287cb6d0a2e",
+  "filesSha256": "9a693d1502cad978c161801557a759b37af1ec1febf37ef7b4f9c8aa362d39ce"
+ }
+}
