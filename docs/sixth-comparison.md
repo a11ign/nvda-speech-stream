@@ -82,3 +82,13 @@ What broke the network is not known from here.
 
 All 5 had a fresh NVDA, started in 3.9 to 5.5 s, and read "English, " on line 2. They are too few to say anything about the cause
 above or about a match.
+
+### The boxes afterwards, as of 03:23Z
+
+- Our NVDA was removed from boxes 7 and 9 at about 01:58Z, and both were deployed back to the pinned worker by 02:33Z (worker code
+  `e0750baae1d7c498`). Each was on the trial for under 90 minutes.
+- `fleet:status` still lists both as on trial for A11-958. The boxes are on the manifest; the listing was not cleared, because every
+  later deploy stopped on a timeout to github.com or to the control plane.
+- Both smoke captures without a trial failed to load the page (`fj-20261225T032052Z-1f03c9` on box 7,
+  `fj-20261225T032053Z-08d376` on box 9), so **no capture has yet finished on the manifest's worker code** on either box.
+- Box 9's `/health` answered at 02:47Z and timed out at 03:23Z, while the machine still answered on the local network.
