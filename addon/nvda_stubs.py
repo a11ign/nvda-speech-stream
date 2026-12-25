@@ -65,6 +65,10 @@ class VirtualBuffer(BrowseModeTreeInterceptor):
         self.updates += 1
 
 
+class CallCancelled(Exception):
+    pass
+
+
 class Nvda:
     """One fake NVDA: the modules, the queues and the objects a test steers."""
 
@@ -75,6 +79,8 @@ class Nvda:
         self.caret = self.focus
         self.emulated = []
         self.scripts = {}  # key name -> what its script does, queued as NVDA queues a script
+        self.queued_events, self.logged = [], []
+        self.real_focus, self.foreground, self.cancel_focus = Obj("editor"), 1, False
         self.modules = self._modules()
 
     def _modules(self):
@@ -85,8 +91,9 @@ class Nvda:
         input_core = module("inputCore", decide_executeGesture=Decider(), manager=manager)
         keyboard = module("keyboardHandler", KeyboardInputGesture=module("KeyboardInputGesture", fromName=lambda name: Gesture(name)))
         queue = module("queueHandler", eventQueue=nvda.queue, isPendingItems=lambda q: bool(q), queueFunction=lambda q, f, *a, **k: q.append((f, a, k)))
-        event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events)
-        api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret)
+        event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events, queueEvent=lambda name, obj: nvda.queued_events.append((name, obj)))
+        desktop = module("desktop", objectWithFocus=lambda: nvda.real_focus)
+        api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret, getDesktopObject=lambda: desktop, setFocusObject=nvda.set_focus)
         plugin = module("globalPluginHandler", GlobalPlugin=GlobalPlugin)
         synth = module("synthDriverHandler", synthDoneSpeaking=Action(), synthIndexReached=Action(), pre_synthSpeak=Action())
         nvwave = module("nvwave", decide_playWaveFile=Decider())
@@ -96,9 +103,20 @@ class Nvda:
             "speech": speech, "speech.extensions": extensions, "inputCore": input_core, "keyboardHandler": keyboard,
             "queueHandler": queue, "eventHandler": event_handler, "api": api, "globalPluginHandler": plugin,
             "synthDriverHandler": synth, "nvwave": nvwave,
+            "exceptions": module("exceptions", CallCancelled=CallCancelled),
+            "watchdog": module("watchdog", isAttemptingRecovery=False),
+            "winUser": module("winUser", GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
+            "logHandler": module("logHandler", log=module("log", info=nvda.logged.append)),
             "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret"),
             "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
+
+    def set_focus(self, obj):
+        """NVDA's `api.setFocusObject`: the watchdog can cancel a COM call inside it."""
+        if self.cancel_focus:
+            raise CallCancelled("COM call cancelled")
+        self.focus = obj
+        return True
 
     def on_emulate(self, gesture):
         """What the fake NVDA does with an emulated key, like NVDA's executeGesture: run the deciders, then queue the script."""

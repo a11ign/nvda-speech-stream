@@ -42,15 +42,15 @@ class ChangeSender:
     """
 
     def __init__(self, send, clock):
-        self._send = send  # send(document, count)
+        self._send = send  # send(document, count, ms)
         self._clock = clock
         self._lock = threading.Lock()
-        self._pending = {}  # document number -> its newest count, not yet sent
+        self._pending = {}  # document number -> (its newest count, what reading that change took), not yet sent
         self._sent_at = float("-inf")
 
-    def changed(self, document, count):
+    def changed(self, document, count, ms):
         with self._lock:
-            self._pending[document] = count
+            self._pending[document] = (count, ms)
         self.poll()
 
     def poll(self):
@@ -60,8 +60,8 @@ class ChangeSender:
                 return
             self._sent_at = now
             pending, self._pending = self._pending, {}
-            for document, count in pending.items():
-                self._send(document, count)
+            for document, (count, ms) in pending.items():
+                self._send(document, count, ms)
 
 
 def _utf16_length(text):

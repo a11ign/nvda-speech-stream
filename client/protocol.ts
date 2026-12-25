@@ -11,7 +11,8 @@ export const EVENT_FIELDS = {
   cancel: [],
   event: ["name", "source"],
   buffer: ["state", "document", "mode"],
-  bufferChange: ["document", "count"],
+  bufferChange: ["document", "count", "ms"],
+  focusRetaken: ["reason"],
   sound: ["file"],
   synthSpeak: ["indexes"],
   index: ["index"],
@@ -44,7 +45,7 @@ export interface SourceObject {
   error?: string;
   /** On speech, when the focus has a ready virtual buffer (A11-964). */
   buffer?: BufferAtSpeech;
-  /** On the first speech of the `downArrow` that starts a read-through, with the setting `bufferSnapshot`. */
+  /** On the first speech of the `downArrow` that starts a read-through, with the setting `bufferRecording`. */
   snapshot?: BufferSnapshot;
 }
 
@@ -113,7 +114,8 @@ export type StreamEvent =
   /** The focused document's buffer changed. `ready` is NVDA's `isReady and not isLoading`; `document` numbers each document. */
   | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null; mode: NvdaMode })
   /** A ready buffer's content changed; `count` is its changes so far. Changes under 20 ms apart are one event. */
-  | (Base & { type: "bufferChange"; document: number; count: number })
+  | (Base & { type: "bufferChange"; document: number; count: number; ms: number })
+  | (Base & { type: "focusRetaken"; reason: string })
   /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
   | (Base & { type: "sound"; file: string })
   /** The synthesiser was handed an utterance that ends at these indexes, and later said it reached one. */

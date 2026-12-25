@@ -303,7 +303,7 @@ def frame_commands():
 
 
 class TheBuffer(PluginCase):
-    settings = '{"commands": true, "bufferSnapshot": true}'
+    settings = '{"commands": true, "bufferRecording": true}'
 
     def load(self, *items, caret=0):
         buffer = self.nvda.modules["virtualBuffers"].VirtualBuffer(items or ("Search", "Trending"), caret)
@@ -445,18 +445,68 @@ class TheBuffer(PluginCase):
         self.assertIs(buffers._handleUpdate, ORIGINAL_UPDATE)
 
 
-class SnapshotOff(PluginCase):
-    settings = '{"commands": true, "bufferSnapshot": false}'
+class RecordingOff(PluginCase):
+    settings = '{"commands": true}'
 
-    def test_with_the_setting_off_no_speech_holds_a_snapshot(self):
-        self.nvda.focus.treeInterceptor = self.nvda.modules["virtualBuffers"].VirtualBuffer()
+    def test_off_by_default_nvdas_update_method_is_its_own_and_no_buffer_is_read(self):
+        self.assertIs(self.nvda.modules["virtualBuffers"].VirtualBuffer._handleUpdate, ORIGINAL_UPDATE)
+        buffer = self.nvda.modules["virtualBuffers"].VirtualBuffer()
+        buffer.makeTextInfo = lambda position: self.fail("the buffer was read with the recording off")
+        self.nvda.focus.treeInterceptor = self.nvda.caret = buffer
         self.nvda.scripts = {"downArrow": lambda: self.say("line")}
         self.press("control+home", 1)
         self.press("downArrow", 2)
         self.pump_until("scriptDone", 2)
         (event,) = self.queued("speech")
-        self.assertNotIn("snapshot", event["source"])
-        self.assertIn("buffer", event["source"])
+        self.assertEqual(("buffer" in event["source"], "snapshot" in event["source"]), (False, False))
+        self.assertEqual(self.queued("error"), [])
+
+
+class LostFocus(PluginCase):
+    def take_focus(self, obj):
+        """As NVDA's `executeEvent` does: what `setFocusObject` raises is logged there, and the event is dropped."""
+        try:
+            return self.nvda.modules["api"].setFocusObject(obj)
+        except self.nvda.modules["exceptions"].CallCancelled:
+            return None
+
+    def test_a_cancelled_gain_focus_is_taken_again_once_and_logged(self):
+        self.nvda.cancel_focus = True
+        self.take_focus(self.nvda.real_focus)
+        self.pump_until("focusRetaken")
+        ((name, obj),) = self.nvda.queued_events
+        self.assertEqual((name, obj), ("gainFocus", self.nvda.real_focus))
+        self.take_focus(obj)  # cancelled again
+        self.nvda.run_queue()
+        self.assertEqual((len(self.nvda.queued_events), len(self.nvda.logged)), (1, 1))
+
+    def test_after_a_focus_is_taken_a_later_cancel_is_answered_again(self):
+        for _ in range(2):
+            self.nvda.cancel_focus = True
+            self.take_focus(self.nvda.real_focus)
+            self.nvda.run_queue()
+            self.nvda.cancel_focus = False
+            self.take_focus(self.nvda.real_focus)
+        self.assertEqual(len(self.nvda.queued_events), 2)
+
+    def test_after_a_freeze_the_focus_is_taken_again_only_if_the_foreground_window_has_none(self):
+        watchdog = self.nvda.modules["watchdog"]
+        for foreground, expected in ((1, 0), (2, 1)):
+            self.nvda.focus.windowHandle, self.nvda.foreground = 1, foreground
+            watchdog.isAttemptingRecovery = True
+            time.sleep(0.05)
+            watchdog.isAttemptingRecovery = False
+            deadline = time.time() + 0.3
+            while time.time() < deadline:
+                self.nvda.run_queue()
+                time.sleep(0.01)
+            self.assertEqual(len(self.nvda.queued_events), expected)
+
+    def test_terminate_puts_nvdas_function_back(self):
+        api = self.nvda.modules["api"]
+        self.assertNotEqual(api.setFocusObject, self.nvda.set_focus)
+        self.plugin.terminate()
+        self.assertEqual(api.setFocusObject, self.nvda.set_focus)
 
 
 class Mode(PluginCase):

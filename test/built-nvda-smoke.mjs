@@ -129,6 +129,18 @@ async function readFromTheTop(client, mode) {
   assert.ok(client.phraseLog(line).join(" ").includes("A line above the editor."), "the page's own line was not read");
 }
 
+const FOCUS_LINES = /Starting freeze recovery|Recovered from freeze|CallCancelled|error executing event: gainFocus|taking the focus again/;
+
+/** For a run that passed too: what NVDA's watchdog did, and what the recording cost on NVDA's main thread (A11-964). */
+function report(seen) {
+  const lines = readFileSync(NVDA_LOG, "utf8").split("\n").filter((line) => FOCUS_LINES.test(line));
+  console.log(`NVDA's log, freezes and lost focus: ${lines.length} lines\n${lines.join("\n")}`);
+  const cost = (name, values) => console.log(`${name}: ${values.length} reads, most ${Math.max(0, ...values)} ms`);
+  cost("bufferChange", seen.filter((event) => event.type === "bufferChange").map((event) => event.ms));
+  cost("source.buffer", seen.flatMap((event) => event.source?.buffer?.ms ?? []));
+  cost("source.snapshot", seen.flatMap((event) => event.source?.snapshot?.ms ?? []));
+}
+
 /** What a failed run cannot be explained without: whether NVDA still answers, what window holds the focus, and NVDA's log. */
 async function explain(client) {
   const said = async (what, read) => {
@@ -169,6 +181,7 @@ try {
   edge = openEdge(EDITOR_PAGE);
   await pageLoaded(client, focusBack.seq);
   await editorOnLoad(client, seen);
+  report(seen);
   console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change and an editor focused on load");
   client.close();
 } catch (error) {

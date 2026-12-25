@@ -67,11 +67,11 @@ class BufferRecording(unittest.TestCase):
 
         self.recording = recording
         self.now, self.sent = 0.0, []
-        self.sender = recording.ChangeSender(lambda document, count: self.sent.append((self.now, document, count)), lambda: self.now)
+        self.sender = recording.ChangeSender(lambda document, count, ms: self.sent.append((self.now, document, count)), lambda: self.now)
 
     def test_changes_less_than_20_ms_apart_are_one_event_with_the_newest_count(self):
         for self.now, count in ((0.0, 1), (5.0, 2), (12.0, 3)):
-            self.sender.changed(1, count)
+            self.sender.changed(1, count, 0.1)
         self.now = 19.0
         self.sender.poll()
         self.assertEqual(self.sent, [(0.0, 1, 1)])
@@ -83,9 +83,9 @@ class BufferRecording(unittest.TestCase):
     def test_a_buffer_that_never_stops_is_still_reported_and_each_document_keeps_its_count(self):
         for step in range(10):
             self.now = step * 15.0
-            self.sender.changed(1, step + 1)
+            self.sender.changed(1, step + 1, 0.1)
         self.assertGreater(len(self.sent), 3)
-        self.sender.changed(2, 1)
+        self.sender.changed(2, 1, 0.1)
         self.now += 20.0
         self.sender.poll()
         self.assertEqual({(document, count) for _, document, count in self.sent[-2:]}, {(1, 10), (2, 1)})

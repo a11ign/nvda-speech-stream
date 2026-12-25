@@ -25,7 +25,7 @@ DEFAULTS = {
     "settleMs": 150,
     "bufferLimit": 5000,
     "heartbeatMs": 1000,
-    "bufferSnapshot": True,  # the whole buffer's text and fields as each read-through starts (A11-964)
+    "bufferRecording": False,  # the buffer's changes, the cursor and the snapshot a read-through starts with (A11-964)
     "token": "",  # the session's secret: no client is let in without it, and none at all while it is empty
 }
 
@@ -38,7 +38,8 @@ EVENT_FIELDS = {
     "cancel": [],
     "event": ["name", "source"],
     "buffer": ["state", "document", "mode"],
-    "bufferChange": ["document", "count"],
+    "bufferChange": ["document", "count", "ms"],
+    "focusRetaken": ["reason"],
     "sound": ["file"],
     "synthSpeak": ["indexes"],
     "index": ["index"],

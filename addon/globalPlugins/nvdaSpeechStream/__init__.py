@@ -24,9 +24,15 @@ NVDA_NAMES = {
     "inputCore.py": ["decide_executeGesture", "manager", "emulateGesture", "executeScript"],
     "synthDriverHandler.py": ["synthDoneSpeaking", "synthIndexReached", "pre_synthSpeak"],
     "nvwave.py": ["decide_playWaveFile"],
-    "eventHandler.py": ["isPendingEvents"],
+    "eventHandler.py": ["isPendingEvents", "queueEvent"],
+    # a focus NVDA's watchdog took from it: see `_retake_focus`
+    "exceptions.py": ["CallCancelled"],
+    "watchdog.py": ["isAttemptingRecovery"],
+    "winUser.py": ["getForegroundWindow", "getAncestor", "GA_ROOT"],
+    "NVDAObjects/__init__.py": ["objectWithFocus"],
+    "logHandler.py": ["log"],
     "queueHandler.py": ["eventQueue", "isPendingItems", "queueFunction"],
-    "api.py": ["getFocusObject", "getCaretObject"],
+    "api.py": ["getFocusObject", "getCaretObject", "setFocusObject", "getDesktopObject"],
     "browseMode.py": ["BrowseModeTreeInterceptor"],  # the documents that have a browse and a focus mode
     "treeInterceptorHandler.py": ["_get_passThrough"],  # the source of `passThrough`, which says which of the two
     # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
@@ -89,10 +95,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._buffer = ("none", None)
         self._document = 0
         self._interceptor = None
-        self._snapshot_wanted = settings["bufferSnapshot"]
+        self._recording = settings["bufferRecording"]  # off, none of the buffer recording runs
         self._read_armed = False
-        self._changes = recording.ChangeSender(lambda document, count: self._streamer.emit("bufferChange", document=document, count=count), self._streamer.now)
-        self._unwrap = None
+        self._changes = recording.ChangeSender(lambda document, count, ms: self._streamer.emit("bufferChange", document=document, count=count, ms=ms), self._streamer.now)
+        self._unwraps = []
+        self._froze = False
+        self._focus_retaken = False  # once, until a focus is taken again
         self._stopped = threading.Event()
         self._hooks = []
         self._streamer.start()
@@ -119,7 +127,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         ):
             point.register(handler)
             self._hooks.append((point, handler))
-        self._guard("_handleUpdate", self._wrap_updates)  # last, and on its own: without it speech is still streamed
+        # Last, and each on its own: without them speech is still streamed.
+        self._guard("setFocusObject", self._wrap_set_focus)
+        if self._recording:
+            self._guard("_handleUpdate", self._wrap_updates)
+
+    def _replace(self, owner, name, replacement):
+        """Puts `replacement` in the place of one of NVDA's functions, until `terminate`."""
+        original = getattr(owner, name)
+        setattr(owner, name, replacement)
+        self._unwraps.append(lambda: setattr(owner, name, original))
 
     def _wrap_updates(self):
         """NVDA has no extension point for a change to a buffer, so its one method that receives them is wrapped."""
@@ -133,8 +150,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             original(buffer)  # NVDA's own first, and outside our guard: what it raises is NVDA's
             plugin._guard("_handleUpdate", plugin._changed, buffer)
 
-        buffers._handleUpdate = handle_update
-        self._unwrap = lambda: setattr(buffers, "_handleUpdate", original)
+        self._replace(buffers, "_handleUpdate", handle_update)
 
     def terminate(self):
         self._stopped.set()
@@ -143,8 +159,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 point.unregister(handler)
             except Exception:
                 pass
-        if self._unwrap:
-            self._unwrap()
+        for unwrap in self._unwraps:
+            unwrap()
         self._streamer.stop()
         super().terminate()
 
@@ -178,6 +194,68 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         while not self._stopped.wait(POLL_SECONDS):
             self._guard("idle", self._tracker.poll)
             self._guard("bufferChange", self._changes.poll)
+            self._guard("focus", self._watch_for_recovery)
+
+    # --- a focus NVDA lost (A11-964) ----------------------------------------------------------------------------
+
+    def _wrap_set_focus(self):
+        """When NVDA's watchdog cancels a COM call inside `setFocusObject`, NVDA logs the `gainFocus` as an error and drops it
+        before any plugin sees it. It then has no focus object, and so no document, until the focus moves again."""
+        import api
+        import exceptions
+
+        original = api.setFocusObject
+        plugin = self
+
+        def set_focus(obj):
+            try:
+                taken = original(obj)
+            except exceptions.CallCancelled:
+                plugin._guard("setFocusObject", plugin._retake_focus, "setting it was cancelled")
+                raise  # NVDA's to log, as before
+            if taken:
+                plugin._focus_retaken = False
+            return taken
+
+        self._replace(api, "setFocusObject", set_focus)
+
+    def _watch_for_recovery(self):
+        """On the poll thread, which runs while NVDA's main thread is stuck: a cancelled call may have been anywhere on the way
+        to a focus event, so once NVDA has recovered the focus is looked at."""
+        import watchdog
+
+        if watchdog.isAttemptingRecovery:
+            self._froze = True
+        elif self._froze:
+            self._froze = False
+            self._queue("focus", self._check_focus)
+
+    def _check_focus(self):
+        import api
+        import winUser
+
+        foreground = winUser.getForegroundWindow()
+        if foreground and winUser.getAncestor(api.getFocusObject().windowHandle, winUser.GA_ROOT) != foreground:
+            self._retake_focus("the foreground window has no focus object after a freeze")
+
+    def _retake_focus(self, reason):
+        if not self._focus_retaken:
+            self._focus_retaken = True
+            self._queue("focus", self._queue_real_focus, reason)  # queued: by then NVDA has left its recovery
+
+    def _queue_real_focus(self, reason):
+        """What NVDA itself does at start: asks Windows where the focus is, and queues that as a `gainFocus`."""
+        import api
+        import eventHandler
+        from logHandler import log
+
+        obj = api.getDesktopObject().objectWithFocus()
+        if not obj:
+            log.info(f"nvdaSpeechStream: {reason}, and there is no object with the focus to take")
+            return
+        log.info(f"nvdaSpeechStream: taking the focus again: {reason}")
+        self._streamer.emit("focusRetaken", reason=reason)
+        eventHandler.queueEvent("gainFocus", obj)
 
     # --- what NVDA tells us -------------------------------------------------------------------------------------
 
@@ -194,7 +272,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         raw, self._pending_raw = self._pending_raw, None
         _, text, commands = stream.serialise_sequence(sequence)
         trigger, source = self._resolve()
-        read = self._guard("buffer", self._buffer_now)
+        read = self._recording and self._guard("buffer", self._buffer_now)
         if read:
             source["buffer"] = read
         snapshot = self._guard("snapshot", self._take_snapshot_of_key, trigger)
@@ -248,7 +326,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         event = self._streamer.emit("gesture", key=key, isModifier=is_modifier, commandId=command_id)
         self._tracker.note("gesture", event["seq"], command_id, settle_ms)
         pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"]}
-        if not is_modifier:
+        if self._recording and not is_modifier:
             self._guard("snapshot", self._watch_for_read, pressed)
         if command_id is not None:
             self._keys.append(pressed)
@@ -323,9 +401,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
         focused = getattr(api.getFocusObject(), "treeInterceptor", None) is buffer
         document = self._focused_document(buffer) if focused else self._document_of(buffer)
+        started = time.perf_counter()
         document.changed(self._streamer.now(), self._text_length(buffer))
+        ms = round((time.perf_counter() - started) * 1000.0, 3)
         if document.number is not None:  # one the focus has never been in has no number a client could know it by
-            self._changes.changed(document.number, document.count)
+            self._changes.changed(document.number, document.count, ms)
 
     def _buffer_now(self):
         """What a speech event says of the buffer: the cursor, and the changes since the last speech event."""
@@ -349,8 +429,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._read_armed = True
         elif key == READS_WITH and self._read_armed and pressed["commandId"] is not None:
             self._read_armed = False
-            if self._snapshot_wanted:
-                pressed["snapshot"] = self._snapshot()
+            pressed["snapshot"] = self._snapshot()
 
     def _snapshot(self):
         """The buffer's text, fields and cursor, or why they could not be read: a read with no snapshot says so."""

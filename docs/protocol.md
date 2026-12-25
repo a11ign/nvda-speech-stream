@@ -37,7 +37,7 @@ connection is run.
 | `cancel` | none | NVDA cancelled speech (`speechCanceled`). |
 | `event` | `name`, `source` | NVDA has **run** one of its events on an object: `gainFocus`, `focusEntered`, `valueChange`, `documentLoadComplete`, `typedCharacter`, `liveRegionChange`, `alert`, `nameChange` or `stateChange`. The speech it caused comes before it. |
 | `buffer` | `state`, `document`, `mode` | The focused document's buffer changed: `loading`, `ready` (`isReady` and not `isLoading`) or `none`. `document` numbers each document seen, and is `null` for `none`. A document that is not a virtual buffer is `ready` at once. |
-| `bufferChange` | `document`, `count` | The content of a ready virtual buffer changed (`VirtualBuffer._handleUpdate`, which the add-on wraps). `document` is the number `buffer` uses, and `count` is how many changes that document's buffer has had. Changes less than 20 ms apart are sent as one event with the newest count. It does not earn a `settled` or delay an `idle`. |
+| `bufferChange` | `document`, `count`, `ms` | The content of a ready virtual buffer changed (`VirtualBuffer._handleUpdate`, which the add-on wraps). `document` is the number `buffer` uses, and `count` is how many changes that document's buffer has had. Changes less than 20 ms apart are sent as one event with the newest count. `ms` is what reading the newest change took on NVDA's main thread. Sent only with the setting `bufferRecording`. It does not earn a `settled` or delay an `idle`. |
 | `sound` | `file` | NVDA played a wave file. `focusMode.wav` and `browseMode.wav` are played for mode changes, which it does not speak. They are not a sign of the mode: see `mode` below. |
 | `synthSpeak` | `indexes` | The synthesiser was handed an utterance that ends at these indexes (`pre_synthSpeak`). |
 | `index` | `index` | The synthesiser reached this index (`synthIndexReached`): the audio has got that far. A cancelled index is never reached, and the `silence` synthesiser reports none. |
@@ -47,6 +47,7 @@ connection is run.
 | `pong` | `id`, `mode` | The answer to a `ping`, from NVDA's main thread. |
 | `dropped` | `count`, `fromSeq`, `toSeq` | The sender's buffer was full and the oldest events were lost. Its own `seq` is `toSeq`, a number the lost events no longer use. |
 | `heartbeat` | none | Nothing else was sent for `heartbeatMs`. The client treats a longer silence as a half-open socket. It comes from a thread of its own, so it does **not** show that NVDA is alive: `ping` does. |
+| `focusRetaken` | `reason` | NVDA's watchdog cancelled a COM call while NVDA was taking the focus, or after a freeze the foreground window had no focus object, so the add-on queued a `gainFocus` for where Windows says the focus is. Once, until a focus is taken. |
 | `error` | `where`, `message`, `commandId` | A handler in the add-on failed (speech is never affected), or a command or a connection was refused. |
 
 ### `mode`
@@ -82,7 +83,7 @@ mode either. An answer is only as late as NVDA's queue: browser events still on 
 
 ### The buffer on `speech`
 
-When the focus has a ready virtual buffer, `source` also holds `buffer`. Its times are on the clock of `t` and its offsets are NVDA's buffer offsets.
+With the setting `bufferRecording`, and when the focus has a ready virtual buffer, `source` also holds `buffer`. Its times are on the clock of `t` and its offsets are NVDA's buffer offsets.
 
 | field | meaning |
 |---|---|
@@ -93,7 +94,7 @@ When the focus has a ready virtual buffer, `source` also holds `buffer`. Its tim
 | `offset` | The cursor. A key's speech is made where the key before it left the cursor, so this is the cursor after the previous key. |
 | `ms` | Milliseconds spent reading this. |
 
-With the setting `bufferSnapshot`, the first speech of a client's first `downArrow` after a `control+home` also holds `source.snapshot`:
+With the same setting, the first speech of a client's first `downArrow` after a `control+home` also holds `source.snapshot`:
 the buffer as that key found it, before it ran. `text` (`textTruncated` when over 100,000 characters), `controls` (each control field's
 `role`, `name`, `level`, `landmark`, `states`, and the offsets it starts `at` and `end`s at; 400 are kept and `controlsDropped` counts the
 rest), `changes`, `offset`, `t` and `ms`. When the buffer could not be read it holds `error` and `ms` alone. **It holds the page's text.**
@@ -127,7 +128,7 @@ A JSON file, `settings.json`, in the add-on's folder. A missing file or a value 
 | `settleMs` | `150` | The quiet window of `idle`. |
 | `bufferLimit` | `5000` | Events held for the sender; beyond it the oldest are dropped and counted. |
 | `heartbeatMs` | `1000` | The longest the sender stays silent. |
-| `bufferSnapshot` | `true` | Put the whole buffer on the speech that starts a read-through (`source.snapshot`, above). |
+| `bufferRecording` | `false` | Record the buffer: `bufferChange`, `source.buffer` and `source.snapshot` (above). Off, none of it runs. The snapshot took 62 to 77 ms of NVDA's main thread on one large page. |
 | `token` | empty | The session's secret, the client's first line. While it is empty no client is let in. |
 
 ## Messages from the client
