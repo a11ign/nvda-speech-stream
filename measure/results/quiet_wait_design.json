@@ -1,0 +1,175 @@
+{
+ "ticket": "A11-969",
+ "worker": "0.30.14",
+ "comparedBuild": 51824972782,
+ "recordingBuild": 51822856618,
+ "recordings": [
+  {
+   "box": "a11y-worker-6",
+   "port": 18104,
+   "ownPressAtOnce": true
+  },
+  {
+   "box": "a11y-worker-6",
+   "port": 18104,
+   "ownPressAtOnce": false
+  },
+  {
+   "box": "a11y-worker-6",
+   "port": 18102,
+   "ownPressAtOnce": false
+  },
+  {
+   "box": "a11y-worker-6",
+   "port": 18142,
+   "ownPressAtOnce": false
+  },
+  {
+   "box": "a11y-worker-6",
+   "port": 18155,
+   "ownPressAtOnce": false
+  },
+  {
+   "box": "a11y-worker-7",
+   "port": 18170,
+   "ownPressAtOnce": false
+  },
+  {
+   "box": "a11y-worker-7",
+   "port": 18107,
+   "ownPressAtOnce": false
+  },
+  {
+   "box": "a11y-worker-7",
+   "port": 18153,
+   "ownPressAtOnce": false
+  },
+  {
+   "box": "a11y-worker-7",
+   "port": 18164,
+   "ownPressAtOnce": false
+  }
+ ],
+ "pages": [
+  {
+   "port": 18102,
+   "kind": "gov",
+   "group": "failing",
+   "served": "440e5285964a6e24e945f3396dd1156f1f031384dc5b650a48876485d1bfdb37",
+   "url": "http://pages:18102/",
+   "box": "a11y-worker-12",
+   "firstBackend": "guidepup",
+   "passes": 4
+  },
+  {
+   "port": 18104,
+   "kind": "gov",
+   "group": "failing",
+   "served": "ff9d05f3595c1794d13479b07b84cd9899b59a50efa7509080a506ba7291181f",
+   "url": "http://pages:18104/",
+   "box": "a11y-worker-13",
+   "firstBackend": "own",
+   "passes": 4
+  },
+  {
+   "port": 18142,
+   "kind": "commerce",
+   "group": "failing",
+   "served": "1cda8dbb84ca33dcaea006eafae1ebc9a774b87a26840df2115785d3fce7b2b6",
+   "url": "http://pages:18142/",
+   "box": "a11y-worker-14",
+   "firstBackend": "guidepup",
+   "passes": 4
+  },
+  {
+   "port": 18155,
+   "kind": "gov",
+   "group": "failing",
+   "served": "3ee61c49d4fabf889b26f29addac9c5c19e78cc344c036371884e3d1cf32e913",
+   "url": "http://pages:18155/",
+   "box": "a11y-worker-12",
+   "firstBackend": "own",
+   "passes": 4
+  },
+  {
+   "port": 18170,
+   "kind": "commerce",
+   "group": "failing",
+   "served": "5945fcad60cf75ad9e3eb325d959c3f3df4fc29dcdbe98ea6771d321b38c29e4",
+   "url": "http://pages:18170/",
+   "box": "a11y-worker-13",
+   "firstBackend": "guidepup",
+   "passes": 4
+  },
+  {
+   "port": 18107,
+   "kind": "education",
+   "group": "failing",
+   "served": "e58f62ded5c2067bfc9ed958174aa9d8bbab5fd74c03ee193056495e7e635113",
+   "url": "http://pages:18107/",
+   "box": "a11y-worker-8",
+   "firstBackend": "own",
+   "passes": 6
+  },
+  {
+   "port": 18153,
+   "kind": "gov",
+   "group": "failing",
+   "served": "0d659f261d180211ed4dca067c1ae8dc060324061962e31ccf9434aae8191e23",
+   "url": "http://pages:18153/",
+   "box": "a11y-worker-9",
+   "firstBackend": "guidepup",
+   "passes": 6
+  },
+  {
+   "port": 18164,
+   "kind": "education",
+   "group": "failing",
+   "served": "82f909862c6f9bd91589ac6773a1aba41649c008233042e43b8f88a4533ff68f",
+   "url": "http://pages:18164/",
+   "box": "a11y-worker-10",
+   "firstBackend": "own",
+   "passes": 6
+  },
+  {
+   "port": 18106,
+   "kind": "education",
+   "group": "guard",
+   "served": "c187f6e865aeb94325926acedfea3aa899b8873a26a68e0cd6f1a4a83fd5a58b",
+   "url": "http://pages:18106/",
+   "box": "a11y-worker-16",
+   "firstBackend": "guidepup",
+   "passes": 4
+  },
+  {
+   "port": 18144,
+   "kind": "news",
+   "group": "guard",
+   "served": "d4404a77777c1afe6ec4f97edd713095f2ee8a26bc9bf2d503c65e274302906d",
+   "url": "http://pages:18144/",
+   "box": "a11y-worker-6",
+   "firstBackend": "own",
+   "passes": 4
+  },
+  {
+   "port": 18167,
+   "kind": "commerce",
+   "group": "guard",
+   "served": "d45d7d7befaa0bb1478520ed74f88b2ebc4b76e74dc12bf34d77e55260294504",
+   "url": "http://pages:18167/",
+   "box": "a11y-worker-11",
+   "firstBackend": "guidepup",
+   "passes": 4
+  },
+  {
+   "port": 18171,
+   "kind": "news",
+   "group": "guard",
+   "served": "5538e64bb328fa5de3d3e24344595267a112f217acf999215de2c41a6e945957",
+   "url": "http://pages:18171/",
+   "box": "a11y-worker-7",
+   "firstBackend": "own",
+   "passes": 4
+  }
+ ]
+}
