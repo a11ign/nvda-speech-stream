@@ -1,0 +1,1303 @@
+{
+ "captures": [
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045446Z-12f6d1",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 380.941,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045449Z-19ff96",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 370.559,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045453Z-2d12d1",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 3,
+   "secondTry": false,
+   "seconds": 370.606,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045458Z-29cde0",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 4,
+   "secondTry": false,
+   "seconds": 370.292,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045616Z-3b5534",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 5,
+   "secondTry": false,
+   "seconds": 369.238,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045734Z-3e5a07",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 6,
+   "secondTry": false,
+   "seconds": 368.74,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045738Z-179e3a",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 7,
+   "secondTry": false,
+   "seconds": 370.026,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045741Z-27c6ab",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 8,
+   "secondTry": false,
+   "seconds": 369.223,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045447Z-39afb2",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 171.514,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045451Z-104f1f",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 170.686,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045456Z-3c660c",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 3,
+   "secondTry": false,
+   "seconds": 173.346,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045615Z-12963d",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 4,
+   "secondTry": false,
+   "seconds": 169.357,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045618Z-17bf69",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 5,
+   "secondTry": false,
+   "seconds": 172.131,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045736Z-28a4e0",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 6,
+   "secondTry": false,
+   "seconds": 172.202,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045739Z-396dc5",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 7,
+   "secondTry": false,
+   "seconds": 170.08,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T045743Z-03bae4",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 8,
+   "secondTry": false,
+   "seconds": 169.627,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051113Z-343f94",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 367.952,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051118Z-2d12d1",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 365.546,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051124Z-03849d",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 3,
+   "secondTry": false,
+   "seconds": 369.986,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051128Z-3776a3",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 4,
+   "secondTry": false,
+   "seconds": 363.591,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051133Z-030565",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 5,
+   "secondTry": false,
+   "seconds": 367.364,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051143Z-11fb30",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 6,
+   "secondTry": false,
+   "seconds": 366.54,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051302Z-304584",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 7,
+   "secondTry": false,
+   "seconds": 367.159,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051420Z-394be1",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 8,
+   "secondTry": false,
+   "seconds": 367.085,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051111Z-0f52af",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 168.625,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051115Z-23c18e",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 167.943,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051122Z-00ceaa",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 3,
+   "secondTry": false,
+   "seconds": 167.577,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051126Z-354084",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 4,
+   "secondTry": false,
+   "seconds": 169.888,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051130Z-33772c",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 5,
+   "secondTry": false,
+   "seconds": 169.7,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051140Z-2fc6f2",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 6,
+   "secondTry": false,
+   "seconds": 169.289,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051145Z-0d2d1d",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 7,
+   "secondTry": false,
+   "seconds": 167.862,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261225T051419Z-1c1d2c",
+   "nvdaFresh": true,
+   "page": "18182",
+   "pass": 8,
+   "secondTry": false,
+   "seconds": 169.198,
+   "state": "counted",
+   "workerCode": "37e32ccdf48c6c70"
+  }
+ ],
+ "cutShortOnlyOwn": [],
+ "design": {
+  "boxes": 2,
+  "pages": 1,
+  "passes": 8
+ },
+ "emptyPages": {
+  "guidepup": 0,
+  "own": 0
+ },
+ "fifth": {
+  "captures": [
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225324Z-16bf70",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 1,
+    "secondTry": false,
+    "seconds": 368.78,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225327Z-166319",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 2,
+    "secondTry": false,
+    "seconds": 370.766,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225330Z-28f705",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 3,
+    "secondTry": false,
+    "seconds": 365.102,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225333Z-3471c2",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 4,
+    "secondTry": false,
+    "seconds": 377.956,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225325Z-351d74",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 1,
+    "secondTry": false,
+    "seconds": 171.707,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225329Z-0a8869",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 2,
+    "secondTry": false,
+    "seconds": 173.894,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225332Z-08c561",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 3,
+    "secondTry": false,
+    "seconds": 174.202,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-7",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225335Z-16a858",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 4,
+    "secondTry": false,
+    "seconds": 171.921,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225807Z-2fe86e",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 1,
+    "secondTry": false,
+    "seconds": 367.385,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225811Z-14d1d2",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 2,
+    "secondTry": false,
+    "seconds": 365.172,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225814Z-17a71b",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 3,
+    "secondTry": false,
+    "seconds": 366.423,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "guidepup",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225817Z-228cc8",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 4,
+    "secondTry": false,
+    "seconds": 366.326,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225806Z-0c0382",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 1,
+    "secondTry": false,
+    "seconds": 166.633,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225809Z-177e24",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 2,
+    "secondTry": false,
+    "seconds": 181.373,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225812Z-34fa5d",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 3,
+    "secondTry": false,
+    "seconds": 183.844,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   },
+   {
+    "backend": "own",
+    "box": "a11y-worker-9",
+    "emptyPage": false,
+    "incomplete": [
+     "landmarks",
+     "links"
+    ],
+    "job": "fj-20261224T225815Z-36771c",
+    "nvdaFresh": true,
+    "page": "18182",
+    "pass": 4,
+    "secondTry": false,
+    "seconds": 169.28,
+    "state": "counted",
+    "workerCode": "37e32ccdf48c6c70"
+   }
+  ],
+  "design": {
+   "boxes": 2,
+   "pages": 4,
+   "passes": 4
+  },
+  "page": {
+   "boxes": [
+    "a11y-worker-7",
+    "a11y-worker-9"
+   ],
+   "fields": {
+    "transcript": {
+     "decidedBy": [
+      "missing"
+     ],
+     "guidepupPairs": [
+      5,
+      12
+     ],
+     "missing": 1,
+     "new": 0,
+     "ownPairs": [
+      19,
+      32
+     ],
+     "p": 0.1786,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 33,
+   "incomplete": false,
+   "result": "no match"
+  },
+  "saving": 0.5275
+ },
+ "incomplete": false,
+ "pages": {
+  "18182": {
+   "boxes": [
+    "a11y-worker-7",
+    "a11y-worker-9"
+   ],
+   "fields": {
+    "transcript": {
+     "decidedBy": [
+      "new",
+      "moreDifferent"
+     ],
+     "guidepupPairs": [
+      7,
+      56
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      66,
+      128
+     ],
+     "p": 0.0086,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 33,
+   "incomplete": false,
+   "result": "no match"
+  }
+ },
+ "saving": {
+  "overall": 0.5395,
+  "pairs": 16,
+  "perBox": {
+   "a11y-worker-7": 0.539,
+   "a11y-worker-9": 0.54
+  },
+  "perPage": {
+   "18182": 0.5395
+  },
+  "seconds": {
+   "guidepup": 5904.8,
+   "own": 2719.0
+  }
+ },
+ "starts": [
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045446Z-12f6d1",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 9.7,
+   "page": "18182",
+   "restarts": 1,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045447Z-39afb2",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.7,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045449Z-19ff96",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.7,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045451Z-104f1f",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045453Z-2d12d1",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.7,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045456Z-3c660c",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.6,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045458Z-29cde0",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045615Z-12963d",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045616Z-3b5534",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045618Z-17bf69",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.4,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045734Z-3e5a07",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045736Z-28a4e0",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045738Z-179e3a",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.2,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045739Z-396dc5",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.4,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045741Z-27c6ab",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.7,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-7",
+   "english": true,
+   "job": "fj-20261225T045743Z-03bae4",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.6,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051111Z-0f52af",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 5.4,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051113Z-343f94",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 6.1,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051115Z-23c18e",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.7,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051118Z-2d12d1",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051122Z-00ceaa",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.6,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051124Z-03849d",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.6,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051126Z-354084",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.4,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051128Z-3776a3",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.6,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051130Z-33772c",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.4,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051133Z-030565",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.7,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051140Z-2fc6f2",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051143Z-11fb30",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.6,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051145Z-0d2d1d",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.4,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051302Z-304584",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  },
+  {
+   "backend": "own",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051419Z-1c1d2c",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": false
+  },
+  {
+   "backend": "guidepup",
+   "box": "a11y-worker-9",
+   "english": true,
+   "job": "fj-20261225T051420Z-394be1",
+   "nvdaFresh": true,
+   "nvdaStartSeconds": 4.5,
+   "page": "18182",
+   "restarts": 0,
+   "state": "counted",
+   "unaskedEnglish": null
+  }
+ ],
+ "unstartedJobs": [],
+ "verdict": "no match"
+}
