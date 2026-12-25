@@ -7,9 +7,11 @@ import time
 import unittest
 from pathlib import Path
 
-from nvda_stubs import Gesture, Nvda, Obj
+from nvda_stubs import Gesture, Named, Nvda, Obj, VirtualBuffer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "globalPlugins"))
+
+ORIGINAL_UPDATE = VirtualBuffer._handleUpdate
 
 
 class PluginCase(unittest.TestCase):
@@ -291,6 +293,170 @@ class Telemetry(PluginCase):
     def test_the_priority_of_speech_is_kept(self):
         self.say("alert", priority=type("P", (), {"name": "NOW"})())
         self.assertEqual(self.queued("speech")[0]["priority"], "NOW")
+
+
+def frame_commands():
+    """The field commands NVDA puts around a frame's text."""
+    field = {"role": Named("FRAME"), "name": "Search", "states": [Named("CLICKABLE")]}
+    start = type("Command", (), {"command": "controlStart", "field": field})()
+    return start, type("Command", (), {"command": "controlEnd", "field": None})()
+
+
+class TheBuffer(PluginCase):
+    settings = '{"commands": true, "bufferSnapshot": true}'
+
+    def load(self, *items, caret=0):
+        buffer = self.nvda.modules["virtualBuffers"].VirtualBuffer(items or ("Search", "Trending"), caret)
+        self.nvda.focus.treeInterceptor = self.nvda.caret = buffer
+        return buffer
+
+    def said(self):
+        self.say("x")
+        return self.queued("speech")[-1]["source"]
+
+    def test_a_change_runs_nvdas_method_first_and_is_counted_timed_and_measured_per_document(self):
+        first = self.load("Search")
+        first._handleUpdate()
+        first.items = ["Search", "", "Trending"]
+        first._handleUpdate()
+        self.assertEqual(first.updates, 2)
+        read = self.said()["buffer"]
+        self.assertEqual((read["changes"], [length for _, length in read["since"]], read["omitted"]), (2, [6, 14], 0))
+        self.assertLessEqual(read["since"][0][0], read["since"][1][0])
+        self.assertLessEqual(read["since"][1][0], read["t"])
+        second = self.load("Other")
+        second._handleUpdate()
+        read_second = self.said()["buffer"]
+        self.assertEqual((read_second["changes"], read_second["document"] != read["document"]), (1, True))
+        self.nvda.focus.treeInterceptor = self.nvda.caret = first
+        again = self.said()["buffer"]
+        self.assertEqual((again["changes"], again["since"]), (2, []))
+
+    def test_a_buffer_change_names_the_document_the_buffer_event_names(self):
+        buffer = self.load()
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer")
+        buffer._handleUpdate()
+        self.pump_until("bufferChange")
+        (change,) = self.queued("bufferChange")
+        self.assertEqual((change["document"], change["count"]), (self.queued("buffer")[0]["document"], 1))
+
+    def test_a_change_before_the_focus_is_ever_in_a_document_is_counted_and_takes_no_number(self):
+        buffer = self.nvda.modules["virtualBuffers"].VirtualBuffer()
+        buffer._handleUpdate()
+        self.assertEqual(self.queued("bufferChange"), [])
+        self.nvda.focus.treeInterceptor = buffer
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer")
+        self.assertEqual(self.queued("buffer")[0]["document"], 1)
+        self.assertEqual(self.said()["buffer"]["changes"], 1)
+
+    def test_a_document_the_focus_comes_back_to_has_one_number_in_speech_and_in_buffer(self):
+        first = self.load()
+        self.said()
+        self.load("Other")
+        self.said()
+        self.nvda.focus.treeInterceptor = self.nvda.caret = first
+        number = self.said()["buffer"]["document"]
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer")
+        self.assertEqual((number, self.queued("buffer")[-1]["document"]), (3, 3))
+
+    def test_an_unloaded_buffer_is_not_counted(self):
+        buffer = self.load()
+        buffer.VBufHandle = None
+        buffer._handleUpdate()
+        self.assertEqual((buffer.updates, self.queued("bufferChange")), (1, []))
+
+    def test_speech_says_where_the_cursor_is_and_only_in_a_ready_buffer(self):
+        buffer = self.load(caret=7)
+        self.assertEqual(self.said()["buffer"]["offset"], 7)
+        buffer.isLoading, buffer.isReady = True, False
+        self.assertNotIn("buffer", self.said())
+        del self.nvda.focus.treeInterceptor
+        self.assertNotIn("buffer", self.said())
+
+    def test_a_buffer_that_cannot_be_read_leaves_speech_whole_and_says_so(self):
+        buffer = self.load()
+        buffer.makeTextInfo = lambda position: 1 / 0
+        buffer._handleUpdate()
+        source = self.said()
+        self.assertEqual((source["role"], "buffer" in source, buffer.updates), ("LINK", False, 1))
+        self.assertEqual({e["where"] for e in self.queued("error")}, {"_handleUpdate", "buffer"})
+
+    def read(self, *keys, buffer=None):
+        """Client keys in order, each saying one utterance, and the `source` of each utterance."""
+        buffer = buffer or self.load()
+        for number, key in enumerate(keys, start=len(self.queued("scriptDone")) + 1):
+
+            def script(key=key):
+                buffer.items = ["changed by " + key]
+                self.say(key)
+                self.say(key + " again")
+
+            self.nvda.scripts = {key: script}
+            self.press(key, number)
+            self.pump_until("scriptDone", number)
+        return [e["source"] for e in self.queued("speech")]
+
+    def test_the_buffer_is_snapshotted_once_per_read_before_its_first_down_arrow_runs(self):
+        start, end = frame_commands()
+        buffer = self.load("Top", start, "\U0001F600", end, "Trending", caret=3)
+        sources = self.read("downArrow", "control+home", "h", "downArrow", "downArrow", buffer=buffer)
+        holding = [index for index, source in enumerate(sources) if "snapshot" in source]
+        self.assertEqual(holding, [6])  # the first utterance of the first downArrow after control+home, and only that one
+        snapshot = sources[6]["snapshot"]
+        self.assertEqual(snapshot["text"], "changed by h")  # as `h` left it: before this downArrow's script ran
+        self.assertEqual((snapshot["offset"], snapshot["textTruncated"], snapshot["controlsDropped"]), (3, False, 0))
+        self.assertIsInstance(snapshot["ms"], float)
+        self.assertEqual(len([s for s in self.read("control+home", "downArrow", buffer=buffer) if "snapshot" in s]), 2)  # once per read
+
+    def test_a_snapshot_holds_the_text_and_each_control_with_its_offsets(self):
+        start, end = frame_commands()
+        buffer = self.load("Top", start, "\U0001F600", end, "Trending")
+        self.press("control+home", 1)
+        self.pump_until("scriptDone")
+        self.nvda.scripts = {"downArrow": lambda: self.say("line")}
+        self.press("downArrow", 2)
+        self.pump_until("scriptDone", 2)
+        snapshot = self.queued("speech")[-1]["source"]["snapshot"]
+        self.assertEqual(snapshot["text"], "Top\U0001F600Trending")
+        (frame,) = snapshot["controls"]
+        self.assertEqual((frame["role"], frame["name"], frame["states"], frame["at"], frame["end"]), ("FRAME", "Search", ["CLICKABLE"], 3, 5))
+
+    def test_a_failing_snapshot_leaves_the_key_and_its_speech_intact_and_says_why(self):
+        buffer = self.load()
+        buffer.makeTextInfo = lambda position: 1 / 0
+        sources = self.read("control+home", "downArrow", buffer=buffer)
+        (snapshot,) = [s["snapshot"] for s in sources if "snapshot" in s]
+        self.assertEqual(len(sources), 4)
+        self.assertIn("ZeroDivisionError", snapshot["error"])
+
+    def test_a_down_arrow_pressed_by_hand_is_not_snapshotted(self):
+        self.load()
+        for name in ("control+home", "downArrow"):
+            self.press_by_hand(name).executeScript(lambda: self.say(name))
+        self.assertNotIn("snapshot", self.queued("speech")[-1]["source"])
+
+    def test_terminate_puts_nvdas_method_back(self):
+        buffers = self.nvda.modules["virtualBuffers"].VirtualBuffer
+        self.assertIsNot(buffers._handleUpdate, ORIGINAL_UPDATE)
+        self.plugin.terminate()
+        self.assertIs(buffers._handleUpdate, ORIGINAL_UPDATE)
+
+
+class SnapshotOff(PluginCase):
+    settings = '{"commands": true, "bufferSnapshot": false}'
+
+    def test_with_the_setting_off_no_speech_holds_a_snapshot(self):
+        self.nvda.focus.treeInterceptor = self.nvda.modules["virtualBuffers"].VirtualBuffer()
+        self.nvda.scripts = {"downArrow": lambda: self.say("line")}
+        self.press("control+home", 1)
+        self.press("downArrow", 2)
+        self.pump_until("scriptDone", 2)
+        (event,) = self.queued("speech")
+        self.assertNotIn("snapshot", event["source"])
+        self.assertIn("buffer", event["source"])
 
 
 class Mode(PluginCase):

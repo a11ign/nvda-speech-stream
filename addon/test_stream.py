@@ -3,6 +3,7 @@
 import json
 import re
 import socket
+import sys
 import tempfile
 import time
 import unittest
@@ -56,6 +57,46 @@ class Fixture(unittest.TestCase):
         self.assertEqual(stream.validate_event({"v": 1, "seq": 1, "t": 0}), "missing type")
         self.assertEqual(stream.validate_event({"v": 1, "seq": 1, "t": 0, "type": "idle"}), "idle lacks after")
         self.assertEqual(stream.validate_event({"v": 1, "seq": 1, "t": 0, "type": "nope"}), "unknown type nope")
+
+
+class BufferRecording(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "globalPlugins" / "nvdaSpeechStream"))
+        self.addCleanup(sys.path.pop, 0)
+        import recording
+
+        self.recording = recording
+        self.now, self.sent = 0.0, []
+        self.sender = recording.ChangeSender(lambda document, count: self.sent.append((self.now, document, count)), lambda: self.now)
+
+    def test_changes_less_than_20_ms_apart_are_one_event_with_the_newest_count(self):
+        for self.now, count in ((0.0, 1), (5.0, 2), (12.0, 3)):
+            self.sender.changed(1, count)
+        self.now = 19.0
+        self.sender.poll()
+        self.assertEqual(self.sent, [(0.0, 1, 1)])
+        self.now = 20.0
+        self.sender.poll()
+        self.sender.poll()
+        self.assertEqual(self.sent, [(0.0, 1, 1), (20.0, 1, 3)])
+
+    def test_a_buffer_that_never_stops_is_still_reported_and_each_document_keeps_its_count(self):
+        for step in range(10):
+            self.now = step * 15.0
+            self.sender.changed(1, step + 1)
+        self.assertGreater(len(self.sent), 3)
+        self.sender.changed(2, 1)
+        self.now += 20.0
+        self.sender.poll()
+        self.assertEqual({(document, count) for _, document, count in self.sent[-2:]}, {(1, 10), (2, 1)})
+
+    def test_changes_that_do_not_fit_are_counted(self):
+        document = self.recording.Document()
+        for number in range(self.recording.MAX_CHANGES + 3):
+            document.changed(float(number), number)
+        recent, omitted = document.take()
+        self.assertEqual((len(recent), omitted, recent[0], document.count), (200, 3, [3.0, 3], 203))
+        self.assertEqual(document.take(), ([], 0))
 
 
 class Settings(unittest.TestCase):
@@ -142,6 +183,15 @@ class Sending(unittest.TestCase):
             client, _ = connect(self, streamer)
             streamer.emit("audioDone")
             self.assertIn("audioDone", [e["type"] for e in read_events(client, 2)])
+
+    def test_a_lone_surrogate_from_a_page_is_sent_and_takes_nothing_else_with_it(self):
+        self.streamer.start()
+        client, _ = connect(self, self.streamer)
+        self.streamer.emit("sound", file="half \ud800")
+        self.streamer.emit("audioDone")
+        events = [e for e in read_events(client, 2) if e["type"] != "heartbeat"]
+        self.assertEqual([e["type"] for e in events], ["sound", "audioDone"])
+        self.assertEqual(events[0]["file"], "half \ud800")
 
     def test_an_error_while_sending_does_not_end_the_sender(self):
         self.streamer.start()

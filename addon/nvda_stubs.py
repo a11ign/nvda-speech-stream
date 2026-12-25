@@ -38,6 +38,33 @@ class BrowseModeTreeInterceptor:
     """NVDA's base of the documents that have a browse and a focus mode."""
 
 
+class TextInfo:
+    """What the add-on reads of an NVDA offsets TextInfo."""
+
+    def __init__(self, buffer, position):
+        length = len("".join(item for item in buffer.items if isinstance(item, str)))
+        self._startOffset, self._endOffset = (buffer.caret, buffer.caret) if position == "caret" else (0, length)
+        self._items = buffer.items
+
+    def getTextWithFields(self):
+        return list(self._items)
+
+
+class VirtualBuffer(BrowseModeTreeInterceptor):
+    """NVDA's buffer of a web document: its text and fields, its cursor, and the method a change arrives in."""
+
+    isLoading, isReady, passThrough, VBufHandle = False, True, False, 1
+
+    def __init__(self, items=("Home",), caret=0):
+        self.items, self.caret, self.updates = list(items), caret, 0
+
+    def makeTextInfo(self, position):
+        return TextInfo(self, position)
+
+    def _handleUpdate(self):
+        self.updates += 1
+
+
 class Nvda:
     """One fake NVDA: the modules, the queues and the objects a test steers."""
 
@@ -68,7 +95,9 @@ class Nvda:
         return {
             "speech": speech, "speech.extensions": extensions, "inputCore": input_core, "keyboardHandler": keyboard,
             "queueHandler": queue, "eventHandler": event_handler, "api": api, "globalPluginHandler": plugin,
-            "synthDriverHandler": synth, "nvwave": nvwave, "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
+            "synthDriverHandler": synth, "nvwave": nvwave,
+            "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret"),
+            "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
 
     def on_emulate(self, gesture):

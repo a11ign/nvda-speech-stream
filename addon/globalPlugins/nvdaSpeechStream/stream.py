@@ -25,6 +25,7 @@ DEFAULTS = {
     "settleMs": 150,
     "bufferLimit": 5000,
     "heartbeatMs": 1000,
+    "bufferSnapshot": True,  # the whole buffer's text and fields as each read-through starts (A11-964)
     "token": "",  # the session's secret: no client is let in without it, and none at all while it is empty
 }
 
@@ -37,6 +38,7 @@ EVENT_FIELDS = {
     "cancel": [],
     "event": ["name", "source"],
     "buffer": ["state", "document", "mode"],
+    "bufferChange": ["document", "count"],
     "sound": ["file"],
     "synthSpeak": ["indexes"],
     "index": ["index"],
@@ -187,7 +189,12 @@ class Streamer:
     def _encode(self, event):
         """One line, or an empty string and an error event when this one event cannot be written: the rest of the batch still goes."""
         try:
-            return json.dumps(event, ensure_ascii=False) + "\n"
+            line = json.dumps(event, ensure_ascii=False) + "\n"
+            try:
+                line.encode("utf-8")
+            except UnicodeEncodeError:  # a lone surrogate in a page's text: escaped, it is still JSON and loses nothing
+                line = json.dumps(event) + "\n"
+            return line
         except (TypeError, ValueError) as error:
             self.emit("error", where="encode", message=f"{event.get('type')} seq {event.get('seq')}: {error}", commandId=None)
             return ""

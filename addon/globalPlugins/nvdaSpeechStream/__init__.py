@@ -14,7 +14,7 @@ import weakref
 
 import globalPluginHandler
 
-from . import stream
+from . import recording, stream
 
 # Every NVDA module attribute this file reads. A test checks each against NVDA's source at the tag below, the one we build.
 NVDA_TAG = "release-2026.3.2"
@@ -29,7 +29,10 @@ NVDA_NAMES = {
     "api.py": ["getFocusObject", "getCaretObject"],
     "browseMode.py": ["BrowseModeTreeInterceptor"],  # the documents that have a browse and a focus mode
     "treeInterceptorHandler.py": ["_get_passThrough"],  # the source of `passThrough`, which says which of the two
-    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady"],  # the source of `isReady` and `isLoading`
+    # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
+    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate"],
+    "textInfos/__init__.py": ["POSITION_ALL", "POSITION_CARET"],
+    "textInfos/offsets.py": ["OffsetsTextInfo", "getTextWithFields"],  # whose `_startOffset` and `_endOffset` are the buffer's offsets
     "keyboardHandler.py": ["KeyboardInputGesture", "fromName"],
     "globalPluginHandler.py": ["GlobalPlugin"],
     "versionInfo.py": ["version"],
@@ -40,6 +43,9 @@ EVENTS = (
     "liveRegionChange", "alert", "nameChange", "stateChange",
 )
 POLL_SECONDS = 0.01
+# A read-through starts with one and then presses the other: the buffer is snapshotted before the other runs.
+READ_STARTS_AT = "control+home"
+READS_WITH = "downarrow"
 
 
 def describe(obj, how):
@@ -83,6 +89,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._buffer = ("none", None)
         self._document = 0
         self._interceptor = None
+        self._snapshot_wanted = settings["bufferSnapshot"]
+        self._read_armed = False
+        self._changes = recording.ChangeSender(lambda document, count: self._streamer.emit("bufferChange", document=document, count=count), self._streamer.now)
+        self._unwrap = None
         self._stopped = threading.Event()
         self._hooks = []
         self._streamer.start()
@@ -109,6 +119,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         ):
             point.register(handler)
             self._hooks.append((point, handler))
+        self._guard("_handleUpdate", self._wrap_updates)  # last, and on its own: without it speech is still streamed
+
+    def _wrap_updates(self):
+        """NVDA has no extension point for a change to a buffer, so its one method that receives them is wrapped."""
+        import virtualBuffers
+
+        buffers = virtualBuffers.VirtualBuffer
+        original = buffers._handleUpdate
+        plugin = self
+
+        def handle_update(buffer):
+            original(buffer)  # NVDA's own first, and outside our guard: what it raises is NVDA's
+            plugin._guard("_handleUpdate", plugin._changed, buffer)
+
+        buffers._handleUpdate = handle_update
+        self._unwrap = lambda: setattr(buffers, "_handleUpdate", original)
 
     def terminate(self):
         self._stopped.set()
@@ -117,6 +143,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 point.unregister(handler)
             except Exception:
                 pass
+        if self._unwrap:
+            self._unwrap()
         self._streamer.stop()
         super().terminate()
 
@@ -149,6 +177,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _poll(self):
         while not self._stopped.wait(POLL_SECONDS):
             self._guard("idle", self._tracker.poll)
+            self._guard("bufferChange", self._changes.poll)
 
     # --- what NVDA tells us -------------------------------------------------------------------------------------
 
@@ -165,6 +194,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         raw, self._pending_raw = self._pending_raw, None
         _, text, commands = stream.serialise_sequence(sequence)
         trigger, source = self._resolve()
+        read = self._guard("buffer", self._buffer_now)
+        if read:
+            source["buffer"] = read
+        snapshot = self._guard("snapshot", self._take_snapshot_of_key, trigger)
+        if snapshot:
+            source["snapshot"] = snapshot
         self._tracker.note("speech")  # first: a poll between the two must not send an idle that this speech then re-arms
         # NVDA has by now rewritten each string for its symbol level and speech dictionaries: what is heard, and what NVDA Remote sends.
         strings = [item for item in sequence if isinstance(item, str) and item]
@@ -213,6 +248,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         event = self._streamer.emit("gesture", key=key, isModifier=is_modifier, commandId=command_id)
         self._tracker.note("gesture", event["seq"], command_id, settle_ms)
         pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"]}
+        if not is_modifier:
+            self._guard("snapshot", self._watch_for_read, pressed)
         if command_id is not None:
             self._keys.append(pressed)
             self._emulated_key = pressed  # `_press` queues its marker once NVDA has queued the script
@@ -240,6 +277,109 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._keys.remove(pressed)
         self._streamer.emit("scriptDone", commandId=pressed["commandId"], after=pressed["seq"], mode=self._mode())
         self._tracker.note("scriptDone")
+
+    # --- the buffer (A11-964) -----------------------------------------------------------------------------------
+
+    def _document_of(self, interceptor):
+        """What is recorded of this interceptor's document."""
+        document = getattr(interceptor, "_speechStreamDocument", None)
+        if document is None:
+            document = interceptor._speechStreamDocument = recording.Document()
+        return document
+
+    def _focused_document(self, interceptor):
+        """The same, of the focused interceptor: it is numbered here, each time the focus has come to it from another."""
+        document = self._document_of(interceptor)
+        if self._interceptor is None or self._interceptor() is not interceptor:
+            self._interceptor = weakref.ref(interceptor)
+            self._document += 1
+            document.number = self._document
+        return document
+
+    def _text_length(self, buffer):
+        import textInfos
+
+        return buffer.makeTextInfo(textInfos.POSITION_ALL)._endOffset
+
+    def _cursor_offset(self, buffer):
+        import textInfos
+
+        return buffer.makeTextInfo(textInfos.POSITION_CARET)._startOffset
+
+    def _focused_buffer(self):
+        """The focused document when it is a virtual buffer that can be read, else None."""
+        import api
+        import virtualBuffers
+
+        interceptor = getattr(api.getFocusObject(), "treeInterceptor", None)
+        if not isinstance(interceptor, virtualBuffers.VirtualBuffer) or document_state(interceptor) != "ready":
+            return None
+        return interceptor
+
+    def _changed(self, buffer):
+        if not buffer.VBufHandle:  # NVDA's own method did nothing: the buffer was unloaded after this was queued
+            return
+        import api
+
+        focused = getattr(api.getFocusObject(), "treeInterceptor", None) is buffer
+        document = self._focused_document(buffer) if focused else self._document_of(buffer)
+        document.changed(self._streamer.now(), self._text_length(buffer))
+        if document.number is not None:  # one the focus has never been in has no number a client could know it by
+            self._changes.changed(document.number, document.count)
+
+    def _buffer_now(self):
+        """What a speech event says of the buffer: the cursor, and the changes since the last speech event."""
+        started = time.perf_counter()
+        buffer = self._focused_buffer()
+        if buffer is None:
+            return None
+        document = self._focused_document(buffer)
+        offset = self._cursor_offset(buffer)
+        since, omitted = document.take()
+        return {
+            "document": document.number, "t": round(self._streamer.now(), 3), "changes": document.count, "since": since,
+            "omitted": omitted, "offset": offset, "ms": round((time.perf_counter() - started) * 1000.0, 3),
+        }
+
+    def _watch_for_read(self, pressed):
+        """Before a key runs: the first `downArrow` of a client after a `control+home` takes the buffer as the read finds it."""
+        key = pressed["key"].lower()
+        # A client's key is emulated on NVDA's main thread, where the buffer may be read; a hand's is not.
+        if key == READ_STARTS_AT:
+            self._read_armed = True
+        elif key == READS_WITH and self._read_armed and pressed["commandId"] is not None:
+            self._read_armed = False
+            if self._snapshot_wanted:
+                pressed["snapshot"] = self._snapshot()
+
+    def _snapshot(self):
+        """The buffer's text, fields and cursor, or why they could not be read: a read with no snapshot says so."""
+        started = time.perf_counter()
+        try:
+            snapshot = self._read_snapshot()
+        except Exception as error:
+            snapshot = {"error": repr(error)}
+        snapshot["ms"] = round((time.perf_counter() - started) * 1000.0, 3)
+        return snapshot
+
+    def _read_snapshot(self):
+        import textInfos
+
+        buffer = self._focused_buffer()
+        if buffer is None:
+            return {"error": "the focus has no ready virtual buffer"}
+        snapshot = recording.summarise_fields(buffer.makeTextInfo(textInfos.POSITION_ALL).getTextWithFields())
+        snapshot["changes"] = self._document_of(buffer).count
+        snapshot["offset"] = self._cursor_offset(buffer)
+        snapshot["t"] = round(self._streamer.now(), 3)
+        return snapshot
+
+    def _take_snapshot_of_key(self, trigger):
+        """The snapshot of the key that caused this speech, once: its first speech carries it."""
+        for pressed in self._keys:
+            if pressed["commandId"] == trigger.get("commandId"):
+                return pressed.pop("snapshot", None)
+        return None
 
     # --- what caused it, and which object it came from ----------------------------------------------------------
 
@@ -280,10 +420,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if interceptor is None:
             buffer = ("none", None)
         else:
-            if self._interceptor is None or self._interceptor() is not interceptor:
-                self._interceptor = weakref.ref(interceptor)
-                self._document += 1
-            buffer = (document_state(interceptor), self._document)
+            number = self._focused_document(interceptor).number
+            buffer = (document_state(interceptor), number)
         if buffer != self._buffer:
             self._buffer = buffer
             self._streamer.emit("buffer", state=buffer[0], document=buffer[1], mode=self._mode())
