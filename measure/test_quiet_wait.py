@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "quiet_wait"))
 import choose_wait
+import summarise_recordings
 
 
 def said(document, t, since=()):
@@ -70,6 +71,37 @@ class TheRecord(unittest.TestCase):
 
     def test_a_capture_that_recorded_no_buffer_is_not_used(self):
         self.assertIsNone(choose_wait.recording_of(record(("downarrow", [{}]))))
+
+
+class TheRead(unittest.TestCase):
+    def test_updates_are_split_at_the_first_line_read(self):
+        found = summarise_recordings.during_the_read(record(
+            ("nvda+f5", [said(1, 10_000)]),
+            ("downarrow", [said(1, 12_000, since=[10_500, 12_500])]),
+            ("downarrow", [said(1, 13_000)]),
+        ))
+        self.assertEqual((found["readSeconds"], found["updatesBeforeRead"], found["updatesInRead"]),
+                         ([2.0, 3.0], [0.5], [2.5]))
+
+
+class TheDialog(unittest.TestCase):
+    STEPS = [{"key": "shift+f", "sentAtEpochMs": 1000}, {"key": "enter", "sentAtEpochMs": 1100}]
+
+    def timing(self, *scrolled):
+        scrolls = [{"atEpochMs": at, "target": "document", "x": 0, "y": 0} for at in scrolled]
+        opened = {"name": "Search", "trigger": "scroll", "atEpochMs": 1200, "scrolls": scrolls}
+        return summarise_recordings.dialog_timing(opened, self.STEPS)
+
+    def test_a_last_scroll_between_the_jump_and_enter_is_the_jumps(self):
+        found = self.timing(900, 1097)
+        self.assertEqual((found["scrolledByTheJump"], found["msBefore"]), (True, {"shift+f": 200, "enter": 100}))
+        self.assertEqual([one["msBefore"] for one in found["scrolls"]], [300, 103])
+
+    def test_a_scroll_after_enter_is_not_the_jumps(self):
+        self.assertFalse(self.timing(1097, 1150)["scrolledByTheJump"])
+
+    def test_no_scroll_is_not_the_jumps(self):
+        self.assertFalse(self.timing()["scrolledByTheJump"])
 
 
 if __name__ == "__main__":
