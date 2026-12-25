@@ -124,6 +124,15 @@ class Together(unittest.TestCase):
         result = run(twenty(p0=("AAAA", "BBBB")), again={PORTS[0]: ("AAAA", "BBBB")})
         self.assertIn("emptyPlace", result["decidedBy"])
 
+    def test_a_moving_pages_six_a_side_may_be_three_on_each_of_two_boxes(self):
+        page = ("AAAAAA", "BBBBBB")
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+            write_run(first, twenty(p0=page))
+            write_run(second, {PORTS[0]: ("AAA", "BBB")}, ("a", "b"))
+            result = together.compare(first, second, trials=200, passes_by_page={PORTS[0]: 6})[0]
+        again = result["pages"][PORTS[0]]["again"]
+        self.assertEqual((again["incomplete"], again["boxes"], result["decidedBy"][-1]), (False, ["a", "b"], "repeated"))
+
     def test_a_page_not_judged_is_not_judged_again(self):
         page = ("AAAA", "BBBB")
         result = run(twenty(p0=page), again={PORTS[0]: page}, boxes=("a", "b"), not_judged=[PORTS[0]])

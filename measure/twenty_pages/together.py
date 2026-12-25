@@ -169,11 +169,11 @@ def judge(captures, boxes, passes_of):
 
 def second_judgement(captures, first_detail, wanted):
     """{page: its second figures, what repeated and what could be chance}. `wanted` is {page: captures of each backend it
-    was to have}, 8 of them as 4 on each of two boxes and fewer on one; a page with fewer is incomplete."""
+    was to have}: 8 as 4 on each of two boxes, fewer on one box or evenly on two. A page with fewer is incomplete."""
     found, detail = {}, {}
     for page in sorted({one["page"] for one in captures} & set(wanted)):
         same = [one for one in captures if one["page"] == page]
-        on = 2 if wanted[page] == 2 * PASSES else 1
+        on = 2 if wanted[page] == 2 * PASSES else len({one["box"] for one in same})
         result, its, boxes = judge(same, on, lambda _: wanted[page] // on)
         figures = result["pages"][page]
         repeated, chance = repeats(first_detail[page], figures, its["fields"][page], boxes[page])
