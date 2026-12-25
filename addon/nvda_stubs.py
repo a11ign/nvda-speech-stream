@@ -30,8 +30,9 @@ class Named:
 
 
 class Obj:
-    def __init__(self, name, role="LINK", states=("FOCUSABLE",)):
+    def __init__(self, name, role="LINK", states=("FOCUSABLE",), parent=None):
         self.name, self.role, self.states = name, Named(role), [Named(state) for state in states]
+        self.parent = parent
 
 
 class BrowseModeTreeInterceptor:

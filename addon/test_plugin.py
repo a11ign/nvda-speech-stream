@@ -668,6 +668,60 @@ class SaysItSendsChanges(PluginCase):
         self.assertIs(self.nvda.modules["virtualBuffers"].VirtualBuffer._handleUpdate, ORIGINAL_UPDATE)
 
 
+class AskedForTheFocus(PluginCase):
+    settings = '{"commands": true, "port": 0}'
+
+    def ask(self, command_id, count=1):
+        self.plugin._streamer._command(b'{"type":"focus","id":%d}' % command_id)
+        self.pump_until("focusRetaken", count)
+        return self.queued("focusRetaken")[-1]
+
+    def test_a_question_queues_the_real_focus_and_is_answered_with_what_was_found(self):
+        page = Obj("Page", "DOCUMENT")
+        self.nvda.real_focus = Obj("Home", "LINK", ("FOCUSED",), parent=Obj("list", "LIST", parent=page))
+        answer = self.ask(4)
+        self.assertEqual((answer["id"], answer["inDocument"]), (4, True))
+        self.assertEqual({k: answer["source"][k] for k in ("role", "states", "name")}, {"role": "LINK", "states": ["FOCUSED"], "name": "Home"})
+        self.assertEqual(self.nvda.queued_events, [("gainFocus", self.nvda.real_focus)])
+        self.assertEqual((self.nvda.emulated, self.queued("error")), ([], []))
+
+    def test_a_web_document_itself_is_in_a_document_and_a_part_of_the_window_is_not(self):
+        self.nvda.real_focus = Obj("Page", "DOCUMENT")
+        self.assertIs(self.ask(1)["inDocument"], True)
+        self.nvda.real_focus = Obj("", "REGION", parent=Obj("Edge", "WINDOW"))
+        self.assertIs(self.ask(2, 2)["inDocument"], False)
+
+    def test_no_focus_object_still_gives_an_answer_and_queues_nothing(self):
+        self.nvda.real_focus = None
+        answer = self.ask(5)
+        self.assertEqual((answer["id"], answer["source"], answer["inDocument"]), (5, None, False))
+        self.assertEqual(self.nvda.queued_events, [])
+
+    def test_a_focus_that_cannot_be_asked_for_is_still_answered_and_says_why(self):
+        self.nvda.modules["api"].getDesktopObject = lambda: 1 / 0
+        answer = self.ask(6)
+        self.assertEqual((answer["id"], answer["source"]), (6, None))
+        self.assertIn("ZeroDivisionError", self.queued("error")[0]["message"])
+
+    def test_two_questions_both_get_an_answer(self):
+        self.ask(1)
+        self.ask(2, 2)
+        self.assertEqual([e["id"] for e in self.queued("focusRetaken")], [1, 2])
+        self.assertEqual(len(self.nvda.queued_events), 2)
+
+    def test_hello_says_the_question_is_taken(self):
+        self.assertIs(self.plugin._streamer.hello["focusCommand"], True)
+
+
+class AskedForTheFocusWithCommandsOff(PluginCase):
+    def test_the_question_is_refused_as_a_key_is(self):
+        self.plugin._streamer._command(b'{"type":"focus","id":3}')
+        self.nvda.run_queue()
+        (error,) = self.queued("error")
+        self.assertEqual((error["commandId"], error["message"]), (3, "commands are off in the add-on's settings"))
+        self.assertEqual((self.queued("focusRetaken"), self.nvda.queued_events), ([], []))
+
+
 class LostFocus(PluginCase):
     def take_focus(self, obj):
         """As NVDA's `executeEvent` does: what `setFocusObject` raises is logged there, and the event is dropped."""

@@ -1,6 +1,6 @@
 // The smoke test of OUR NVDA build (A11-814): the built nvda.exe starts with a configuration folder, the add-on in it says
 // hello with the pinned version, and protocol 2 works against a real NVDA and a real document in Edge: a caret key, a silent
-// key, a Tab, a mode change, the mode reported for a page that focuses an editor on load (A11-903), and the recording's account of
+// key, a Tab, the focus asked for again (A11-973), a mode change, the mode reported for a page that focuses an editor on load (A11-903), and the recording's account of
 // what changed on a page with more than 400 fields (A11-966). Then NVDA is started again with the recording off, and must
 // still say that the buffer changed (A11-969).
 // Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
@@ -118,6 +118,18 @@ async function tabKey(client, seen) {
   const spoken = since(seen, step.gesture.seq, "speech");
   console.log("tab:", JSON.stringify(spoken.map((u) => [u.text, u.trigger])));
   assert.ok(spoken.some((u) => u.text.includes("Smoke link") && u.trigger.kind === "event"), "the link's speech is not tagged with the event that caused it");
+}
+
+/** The question a client asks when NVDA has no document (A11-973): asked in a page, it finds it, and the buffer stays ready. */
+async function askForTheFocus(client, seen) {
+  const answer = await client.askForFocus();
+  console.log("focus asked for:", JSON.stringify([answer.source?.role, answer.source?.name, answer.inDocument]));
+  assert.equal(answer.inDocument, true, "the focus found in a page is not in a web document");
+  assert.ok(answer.source, "no focus object was found");
+  await client.waitForSettled({ afterSeq: answer.seq });
+  const line = await client.pressScript("downArrow");
+  assert.equal(line.done.mode, "browse", "the buffer is not ready after the focus was taken again");
+  assert.deepEqual(since(seen, answer.seq, "buffer").filter((event) => event.state !== "ready"), []);
 }
 
 async function modeChange(client, seen) {
@@ -345,6 +357,7 @@ try {
   await caretKey(client);
   await silentKey(client);
   await tabKey(client, seen);
+  await askForTheFocus(client, seen);
   await modeChange(client, seen);
   const focusBack = await closeAndWaitForFocus(client, seen, edge);
   openedAfter = focusBack.seq;
@@ -356,7 +369,7 @@ try {
   await pageLoaded(client, seen, openedAfter, "Changing page");
   await changingPage(client, seen);
   report(seen);
-  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change, an editor focused on load and a page that changes under a read");
+  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, the focus asked for again, a mode change, an editor focused on load and a page that changes under a read");
   client.close();
 } catch (error) {
   console.log("what the add-on sent:");

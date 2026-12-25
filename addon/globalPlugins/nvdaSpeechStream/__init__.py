@@ -29,7 +29,8 @@ NVDA_NAMES = {
     "exceptions.py": ["CallCancelled"],
     "watchdog.py": ["isAttemptingRecovery"],
     "winUser.py": ["getForegroundWindow", "getAncestor", "GA_ROOT"],
-    "NVDAObjects/__init__.py": ["objectWithFocus"],
+    "NVDAObjects/__init__.py": ["objectWithFocus", "_get_parent"],
+    "controlTypes/role.py": ["DOCUMENT"],  # the role of a web document: see `in_document`
     "logHandler.py": ["log"],
     "queueHandler.py": ["eventQueue", "isPendingItems", "queueFunction"],
     "api.py": ["getFocusObject", "getCaretObject", "setFocusObject", "getDesktopObject"],
@@ -52,6 +53,7 @@ POLL_SECONDS = 0.01
 # A read-through starts with one and then presses the other: the buffer is snapshotted before the other runs.
 READ_STARTS_AT = "control+home"
 READS_WITH = "downarrow"
+ANCESTORS_MAX = 100  # far deeper than a page nests: a chain of parents that loops ends here
 
 
 def describe(obj, how):
@@ -66,6 +68,17 @@ def describe(obj, how):
         info["error"] = repr(error)
     info["ms"] = round((time.perf_counter() - started) * 1000.0, 3)
     return info
+
+
+def in_document(obj):
+    """Whether the object is a web document or inside one: it or an ancestor has that role."""
+    for _ in range(ANCESTORS_MAX):
+        if obj is None:
+            break
+        if getattr(obj.role, "name", None) == "DOCUMENT":
+            return True
+        obj = obj.parent
+    return False
 
 
 def document_state(interceptor):
@@ -104,6 +117,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
+        self._streamer.hello["focusCommand"] = True  # a client may ask for the focus again (A11-973)
         try:
             self._streamer.start()
             self._register()  # last: nothing else is hooked into NVDA unless everything before it worked
@@ -258,19 +272,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._focus_retaken = True
             self._queue("focus", self._queue_real_focus, reason)  # queued: by then NVDA has left its recovery
 
-    def _queue_real_focus(self, reason):
-        """What NVDA itself does at start: asks Windows where the focus is, and queues that as a `gainFocus`."""
+    def _queue_real_focus(self, reason, command_id=None):
+        """What NVDA itself does at start: asks Windows where the focus is, and queues that as a `gainFocus`. `focusRetaken`
+        is sent whether or not there is an object, so a client that asked (`command_id`) always has its answer."""
         import api
         import eventHandler
         from logHandler import log
 
-        obj = api.getDesktopObject().objectWithFocus()
-        if not obj:
-            log.info(f"nvdaSpeechStream: {reason}, and there is no object with the focus to take")
-            return
-        log.info(f"nvdaSpeechStream: taking the focus again: {reason}")
-        self._streamer.emit("focusRetaken", reason=reason)
-        eventHandler.queueEvent("gainFocus", obj)
+        obj = self._guard("focus", lambda: api.getDesktopObject().objectWithFocus())
+        found = obj is not None
+        log.info(f"nvdaSpeechStream: {reason}: " + ("taking the focus again" if found else "there is no object with the focus to take"))
+        self._streamer.emit(
+            "focusRetaken", reason=reason, id=command_id, source=describe(obj, "focus") if found else None,
+            inDocument=found and bool(self._guard("focus", in_document, obj)),
+        )
+        if found:
+            eventHandler.queueEvent("gainFocus", obj)
 
     # --- what NVDA tells us -------------------------------------------------------------------------------------
 
@@ -595,7 +612,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._streamer.emit("pong", id=ping_id, mode=self._mode())
 
     def _queue_command(self, message):
-        self._queue("command", self._press, message)
+        if message.get("type") == "focus":  # presses nothing and is not held to once, unlike the add-on's own repair
+            self._queue("focus", self._queue_real_focus, "a client asked", message.get("id"))
+        else:
+            self._queue("command", self._press, message)
 
     def _press(self, message):
         import inputCore
