@@ -732,6 +732,7 @@ class Mode(PluginCase):
         self.assertEqual(self.modes(), (None, None))  # no document
         self.load_document(isLoading=True, isReady=False, passThrough=True)
         self.assertEqual(self.modes(), (None, None))
+        self.pump_until("buffer")  # the watch runs on the idle poll, which may come after the key and the ping
         self.assertEqual([e["mode"] for e in self.queued("buffer")], [None])
 
     def test_a_document_with_no_browse_mode_has_no_mode(self):
