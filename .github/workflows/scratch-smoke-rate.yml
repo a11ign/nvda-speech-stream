@@ -42,10 +42,10 @@ jobs:
           }
           $recording = if ('${{ matrix.addon }}' -eq 'on') { 'true' } else { 'false' }
           Set-Content "$addon/globalPlugins/nvdaSpeechStream/settings.json" "{`"commands`": true, `"bufferRecording`": $recording, `"token`": `"smoke-test-token`"}"
-          # Force the restore on every page load, 3 s in: it is rare by itself, and this shows that it runs and that pages still load.
+          # Force the restore once after every page load: it is rare by itself, and this shows that it runs and that the test goes on.
           $test = Get-Content test/built-nvda-smoke.mjs -Raw
-          $test = $test.Replace('HEARD_LIMIT_MS = 10_000', 'HEARD_LIMIT_MS = 3_000').Replace('heard: () => heardFromPage(seen, afterSeq, title),', 'heard: () => false,').Replace('limitMs: HEARD_LIMIT_MS,', 'limitMs: HEARD_LIMIT_MS, settleMs: 0,')
-          $test = $test.Replace('const loaded = await loadedOrBroughtForward(', 'await new Promise((r) => setTimeout(r, 4000)); bringForward(title); const loaded = await loadedOrBroughtForward(')
-          Set-Content test/built-nvda-smoke.mjs $test
+          $settled = 'await client.waitForSettled({ afterSeq: loaded.seq });'
+          if (-not $test.Contains($settled)) { throw 'nothing to patch' }
+          Set-Content test/built-nvda-smoke.mjs $test.Replace($settled, "$settled bringForward(title); await new Promise((r) => setTimeout(r, 3000));")
           node test/built-nvda-smoke.mjs "$PWD/smoke/nvda.exe" "$PWD/smoke/userConfig" '2026.3.2'
           exit $LASTEXITCODE
