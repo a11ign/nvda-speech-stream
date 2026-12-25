@@ -190,7 +190,10 @@ All 32 started NVDA fresh (`reused: false`).
   the `landmarks` and `links` sweeps unfinished in every capture; ours cut no sweep short that guidepup finished.
 - **Box time:** captures ran 73 minutes on box 7 (04:54 to 06:07Z) and 72 on box 9 (05:12 to 06:24Z).
 
-@@PUTBACK@@
+### The boxes afterwards
+
+This report was finished while boxes 7 and 9 were still being put back from the trial. Where they ended is in a comment on
+[the ticket](https://linear.app/a11ign/issue/A11-958/our-nvda-stack-against-guidepup-trace-the-one-line-18182-read-without).
 
 ## The first run: incomplete, recorded and not used
 
@@ -210,3 +213,6 @@ The verdict for 18182 is no match: ours misses a "blank" line far more often tha
 again. Both sit in a search frame that never renders on the frozen page. The switch is the chairman's decision and is not asked for
 here. No pin moved and guidepup stays installed. Settling the "English, " cause would need what NVDA says before the first key kept
 for guidepup too.
+
+Both fixes the trace names are filed: **A11-963** (the page server's 404 for a mirrored frame) and **A11-964** (record NVDA's buffer,
+start reading when it has settled, then the seventh comparison).
