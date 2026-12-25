@@ -125,9 +125,10 @@ class Together(unittest.TestCase):
         self.assertIn("emptyPlace", result["decidedBy"])
 
     def test_a_moving_pages_six_a_side_may_be_three_on_each_of_two_boxes(self):
-        page = ("AAAAAA", "BBBBBB")
+        # Seven pages fail, so the rule asks 4 a side, and the moving one its 6.
+        pages = twenty(**{"p%d" % number: ("AAAA", "AAAB") for number in range(1, 7)}, p0=("AAAAAA", "BBBBBB"))
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-            write_run(first, twenty(p0=page))
+            write_run(first, pages)
             write_run(second, {PORTS[0]: ("AAA", "BBB")}, ("a", "b"))
             result = together.compare(first, second, trials=200, passes_by_page={PORTS[0]: 6})[0]
         again = result["pages"][PORTS[0]]["again"]
