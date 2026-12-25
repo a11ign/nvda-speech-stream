@@ -103,3 +103,23 @@ The broken 18182, served from `announcement-emulator` `c269001` (`served`
 and 7, ours with the recording build. No part of the comparison. guidepup's hold no recording: they give only how often it
 read "blank". The question tested: does "blank" appear exactly when change A comes before the cursor leaves the frame? The
 answer is that the recordings show why, with the evidence, or that they do not show it.
+
+## Changed after the first capture, before anything was scored
+
+The ticket gained a
+[Decision](https://linear.app/a11ign/issue/A11-966/our-nvda-stack-against-guidepup-on-20-pages-broken-and-moving-ones)
+(under "Decisions (Owner (Claude, delegated by the chairman), 2026-12-25)", updated 15:24Z) while the captures ran: search for
+no more moving pages after the three recordings then running, judge the moving case on every page whose recording shows a
+change, with at least 6 captures of each backend, and fill the places left with reserves. No comparison capture had been
+read or scored. **The pass rule is unchanged.** `measure/results/twenty_pages_design.json` now holds the changed list.
+
+- **Recorded: 20 candidates.** The 5 moving pages, the 3 reserves, the 6 further candidates of the pool, and, because the
+  pool gave only 3, 6 of the 20 other saved pages of the shared server that changed in the same Chromium scan (same order).
+  Those 6 showed no change.
+- **Moved: 3** (18107, 18153, 18164). The moving group is these three, with **6 captures of each backend**, on one box.
+  The ticket asked for at least 4 moving pages; that line is not met, and the moving case rests on few pages.
+- **The two places left** are the first two reserves, 18113 and 18170, at 4 of each backend. 18170's recording found no
+  buffer when its read started. 18180, 18166, 18121 and 18112 are not among the 20 (18112 had some captures already; they are
+  left out).
+- A moving page captured again gets at least 6 of each backend. The three figures of all pages together are taken over every
+  first capture of the 20, which is now 172.

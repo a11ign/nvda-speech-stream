@@ -80,6 +80,19 @@ class Together(unittest.TestCase):
         self.assertEqual(result["together"]["moreDifferent"]["observed"], 10.0)
         self.assertEqual(result["together"]["onlyOwn"]["observed"], 10)
 
+    def test_a_page_with_more_captures_is_judged_on_all_of_them(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_run(root, twenty(p0=("AAAAAA", "AAAAAB")))
+            result = together.compare(root, trials=200, passes_by_page={PORTS[0]: 6})[0]
+        page = result["pages"][PORTS[0]]
+        self.assertEqual((page["incomplete"], page["fields"][NAME]["ownPairs"]), (False, [6, 36]))
+
+    def test_a_page_short_of_its_own_count_is_an_empty_place(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_run(root, twenty())
+            result = together.compare(root, trials=200, passes_by_page={PORTS[0]: 6})[0]
+        self.assertEqual(result["decidedBy"], ["emptyPlace"])
+
     def test_a_page_with_an_empty_place(self):
         result = run(twenty(p0=("AAAA", "AAA")))
         self.assertEqual((result["verdict"], result["decidedBy"]), ("no match", ["emptyPlace"]))

@@ -1,6 +1,7 @@
 """Twenty pages judged one by one and all together (A11-966). The rule is in docs/twenty-pages.md, fixed before any capture.
 
-    python3 -I measure/twenty_pages/together.py --jobs DIR [--again DIR] [--not-judged PORT ...] --out FILE [--detail FILE]
+    python3 -I measure/twenty_pages/together.py --jobs DIR --design measure/results/twenty_pages_design.json
+        [--again DIR] [--not-judged PORT ...] --out FILE [--detail FILE]
 
 --jobs holds the fetched fleet jobs of the first captures and no others; --again those of the pages captured again.
 --out holds no page text and no address. --detail holds page text and is never committed.
@@ -15,6 +16,7 @@ pages. This file adds three things to it:
 
 import argparse
 import itertools
+import json
 import math
 import os
 import random
@@ -142,23 +144,37 @@ def captured_again(failing, shares):
     return ranked[:AGAIN_AT_MOST], 2 * PASSES if len(failing) <= EIGHT_A_SIDE_UP_TO else PASSES
 
 
-def judge(captures, pages, boxes):
-    """(report of the per-page rule, its detail with each field's parts, {page: its captures by box})."""
-    result, detail = repeat_comparison.report(captures, [], pages, boxes, PASSES)
-    for page, fields in detail["fields"].items():
-        for name, row in fields.items():
-            row["decidedBy"] = result["pages"][page]["fields"][name]["decidedBy"]
-    counted, _ = repeat_comparison.fill_places(captures, PASSES)
-    return result, detail, {page: page_boxes(counted, page) for page in result["pages"]}
+def judge(captures, boxes, passes_of):
+    """(figures, detail, {page: its captures by box}). `passes_of` gives a page's captures of each backend on each box.
+    `repeat_comparison.report` takes one count for every page, so this is its body with a count a page."""
+    counted, rows, judged, fields = {}, [], {}, {}
+    for page in sorted({one["page"] for one in captures}):
+        filled, its = repeat_comparison.fill_places([one for one in captures if one["page"] == page], passes_of(page))
+        counted.update(filled)
+        rows += its
+        judged[page], fields[page] = repeat_comparison.judge_page(page, filled, [], boxes, passes_of(page))
+        for name, row in fields[page].items():
+            row["decidedBy"] = judged[page]["fields"][name]["decidedBy"]
+    pairs = timed_comparison.pairs_of(counted)
+    result = {
+        "pages": judged,
+        "captures": [repeat_comparison.capture_row(row) for row in rows],
+        "emptyPages": {name: sum(row["emptyPage"] for row in rows if row["backend"] == name) for name in BACKENDS},
+        "cutShortOnlyOwn": timed_comparison.cut_short_only_own(pairs),
+        "saving": timed_comparison.savings(pairs),
+    }
+    detail = {"fields": fields, "failures": {row["job"]: row["failure"] for row in rows if row["failure"]}}
+    return result, detail, {page: page_boxes(counted, page) for page in judged}
 
 
-def second_judgement(captures, first_detail, pages, passes):
-    """{page: its second figures, what repeated and what could be chance}, for the `pages` captured again. Each was to have
-    `passes` captures of each backend, PASSES a box; one with fewer is incomplete."""
+def second_judgement(captures, first_detail, wanted):
+    """{page: its second figures, what repeated and what could be chance}. `wanted` is {page: captures of each backend it
+    was to have}, 8 of them as 4 on each of two boxes and fewer on one; a page with fewer is incomplete."""
     found, detail = {}, {}
-    for page in sorted({one["page"] for one in captures} & set(pages)):
+    for page in sorted({one["page"] for one in captures} & set(wanted)):
         same = [one for one in captures if one["page"] == page]
-        result, its, boxes = judge(same, 1, passes // PASSES)
+        on = 2 if wanted[page] == 2 * PASSES else 1
+        result, its, boxes = judge(same, on, lambda _: wanted[page] // on)
         figures = result["pages"][page]
         repeated, chance = repeats(first_detail[page], figures, its["fields"][page], boxes[page])
         found[page] = {**figures, "repeated": [without_value(one) for one in repeated],
@@ -184,9 +200,16 @@ def voids_and_failures(rows):
             for backend in BACKENDS}
 
 
-def compare(jobs_dir, again_dir=None, not_judged=(), pages=PAGES, trials=TRIALS):
-    """(figures, detail)."""
-    first, first_detail, boxes = judge(repeat_comparison.read_jobs(jobs_dir), pages, 1)
+def design_passes(path):
+    """{page: captures of each backend} from the design file."""
+    with open(path, encoding="utf-8") as handle:
+        return {timed_comparison.page_of(row["url"]): row["passes"] for row in json.load(handle)["pages"]}
+
+
+def compare(jobs_dir, again_dir=None, not_judged=(), pages=PAGES, trials=TRIALS, passes_by_page=None):
+    """(figures, detail). A page `passes_by_page` does not name was to have PASSES captures of each backend."""
+    passes_by_page = passes_by_page or {}
+    first, first_detail, boxes = judge(repeat_comparison.read_jobs(jobs_dir), 1, lambda page: passes_by_page.get(page, PASSES))
     judged = sorted(page for page in first["pages"] if page not in not_judged)
     tables = {page: tables_of(boxes[page]) for page in judged}
     shares = {page: 0.0 if first["pages"][page]["incomplete"] else tables[page][1] for page in judged}
@@ -194,8 +217,9 @@ def compare(jobs_dir, again_dir=None, not_judged=(), pages=PAGES, trials=TRIALS)
     again, passes = captured_again(failing, shares)
     second, second_detail = {}, {}
     if again_dir:
-        judged_again = [page for page in again if page not in not_judged]
-        second, second_detail = second_judgement(repeat_comparison.read_jobs(again_dir), first_detail["fields"], judged_again, passes)
+        # A page with more captures than PASSES the first time gets at least as many the second.
+        wanted = {page: max(passes, passes_by_page.get(page, PASSES)) for page in again if page not in not_judged}
+        second, second_detail = second_judgement(repeat_comparison.read_jobs(again_dir), first_detail["fields"], wanted)
     figures = together_test([tables[page][0] for page in judged], trials)
     empty = len(judged) != pages or any(first["pages"][page]["incomplete"] for page in judged) or any(
         one["incomplete"] for one in second.values())
@@ -230,12 +254,13 @@ def compare(jobs_dir, again_dir=None, not_judged=(), pages=PAGES, trials=TRIALS)
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--jobs", required=True)
+    parser.add_argument("--design", required=True)
     parser.add_argument("--again")
     parser.add_argument("--not-judged", nargs="+", default=[], help="pages whose served hash changed during the run")
     parser.add_argument("--out", required=True)
     parser.add_argument("--detail")
     args = parser.parse_args(argv)
-    result, detail = compare(args.jobs, args.again, args.not_judged)
+    result, detail = compare(args.jobs, args.again, args.not_judged, passes_by_page=design_passes(args.design))
     timed_comparison.write_json(args.out, result)
     if args.detail:
         timed_comparison.write_json(args.detail, detail)
