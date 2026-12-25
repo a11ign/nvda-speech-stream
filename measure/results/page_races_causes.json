@@ -1,0 +1,1093 @@
+{
+ "captures": [
+  {
+   "escape": null,
+   "job": "fj-20261225T191601Z-13d3a8",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 621,
+    "tabSentMsAfterEnter": 1012
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191614Z-2e5a64",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 1151,
+    "tabSentMsAfterEnter": 999
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191617Z-2fcb2e",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 927,
+    "tabSentMsAfterEnter": 981
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191620Z-36c08e",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 1036,
+    "tabSentMsAfterEnter": 933
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191624Z-04d021",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": false,
+    "documentMsAfterEnter": null,
+    "tabSentMsAfterEnter": 934
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": false,
+    "number": 2
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202834Z-20b7f5",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 922,
+    "tabSentMsAfterEnter": 1074
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202837Z-2bce09",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": false,
+    "documentMsAfterEnter": null,
+    "tabSentMsAfterEnter": 958
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": false,
+    "number": 2
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202840Z-343d15",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 1167,
+    "tabSentMsAfterEnter": 1045
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": -1,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202843Z-35f4eb",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18102",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 1305,
+    "tabSentMsAfterEnter": 1031
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": true,
+    "number": 3
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 23,
+    "focusBeforeControlHomeRan": false,
+    "focusMsAfterEscape": 185
+   },
+   "job": "fj-20261225T191557Z-3b7cde",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     93,
+     93,
+     94,
+     97,
+     99,
+     185
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 154,
+    "tabSentMsAfterEnter": 939
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": -1,
+    "lastFocusBeforeFirstKey": "WINDOW",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 25,
+    "focusBeforeControlHomeRan": false,
+    "focusMsAfterEscape": 200
+   },
+   "job": "fj-20261225T191559Z-2dcf0d",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     92,
+     95,
+     97,
+     97,
+     105,
+     200
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 132,
+    "tabSentMsAfterEnter": 919
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 32,
+    "focusBeforeControlHomeRan": true,
+    "focusMsAfterEscape": 92
+   },
+   "job": "fj-20261225T191625Z-3160c1",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     92,
+     114,
+     115,
+     116,
+     118,
+     120
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 961,
+    "tabSentMsAfterEnter": 1295
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": -1,
+    "lastFocusBeforeFirstKey": null,
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 2
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 31,
+    "focusBeforeControlHomeRan": false,
+    "focusMsAfterEscape": 246
+   },
+   "job": "fj-20261225T191628Z-381c63",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     111,
+     114,
+     125,
+     132,
+     140,
+     246
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 153,
+    "tabSentMsAfterEnter": 1102
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 140,
+    "focusBeforeControlHomeRan": true,
+    "focusMsAfterEscape": 185
+   },
+   "job": "fj-20261225T191631Z-376b96",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     110,
+     112,
+     114,
+     118,
+     137,
+     185
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 894,
+    "tabSentMsAfterEnter": 1036
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": -1,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 2
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 21,
+    "focusBeforeControlHomeRan": false,
+    "focusMsAfterEscape": 222
+   },
+   "job": "fj-20261225T191635Z-157f7f",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     112,
+     115,
+     117,
+     122,
+     138,
+     222
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 154,
+    "tabSentMsAfterEnter": 1313
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 19,
+    "focusBeforeControlHomeRan": false,
+    "focusMsAfterEscape": 264
+   },
+   "job": "fj-20261225T202820Z-0d5f2c",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     115,
+     116,
+     117,
+     128,
+     133,
+     264
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 189,
+    "tabSentMsAfterEnter": 1056
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": -1,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": false,
+    "isTheDocument": false,
+    "number": 1
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 26,
+    "focusBeforeControlHomeRan": true,
+    "focusMsAfterEscape": 89
+   },
+   "job": "fj-20261225T202823Z-0fbbdf",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     89,
+     110,
+     112,
+     120,
+     124,
+     167
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 997,
+    "tabSentMsAfterEnter": 1766
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 2
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 46,
+    "focusBeforeControlHomeRan": true,
+    "focusMsAfterEscape": 89
+   },
+   "job": "fj-20261225T202826Z-33e8aa",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     89,
+     110,
+     113,
+     114,
+     123,
+     142
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 158,
+    "tabSentMsAfterEnter": 1084
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 2
+   }
+  },
+  {
+   "escape": {
+    "controlHomeSentMsAfterEscape": 59,
+    "focusBeforeControlHomeRan": true,
+    "focusMsAfterEscape": 147
+   },
+   "job": "fj-20261225T202829Z-3519d4",
+   "landmarkFocuses": {
+    "afterAnEscape": 6,
+    "focuses": 6,
+    "msAfterEscape": [
+     110,
+     113,
+     115,
+     119,
+     147,
+     162
+    ]
+   },
+   "page": "18104",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 157,
+    "tabSentMsAfterEnter": 1479
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": {
+    "guidepupGaveIt": true,
+    "isTheDocument": false,
+    "number": 2
+   }
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191816Z-02c53b",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18106",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 545,
+    "tabSentMsAfterEnter": 1462
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191819Z-20584c",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18106",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 486,
+    "tabSentMsAfterEnter": 1460
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191822Z-2ace92",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18106",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 514,
+    "tabSentMsAfterEnter": 1454
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191825Z-2bb570",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18106",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 579,
+    "tabSentMsAfterEnter": 1533
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191611Z-0f9dbc",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 238,
+    "tabSentMsAfterEnter": 1077
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191754Z-3070c5",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 101,
+    "tabSentMsAfterEnter": 1001
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.5,
+    "firstDocumentStep": 1,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191757Z-3a2965",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 168,
+    "tabSentMsAfterEnter": 952
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191801Z-0e0302",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 113,
+    "tabSentMsAfterEnter": 1054
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191804Z-35036d",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 114,
+    "tabSentMsAfterEnter": 1021
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191808Z-0c7a95",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 108,
+    "tabSentMsAfterEnter": 1312
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T191811Z-13904d",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 162,
+    "tabSentMsAfterEnter": 954
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202923Z-0eba1c",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 165,
+    "tabSentMsAfterEnter": 1053
+   },
+   "start": {
+    "bufferAtQuiet": "none",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 68.8,
+    "firstDocumentStep": 175,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": true
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202926Z-13603f",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 208,
+    "tabSentMsAfterEnter": 1092
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202929Z-12df32",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 124,
+    "tabSentMsAfterEnter": 1061
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202932Z-2022cd",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 221,
+    "tabSentMsAfterEnter": 1073
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202935Z-2b34e7",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 175,
+    "tabSentMsAfterEnter": 999
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T202938Z-2f9a17",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 167,
+    "tabSentMsAfterEnter": 1001
+   },
+   "start": {
+    "bufferAtQuiet": "ready",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 0.0,
+    "firstDocumentStep": 0,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": false
+   },
+   "value": null
+  },
+  {
+   "escape": null,
+   "job": "fj-20261225T213239Z-2823c3",
+   "landmarkFocuses": {
+    "afterAnEscape": 0,
+    "focuses": 0,
+    "msAfterEscape": []
+   },
+   "page": "18164",
+   "route": {
+    "documentBeforeTabRan": true,
+    "documentMsAfterEnter": 172,
+    "tabSentMsAfterEnter": 954
+   },
+   "start": {
+    "bufferAtQuiet": "none",
+    "documentReadyOk": true,
+    "firstDocumentSecondsAfterFirstKey": 24.0,
+    "firstDocumentStep": 3,
+    "lastFocusBeforeFirstKey": "REGION",
+    "refreshSkippedForNoDocument": true
+   },
+   "value": null
+  }
+ ],
+ "capturesOfOurs": 98,
+ "noDocument": [
+  {
+   "job": "fj-20261225T202845Z-146158",
+   "page": "18107"
+  },
+  {
+   "job": "fj-20261225T202923Z-0eba1c",
+   "page": "18164"
+  },
+  {
+   "job": "fj-20261225T213239Z-2823c3",
+   "page": "18164"
+  }
+ ]
+}

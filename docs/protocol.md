@@ -30,7 +30,7 @@ connection is run.
 
 | type | fields | when |
 |---|---|---|
-| `hello` | `nvda`, `wallClock`, `commands`, `settleMs`, `bufferChanges` | First line of every accepted connection and of the record file. `bufferChanges: true` says every update of a buffer is sent as `bufferChange`. An older build lacks it, as does one that could not hook NVDA's updates: its silence says nothing about the page. |
+| `hello` | `nvda`, `wallClock`, `commands`, `settleMs`, `bufferChanges`, `focusCommand` | First line of every accepted connection and of the record file. `bufferChanges: true` says every update of a buffer is sent as `bufferChange`. An older build lacks it, as does one that could not hook NVDA's updates: its silence says nothing about the page. `focusCommand: true` says the `focus` message below is taken; an older build lacks it. |
 | `gesture` | `key`, `isModifier`, `commandId` | NVDA is about to run a key (`inputCore.decide_executeGesture`). `commandId` is the client's id, or `null` for a key pressed by hand. |
 | `speech` | `raw`, `strings`, `text`, `commands`, `priority`, `trigger`, `source` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
 | `scriptDone` | `commandId`, `after`, `mode` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A client's key NVDA has no script for is passed to Windows and gets one too. A key pressed by hand gets one only when NVDA has a script for it. |
@@ -47,7 +47,7 @@ connection is run.
 | `pong` | `id`, `mode` | The answer to a `ping`, from NVDA's main thread. |
 | `dropped` | `count`, `fromSeq`, `toSeq` | The sender's buffer was full and the oldest events were lost. Its own `seq` is `toSeq`, a number the lost events no longer use. |
 | `heartbeat` | none | Nothing else was sent for `heartbeatMs`. The client treats a longer silence as a half-open socket. It comes from a thread of its own, so it does **not** show that NVDA is alive: `ping` does. |
-| `focusRetaken` | `reason` | NVDA's watchdog cancelled a COM call while NVDA was taking the focus, or after a freeze the foreground window had no focus object, so the add-on queued a `gainFocus` for where Windows says the focus is. Once, until a focus is taken. |
+| `focusRetaken` | `reason`, `id`, `source`, `inDocument` | The add-on asked Windows where the focus is and queued that as a `gainFocus`. By itself (`id` `null`): NVDA's watchdog cancelled a COM call while NVDA was taking the focus, or after a freeze the foreground window had no focus object; once, until a focus is taken. Or because a client asked (`focus` below), with the question's `id` and `reason` `a client asked`, as often as it asks. `source` is the object found (as on `speech`, `how` is `focus`), `null` when there is none, and then nothing is queued. `inDocument` says whether that object is a web document or inside one (it or an ancestor has the role `DOCUMENT`); `false` also when there is no object or it could not be walked, which an `error` event then says. An older build sends `reason` alone, and nothing when there is no object. |
 | `error` | `where`, `message`, `commandId` | A handler in the add-on failed (speech is never affected), or a command or a connection was refused. |
 
 ### `mode`
@@ -146,24 +146,30 @@ A JSON file, `settings.json`, in the add-on's folder. A missing file or a value 
 
 ## Messages from the client
 
-After `auth`, one line each. `{"type":"ping","id":1}` is always taken and answered with `pong` from NVDA's main thread; keys are
+After `auth`, one line each. `{"type":"ping","id":1}` is always taken and answered with `pong` from NVDA's main thread; keys and `focus` are
 taken only when `commands` is on:
 
 ```json
 {"type":"key","key":"NVDA+downArrow","id":7}
 {"type":"key","key":"tab","id":8,"settleMs":250}
+{"type":"focus","id":9}
 ```
+
+`focus` asks the add-on to take the focus again, as NVDA does at its own start. Its `id` is a whole number; without one it is an
+`error` event. No key is pressed and the page is not touched. It is
+answered with a `focusRetaken` carrying the question's `id`, whether or not an object was found. The events the `gainFocus` causes
+follow that answer. An older build (no `focusCommand` in `hello`) answers with an `error` event, `unknown command`.
 
 `settleMs` is optional. When present it is the quiet window of this key's step only, and the `idle` that ends the step reports it in its own `settleMs`; without it the setting applies. A value that is not a whole number from 0 to 5000 (a string, a decimal, a boolean, a negative number) is an `error` event carrying the key's `id`, and the key is not pressed.
 
 `key` is a name `KeyboardInputGesture.fromName` accepts. The add-on queues the key on NVDA's main thread and emulates it with
 `inputCore.manager.emulateGesture`; the `gesture` event that follows carries `commandId: 7`, and so do the `scriptDone` and the `idle` of that step.
-No Control press comes first: NVDA cancels speech on a key by itself. A line that is not JSON, or a command of another type, is an `error` event.
+No Control press comes first: NVDA cancels speech on a key by itself. A line that is not JSON, or a message of another type, is an `error` event.
 
 ## The client's side
 
 `SpeechStreamClient` (`client/`): `connect({ token })`, `pressScript(key)` (ends at `scriptDone`), `waitForNvdaEvent(names, { afterSeq })`,
-`waitForBuffer`, `waitForSettled`, `waitForIndex`, `waitFor(match, { afterSeq })`, `ping()` and `close()`. A wait looks back over
+`waitForBuffer`, `waitForSettled`, `waitForIndex`, `waitFor(match, { afterSeq })`, `askForFocus()`, `ping()` and `close()`. A wait looks back over
 the events already received, so one that arrived before the wait began is not missed, and only events past `afterSeq` count.
 The timed calls remain: `press(key, { settleMs })`, `perform(chords)`, `phraseLog(step)` and `waitUntilIdle()`. Two lower calls
 exist for tests that must act while a step is running: `sendKey(key, { settleMs })` sends at once and returns the command id (no

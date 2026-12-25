@@ -133,8 +133,11 @@ export interface SpeechCommand {
 }
 
 export type StreamEvent =
-  /** `bufferChanges` says the add-on reports every change of a buffer. An older build lacks it, and its silence says nothing (A11-969). */
-  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true })
+  /**
+   * `bufferChanges` says the add-on reports every change of a buffer: an older build lacks it, and its silence says nothing
+   * (A11-969). `focusCommand` says it takes `{"type":"focus"}` (A11-973).
+   */
+  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true })
   | (Base & { type: "gesture"; key: string; isModifier: boolean; commandId: number | null })
   | (Base & {
       type: "speech";
@@ -158,7 +161,12 @@ export type StreamEvent =
    * `ms` is what reading the newest one took, and `null` with `bufferRecording` off, when nothing of it is read.
    */
   | (Base & { type: "bufferChange"; document: number; count: number; ms: number | null })
-  | (Base & { type: "focusRetaken"; reason: string })
+  /**
+   * The add-on queued a `gainFocus` for where Windows says the focus is, by itself (`id` null) or because a client asked.
+   * `source` is null when there is no such object, and `inDocument` says whether it is a web document or inside one. An
+   * older build sends `reason` alone (A11-973).
+   */
+  | (Base & { type: "focusRetaken"; reason: string; id?: number | null; source?: SourceObject | null; inDocument?: boolean })
   /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
   | (Base & { type: "sound"; file: string })
   /** The synthesiser was handed an utterance that ends at these indexes, and later said it reached one. */

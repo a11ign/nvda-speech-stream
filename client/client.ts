@@ -211,6 +211,29 @@ export class SpeechStreamClient {
     return found;
   }
 
+  /**
+   * Asks the add-on to take the focus again, which presses nothing: it asks Windows where the focus is and queues that as a
+   * `gainFocus`. Resolves with what was found. Only a build whose `hello` says `focusCommand`, with `commands` on.
+   */
+  async askForFocus(timeoutMs: number = this.options.stepTimeoutMs): Promise<EventOf<"focusRetaken">> {
+    this.assertOpen();
+    if (this.hello.focusCommand !== true) throw new SpeechStreamError("this build of the add-on takes no question about the focus");
+    // Behind the keys already asked for: a question written ahead of them would take the focus before they are pressed.
+    const run = this.queue.then(() => {
+      this.assertOpen();
+      const id = ++this.nextId;
+      const answer = this.wait<EventOf<"focusRetaken">>((event) => {
+        if (event.type === "error" && event.commandId === id) throw new SpeechStreamError(`${event.where}: ${event.message}`);
+        if (event.type === "dropped") throw new SpeechStreamError(`${event.count} events were lost (seq ${event.fromSeq} to ${event.toSeq}): the answer may be among them`);
+        return event.type === "focusRetaken" && event.id === id ? event : undefined;
+      }, timeoutMs, `the answer to focus question ${id}`);
+      this.socket.write(`${JSON.stringify({ type: "focus", id })}\n`);
+      return answer;
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
   /** Asks NVDA's main thread for an answer: a frozen NVDA, whose heartbeat still comes, gives none. */
   async ping(timeoutMs: number = this.options.stepTimeoutMs): Promise<void> {
     this.assertOpen();
