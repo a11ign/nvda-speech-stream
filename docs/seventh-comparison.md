@@ -75,27 +75,28 @@ of the other lines are the same in all 32. No capture read the "Trending" line t
 | | |
 |---|---|
 | time saved by ours | 53.5% over 16 pairs (box 7: 53.1%, box 9: 53.9%) |
-| mean time of a capture | ours 172.6 s, guidepup 371.3 s |
+| mean time of a capture | ours 172.5 s, guidepup 371.3 s |
 | cost of the wait, seconds a capture | none: it is not built |
 
 ## The buffer change, and whether the repaired page still makes it
 
 The ticket's Decisions speak of one change at 3.25 to 3.94 s. **It is two changes**, which the four step-1 recordings
 (`docs/buffer-at-the-read.md`) show apart once each node's place is compared at each buffer length. That document's "the first came
-3.25 to 3.95 s" puts them together: which of the two came first differed between captures.
+3.25 to 3.95 s" puts them together: the first change was A in the two captures that read "blank" and B in the other two.
 
 | | characters | where in the buffer | in the first 50 lines of the step-1 recordings | first seen |
 |---|---|---|---|---|
 | A | 1 | inside the `data.census.gov Search` frame, which was one character long | the two that read "blank" | 3.25 and 3.54 s |
 | B | 5 | after the start of the release link that ends the Events section, before "Back to Header" | all four | 3.90 to 4.42 s |
 
-**Neither is a single event.** The buffer's length goes back and forth for the rest of each capture, so something on the page keeps
-adding and removing these characters. B's nodes are **not named**: the recording keeps 400 fields, the last of them well before that
+**They behave differently afterwards.** B goes back and forth for the rest of each capture, so something on the page keeps
+adding and removing those characters. A does not: in the two "blank" captures it is added once during the read and removed much
+later, around the 286th key, and the other two did not have it in that document at all. B's nodes are **not named**: the recording keeps 400 fields, the last of them well before that
 spot. A's exact node is not recorded either; the fields around it are the frame's own.
 
 ### On the repaired page
 
-**Yes, it still makes both.** Four captures of ours, two on each box, after the 32 and no part of them, with the recording build:
+**Yes, it still makes both, in all four.** Four captures of ours, two on each box, after the 32 and no part of them, with the recording build:
 
 | job | box | buffer before the read | A (+1) | B (+5) | "blank" |
 |---|---|---|---|---|---|
@@ -105,7 +106,8 @@ spot. A's exact node is not recorded either; the fields around it are the frame'
 | `fj-20261225T115609Z-0b6a91` | 9 | 6459, unchanged | 3.11 s | 4.79 s | read |
 
 - **A is still in the frame**, now rendered: after the start of its Search Button and before the "Trending Arrow" graphic. That is
-  where "blank" is read. It was first seen while the cursor was at the frame's first two stops.
+  where "blank" is read. It was first seen while the cursor was at the frame's first two stops, and is removed once, around the
+  289th key.
 - **B is at the same place** as before, and comes and goes as before.
 - Times are from the snapshot at the read's first `downArrow`, to NVDA's update. They are not the time the page changed.
 - Four captures say nothing about how often "blank" is missed, and the recording takes time on NVDA's main thread.
