@@ -38,6 +38,8 @@ const CHANGING_PAGE = `<!doctype html><html lang="en"><title>Changing page</titl
   setTimeout(() => setInterval(() => (ticker.textContent = ticker.textContent === "Ticker" ? "Ticker more" : "Ticker"), 700), 1500);
 });</script></html>`;
 const CHANGING_MS = 7000;
+const BUFFER_ATTEMPTS = 5;
+const REFRESH_MS = 3000;
 const PAGE_LIMIT_MS = 90_000;
 /** NVDA's own log, at debugWarning: a handler that raised or a main thread that froze is said there and nowhere else. */
 const NVDA_LOG = join(mkdtempSync(join(tmpdir(), "smoke-nvda-log-")), "nvda.log");
@@ -179,8 +181,25 @@ function assertChangesNamed(records, counts) {
   assert.ok(counts.some((count) => count.repeated > 0), "no repeat was counted");
 }
 
+/**
+ * NVDA can call a long page ready while its buffer holds only the first part of it (70 of some 460 fields, seen on the CI
+ * runner), so the buffer is refreshed until it reaches the page's last line.
+ */
+async function wholePageBuffered(client) {
+  let end;
+  for (let attempt = 1; attempt <= BUFFER_ATTEMPTS; attempt++) {
+    end = client.phraseLog(await client.pressScript("control+end")).join(" ");
+    console.log(`control+end, attempt ${attempt}:`, JSON.stringify(end));
+    if (end.includes("After the ticker.")) return;
+    await client.pressScript("NVDA+f5");
+    await new Promise((resolve) => setTimeout(resolve, REFRESH_MS));
+  }
+  assert.fail(`the buffer never reached the page's last line; it ends at: ${end}`);
+}
+
 /** A read starts, the page then changes under it, and the next speech says where (A11-966). */
 async function changingPage(client, seen) {
+  await wholePageBuffered(client);
   await client.pressScript("control+home");
   const first = await client.pressScript("downArrow");
   const snapshot = since(seen, first.gesture.seq, "speech").map((event) => event.source.snapshot).find(Boolean);
