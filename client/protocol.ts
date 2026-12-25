@@ -11,6 +11,8 @@ export const EVENT_FIELDS = {
   cancel: [],
   event: ["name", "source"],
   buffer: ["state", "document", "mode"],
+  bufferChange: ["document", "count", "ms"],
+  focusRetaken: ["reason"],
   sound: ["file"],
   synthSpeak: ["indexes"],
   index: ["index"],
@@ -41,6 +43,41 @@ export interface SourceObject {
   /** Milliseconds the add-on spent reading the three. */
   ms: number;
   error?: string;
+  /** On speech, when the focus has a ready virtual buffer (A11-964). */
+  buffer?: BufferAtSpeech;
+  /** On the first speech of the `downArrow` that starts a read-through, with the setting `bufferRecording`. */
+  snapshot?: BufferSnapshot;
+}
+
+/** The buffer as a speech event found it. Times are on the clock of the events' `t`, offsets are NVDA's buffer offsets. */
+export interface BufferAtSpeech {
+  document: number;
+  t: number;
+  /** Changes of this document's buffer so far. */
+  changes: number;
+  /** `[t, text length]` of each change since the last speech event of this document. */
+  since: [number, number][];
+  /** Older changes that did not fit `since`. */
+  omitted: number;
+  /** The cursor: where the key before this speech's key left it. */
+  offset: number;
+  /** Milliseconds the add-on spent reading this. */
+  ms: number;
+}
+
+/** `error` and `ms` alone when the buffer could not be read. */
+export type BufferSnapshot = { error: string; ms: number } | ReadSnapshot;
+
+export interface ReadSnapshot {
+  error?: undefined;
+  text: string;
+  textTruncated: boolean;
+  controls: { role: string; name: string | null; level: string | null; landmark: string | null; states: string[]; at: number; end: number | null }[];
+  controlsDropped: number;
+  changes: number;
+  offset: number;
+  t: number;
+  ms: number;
 }
 
 export type Trigger =
@@ -76,6 +113,9 @@ export type StreamEvent =
   | (Base & { type: "event"; name: string; source: SourceObject })
   /** The focused document's buffer changed. `ready` is NVDA's `isReady and not isLoading`; `document` numbers each document. */
   | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null; mode: NvdaMode })
+  /** A ready buffer's content changed; `count` is its changes so far. Changes under 20 ms apart are one event. */
+  | (Base & { type: "bufferChange"; document: number; count: number; ms: number })
+  | (Base & { type: "focusRetaken"; reason: string })
   /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
   | (Base & { type: "sound"; file: string })
   /** The synthesiser was handed an utterance that ends at these indexes, and later said it reached one. */

@@ -1,0 +1,134 @@
+{
+ "page": {
+  "port": 18182,
+  "served": "8bef4cd89fe46f163a8e2ab067901e007c1ec3806f24afcba44367f5d75da1d5"
+ },
+ "build": {
+  "commit": "e364b98dc83c10f513806e7b929f2d31c4354278",
+  "run": 51751867381
+ },
+ "worker": "0.30.12 (trial)",
+ "sixthBlank": "8 of 16",
+ "captures": [
+  {
+   "job": "fj-20261225T082041Z-0859c2",
+   "box": "a11y-worker-7",
+   "blankLine": false,
+   "snapshot": {
+    "ms": 76.861,
+    "textLength": 6436,
+    "changesBefore": 0,
+    "frame": [
+     373,
+     374
+    ]
+   },
+   "changesInTheFirst50Lines": [
+    {
+     "line": 31,
+     "msAfterSnapshot": 3945,
+     "length": 6441,
+     "cursorAtThatSpeech": 457
+    }
+   ],
+   "changesCounted": 1,
+   "cursorReadMs": {
+    "reads": 641,
+    "max": 1.37
+   }
+  },
+  {
+   "job": "fj-20261225T082042Z-2a0b9c",
+   "box": "a11y-worker-9",
+   "blankLine": false,
+   "snapshot": {
+    "ms": 62.645,
+    "textLength": 6436,
+    "changesBefore": 0,
+    "frame": [
+     373,
+     374
+    ]
+   },
+   "changesInTheFirst50Lines": [
+    {
+     "line": 31,
+     "msAfterSnapshot": 3903,
+     "length": 6441,
+     "cursorAtThatSpeech": 457
+    }
+   ],
+   "changesCounted": 1,
+   "cursorReadMs": {
+    "reads": 641,
+    "max": 1.223
+   }
+  },
+  {
+   "job": "fj-20261225T082533Z-28f4a7",
+   "box": "a11y-worker-7",
+   "blankLine": true,
+   "snapshot": {
+    "ms": 75.907,
+    "textLength": 6436,
+    "changesBefore": 0,
+    "frame": [
+     373,
+     374
+    ]
+   },
+   "changesInTheFirst50Lines": [
+    {
+     "line": 25,
+     "msAfterSnapshot": 3254,
+     "length": 6437,
+     "cursorAtThatSpeech": 373
+    },
+    {
+     "line": 32,
+     "msAfterSnapshot": 4416,
+     "length": 6442,
+     "cursorAtThatSpeech": 458
+    }
+   ],
+   "changesCounted": 2,
+   "cursorReadMs": {
+    "reads": 638,
+    "max": 0.83
+   }
+  },
+  {
+   "job": "fj-20261225T082535Z-094184",
+   "box": "a11y-worker-9",
+   "blankLine": true,
+   "snapshot": {
+    "ms": 64.156,
+    "textLength": 6436,
+    "changesBefore": 0,
+    "frame": [
+     373,
+     374
+    ]
+   },
+   "changesInTheFirst50Lines": [
+    {
+     "line": 25,
+     "msAfterSnapshot": 3537,
+     "length": 6437,
+     "cursorAtThatSpeech": 373
+    },
+    {
+     "line": 32,
+     "msAfterSnapshot": 4410,
+     "length": 6442,
+     "cursorAtThatSpeech": 458
+    }
+   ],
+   "changesCounted": 2,
+   "cursorReadMs": {
+    "reads": 638,
+    "max": 3.619
+   }
+  }
+ ]
+}

@@ -6,11 +6,13 @@
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { closeEdge } from "./close-edge.mjs";
 import { connectWithRetries } from "./connect-with-retries.mjs";
+import { heardFromPage, loadedOrBroughtForward } from "./heard-from-page.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
 assert.ok(exe && config && version, "usage: built-nvda-smoke.mjs <nvda.exe> <config folder> <version>");
@@ -22,6 +24,36 @@ const EDITOR_PAGE = `<!doctype html><html lang="en"><title>Editor page</title>
 <h1>Editor heading</h1><p>A line above the editor.</p><div contenteditable="true" role="textbox" aria-label="Editor"></div>
 <p>A line below the editor.</p><script>document.querySelector("[role=textbox]").focus();</script></html>`;
 const PAGE_LIMIT_MS = 90_000;
+/** NVDA's own log, at debugWarning: a handler that raised or a main thread that froze is said there and nowhere else. */
+const NVDA_LOG = join(mkdtempSync(join(tmpdir(), "smoke-nvda-log-")), "nvda.log");
+const LOG_LINES = 200;
+const HEARD_LIMIT_MS = 10_000;
+const FOREGROUND_WINDOW = `Add-Type -Namespace Smoke -Name User -MemberDefinition '
+[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr w, System.Text.StringBuilder t, int n);'
+$title = New-Object System.Text.StringBuilder 256
+[void][Smoke.User]::GetWindowText([Smoke.User]::GetForegroundWindow(), $title, 256)
+$title.ToString()`;
+
+/** Minimises and restores the Edge window showing `title`: a window already in front gives NVDA no new event otherwise. */
+function bringForward(title) {
+  const script = `Add-Type -Namespace Smoke -Name Window -MemberDefinition '
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr w, int command);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr w);'
+$edge = Get-Process msedge | Where-Object { $_.MainWindowTitle -like '${title}*' } | Select-Object -First 1
+if (-not $edge) { 'no window with that title'; exit }
+[void][Smoke.Window]::ShowWindow($edge.MainWindowHandle, 6)
+Start-Sleep -Milliseconds 500
+[void][Smoke.Window]::ShowWindow($edge.MainWindowHandle, 9)
+"restored, in front: $([Smoke.Window]::SetForegroundWindow($edge.MainWindowHandle))"`;
+  let said;
+  try {
+    said = execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).trim();
+  } catch (error) {
+    said = error.message; // thrown from a timer it would end the test with no account of why
+  }
+  console.log(`NVDA heard nothing from "${title}" in ${HEARD_LIMIT_MS / 1000} s; bringing its window to the front again: ${said}`);
+}
 
 function openEdge(html) {
   const folder = mkdtempSync(join(tmpdir(), "smoke-edge-"));
@@ -32,6 +64,13 @@ function openEdge(html) {
     .find((path) => existsSync(path));
   assert.ok(installed, "no msedge.exe on this machine");
   return spawn(installed, [`--user-data-dir=${join(folder, "profile")}`, "--no-first-run", "--no-default-browser-check", "--new-window", pathToFileURL(page).href], { stdio: "ignore" });
+}
+
+/** Closes Edge and waits until NVDA reports the focus somewhere else, so that the next page's events all come later. */
+async function closeAndWaitForFocus(client, seen, edge) {
+  const afterSeq = seen.at(-1).seq;
+  closeEdge(edge);
+  return client.waitForNvdaEvent(["gainFocus"], { afterSeq, timeoutMs: PAGE_LIMIT_MS });
 }
 
 /** What the add-on sent since `after`, of one type. */
@@ -68,12 +107,12 @@ async function modeChange(client, seen) {
   assert.equal(step.done.mode, "focus", "the mode after the change");
 }
 
-function closeEdge(edge) {
-  if (edge?.pid) execFileSync("taskkill", ["/pid", String(edge.pid), "/t", "/f"], { stdio: "ignore" });
-}
-
-async function pageLoaded(client, afterSeq) {
-  const loaded = await client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS });
+async function pageLoaded(client, seen, afterSeq, title) {
+  const loaded = await loadedOrBroughtForward(client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS }), {
+    heard: () => heardFromPage(seen, afterSeq, title),
+    bringForward: () => bringForward(title),
+    limitMs: HEARD_LIMIT_MS,
+  });
   await client.waitForSettled({ afterSeq: loaded.seq });
 }
 
@@ -110,11 +149,53 @@ async function readFromTheTop(client, mode) {
   assert.ok(client.phraseLog(line).join(" ").includes("A line above the editor."), "the page's own line was not read");
 }
 
-const started = spawn(exe, ["--config-path", config], { stdio: "ignore" });
+const FOCUS_LINES = /Starting freeze recovery|Recovered from freeze|CallCancelled|error executing event: gainFocus|nvdaSpeechStream:/;
+
+/** For a run that passed too: what NVDA's watchdog did, and what the recording cost on NVDA's main thread (A11-964). */
+function report(seen) {
+  const lines = readFileSync(NVDA_LOG, "utf8").split("\n").filter((line) => FOCUS_LINES.test(line));
+  console.log(`NVDA's log, freezes and lost focus: ${lines.length} lines\n${lines.join("\n")}`);
+  const cost = (name, values) => console.log(`${name}: ${values.length} reads, most ${Math.max(0, ...values)} ms`);
+  cost("bufferChange", seen.filter((event) => event.type === "bufferChange").map((event) => event.ms));
+  cost("source.buffer", seen.flatMap((event) => event.source?.buffer?.ms ?? []));
+  cost("source.snapshot", seen.flatMap((event) => event.source?.snapshot?.ms ?? []));
+}
+
+/** NVDA's focus object, as NVDA itself reports it on NVDA+tab. */
+async function focusObject(client) {
+  const step = await client.pressScript("NVDA+tab");
+  return JSON.stringify(step.utterances.map((u) => ({ text: u.text, source: u.source })));
+}
+
+/** Every focus event and buffer state since the last page was opened, `afterSeq`. */
+function pageEvents(seen, afterSeq) {
+  const heard = seen.filter((event) => event.seq > afterSeq && (event.type === "event" || event.type === "buffer"));
+  return `${heard.length} ${JSON.stringify(heard.map((event) => [event.type, event.name ?? event.state]))}`;
+}
+
+/** What a failed run cannot be explained without: whether NVDA still answers, what holds the focus, and NVDA's log. */
+async function explain(client, seen, openedAfter) {
+  const said = async (what, read) => {
+    try {
+      console.log(`${what}: ${await read()}`);
+    } catch (error) {
+      console.log(`${what}: unread, ${error.message}`);
+    }
+  };
+  await said("events from the last page opened", () => pageEvents(seen, openedAfter));
+  await said("NVDA's main thread", async () => (client ? (await client.ping(), "answers") : "never connected"));
+  await said("foreground window", () => execFileSync("powershell", ["-NoProfile", "-Command", FOREGROUND_WINDOW], { encoding: "utf8" }).trim());
+  await said("NVDA's focus object", () => focusObject(client));
+  await said("NVDA's log, its end", () => `\n${readFileSync(NVDA_LOG, "utf8").split("\n").slice(-LOG_LINES).join("\n")}`);
+}
+
+const started = spawn(exe, ["--config-path", config, `--log-file=${NVDA_LOG}`, "--log-level=15"], { stdio: "ignore" });
 const seen = [];
 let edge;
+let client;
+let openedAfter = 0;
 try {
-  const client = await connectWithRetries();
+  client = await connectWithRetries();
   client.onEvent((event) => event.type !== "heartbeat" && seen.push(event));
   console.log("hello:", JSON.stringify(client.hello));
   assert.equal(client.hello.nvda, version);
@@ -124,24 +205,25 @@ try {
   console.log("said:", JSON.stringify(client.phraseLog(time)));
   assert.ok(time.utterances.length >= 1, "NVDA said nothing for NVDA+F12");
 
-  const before = time.done.seq;
+  openedAfter = time.done.seq;
   edge = openEdge(PAGE);
-  await pageLoaded(client, before);
+  await pageLoaded(client, seen, openedAfter, "Smoke page");
   await caretKey(client);
   await silentKey(client);
   await tabKey(client, seen);
   await modeChange(client, seen);
-  closeEdge(edge);
-  edge = undefined;
-  const { done } = await client.pressScript("f13"); // a point to wait after: the new page's events all come later
+  const focusBack = await closeAndWaitForFocus(client, seen, edge);
+  openedAfter = focusBack.seq;
   edge = openEdge(EDITOR_PAGE);
-  await pageLoaded(client, done.seq);
+  await pageLoaded(client, seen, openedAfter, "Editor page");
   await editorOnLoad(client, seen);
+  report(seen);
   console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change and an editor focused on load");
   client.close();
 } catch (error) {
   console.log("what the add-on sent:");
   for (const event of seen) console.log(JSON.stringify(event));
+  await explain(client, seen, openedAfter);
   throw error;
 } finally {
   closeEdge(edge);
