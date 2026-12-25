@@ -1,0 +1,348 @@
+[
+ {
+  "box": "a11y-worker-6",
+  "dialogs": [
+   {
+    "msBefore": {
+     "enter": 107,
+     "shift+f": 216
+    },
+    "name": "Search",
+    "scrolledByTheJump": true,
+    "scrolls": [
+     {
+      "msBefore": 933,
+      "target": "document",
+      "x": 0,
+      "y": 174
+     },
+     {
+      "msBefore": 110,
+      "target": "document",
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "trigger": "scroll"
+   }
+  ],
+  "job": "fj-20261225T191557Z-3b7cde",
+  "ownPressAtOnce": true,
+  "page": "18104",
+  "readSeconds": [
+   7.46,
+   12.86
+  ],
+  "refreshed": true,
+  "rests": null,
+  "textChangesInRead": 0,
+  "updatesBeforeRead": [],
+  "updatesInRead": [],
+  "wait": {
+   "changes": 0,
+   "endedBy": "quiet",
+   "lastChangeMs": null,
+   "waitedMs": 6009
+  }
+ },
+ {
+  "box": "a11y-worker-6",
+  "dialogs": [
+   {
+    "msBefore": {
+     "enter": 101,
+     "shift+f": 513
+    },
+    "name": "Search",
+    "scrolledByTheJump": true,
+    "scrolls": [
+     {
+      "msBefore": 1165,
+      "target": "document",
+      "x": 0,
+      "y": 174
+     },
+     {
+      "msBefore": 413,
+      "target": "document",
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "trigger": "timer"
+   }
+  ],
+  "job": "fj-20261225T191559Z-2dcf0d",
+  "ownPressAtOnce": false,
+  "page": "18104",
+  "readSeconds": [
+   7.43,
+   12.66
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 1,
+   "ms": 310,
+   "unread": 0
+  },
+  "textChangesInRead": 1,
+  "updatesBeforeRead": [],
+  "updatesInRead": [
+   11.59
+  ],
+  "wait": {
+   "changes": 0,
+   "endedBy": "quiet",
+   "lastChangeMs": null,
+   "waitedMs": 6003
+  }
+ },
+ {
+  "box": "a11y-worker-6",
+  "dialogs": [],
+  "job": "fj-20261225T191601Z-13d3a8",
+  "ownPressAtOnce": false,
+  "page": "18102",
+  "readSeconds": [
+   7.47,
+   13.33
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 0,
+   "ms": 0,
+   "unread": 0
+  },
+  "textChangesInRead": 0,
+  "updatesBeforeRead": [],
+  "updatesInRead": [],
+  "wait": {
+   "changes": 0,
+   "endedBy": "quiet",
+   "lastChangeMs": null,
+   "waitedMs": 6000
+  }
+ },
+ {
+  "box": "a11y-worker-6",
+  "dialogs": [],
+  "job": "fj-20261225T191603Z-17abf6",
+  "ownPressAtOnce": false,
+  "page": "18142",
+  "readSeconds": [
+   7.36,
+   13.08
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 0,
+   "ms": 0,
+   "unread": 0
+  },
+  "textChangesInRead": 0,
+  "updatesBeforeRead": [],
+  "updatesInRead": [],
+  "wait": {
+   "changes": 0,
+   "endedBy": "quiet",
+   "lastChangeMs": null,
+   "waitedMs": 6003
+  }
+ },
+ {
+  "box": "a11y-worker-6",
+  "dialogs": [],
+  "job": "fj-20261225T191604Z-3c44aa",
+  "ownPressAtOnce": false,
+  "page": "18155",
+  "readSeconds": [
+   7.43,
+   12.97
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 1,
+   "ms": 277,
+   "unread": 0
+  },
+  "textChangesInRead": 1,
+  "updatesBeforeRead": [],
+  "updatesInRead": [
+   9.54
+  ],
+  "wait": {
+   "changes": 0,
+   "endedBy": "quiet",
+   "lastChangeMs": null,
+   "waitedMs": 6013
+  }
+ },
+ {
+  "box": "a11y-worker-7",
+  "dialogs": [],
+  "job": "fj-20261225T191606Z-2d05b0",
+  "ownPressAtOnce": false,
+  "page": "18170",
+  "readSeconds": [
+   13.48,
+   19.36
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 1,
+   "ms": 162,
+   "unread": 0
+  },
+  "textChangesInRead": 8,
+  "updatesBeforeRead": [
+   0.18,
+   4.22,
+   8.2,
+   12.16
+  ],
+  "updatesInRead": [
+   16.26,
+   16.49,
+   17.82,
+   18.13,
+   18.31,
+   18.57,
+   18.59,
+   18.85
+  ],
+  "wait": {
+   "changes": 3,
+   "endedBy": "ceiling",
+   "lastChangeMs": 11798,
+   "waitedMs": 12008
+  }
+ },
+ {
+  "box": "a11y-worker-7",
+  "dialogs": [],
+  "job": "fj-20261225T191608Z-0caea0",
+  "ownPressAtOnce": false,
+  "page": "18107",
+  "readSeconds": [
+   13.6,
+   21.01
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 0,
+   "ms": 0,
+   "unread": 0
+  },
+  "textChangesInRead": 2,
+  "updatesBeforeRead": [
+   0.16,
+   2.69,
+   5.21,
+   7.73,
+   10.27,
+   12.92
+  ],
+  "updatesInRead": [
+   15.44,
+   18.09
+  ],
+  "wait": {
+   "changes": 4,
+   "endedBy": "ceiling",
+   "lastChangeMs": 9896,
+   "waitedMs": 12018
+  }
+ },
+ {
+  "box": "a11y-worker-7",
+  "dialogs": [],
+  "job": "fj-20261225T191609Z-2d81fe",
+  "ownPressAtOnce": false,
+  "page": "18153",
+  "readSeconds": [
+   13.44,
+   19.78
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 1,
+   "ms": 306,
+   "unread": 0
+  },
+  "textChangesInRead": 2,
+  "updatesBeforeRead": [
+   4.62,
+   10.61
+  ],
+  "updatesInRead": [
+   15.71,
+   16.77
+  ],
+  "wait": {
+   "changes": 2,
+   "endedBy": "ceiling",
+   "lastChangeMs": 10226,
+   "waitedMs": 12009
+  }
+ },
+ {
+  "box": "a11y-worker-7",
+  "dialogs": [],
+  "job": "fj-20261225T191611Z-0f9dbc",
+  "ownPressAtOnce": false,
+  "page": "18164",
+  "readSeconds": [
+   14.03,
+   21.61
+  ],
+  "refreshed": true,
+  "rests": {
+   "count": 0,
+   "ms": 0,
+   "unread": 0
+  },
+  "textChangesInRead": 0,
+  "updatesBeforeRead": [
+   0.21,
+   0.38,
+   0.53,
+   0.73,
+   0.9,
+   1.05,
+   1.21,
+   1.36,
+   1.55,
+   1.71,
+   1.86,
+   2.04,
+   2.87,
+   3.02,
+   3.18,
+   3.34,
+   3.51,
+   3.68,
+   3.83,
+   4.01,
+   4.16,
+   4.33,
+   4.51,
+   4.68,
+   4.83,
+   5.72,
+   5.88,
+   6.03,
+   6.23,
+   6.4,
+   6.55,
+   6.72,
+   6.9
+  ],
+  "updatesInRead": [],
+  "wait": {
+   "changes": 27,
+   "endedBy": "quiet",
+   "lastChangeMs": 5701,
+   "waitedMs": 11703
+  }
+ }
+]
