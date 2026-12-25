@@ -333,9 +333,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         event = self._streamer.emit("gesture", key=key, isModifier=is_modifier, commandId=command_id)
         self._tracker.note("gesture", event["seq"], command_id, settle_ms)
         pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"]}
+        if self._recording and not is_modifier:
+            self._guard("snapshot", self._watch_for_read, pressed)
         if command_id is not None:
-            if not is_modifier:
-                self._guard("snapshot", self._watch_for_read, pressed)  # emulated, so this is NVDA's main thread
             self._keys.append(pressed)
             self._emulated_key = pressed  # `_press` queues its marker once NVDA has queued the script
         elif not is_modifier:
@@ -348,7 +348,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
         def marked(script):
             self._hand_key = pressed
-            self._guard("snapshot", self._watch_for_read, pressed)  # here and not in the decider: this is NVDA's main thread
             try:
                 execute(script)
             finally:
@@ -430,14 +429,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         }
 
     def _watch_for_read(self, pressed):
-        """Before a key runs, on NVDA's main thread: the first `downArrow` after a `control+home` takes the buffer as the read
-        finds it."""
-        if not self._recording:
-            return
+        """Before a key runs: the first `downArrow` of a client after a `control+home` takes the buffer as the read finds it."""
         key = pressed["key"].lower()
+        # A client's key is emulated on NVDA's main thread, where the buffer may be read; a hand's is not.
         if key == READ_STARTS_AT:
             self._read_armed = True
-        elif key == READS_WITH and self._read_armed:
+        elif key == READS_WITH and self._read_armed and pressed["commandId"] is not None:
             self._read_armed = False
             pressed["snapshot"] = self._snapshot()
 
@@ -465,9 +462,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _take_snapshot_of_key(self, trigger):
         """The snapshot of the key that caused this speech, once: its first speech carries it."""
-        if trigger["kind"] != "key":
-            return None
-        return (self._hand_key or self._keys[0]).pop("snapshot", None)  # the key `_resolve` named
+        for pressed in self._keys:
+            if pressed["commandId"] == trigger.get("commandId"):
+                return pressed.pop("snapshot", None)
+        return None
 
     # --- what caused it, and which object it came from ----------------------------------------------------------
 

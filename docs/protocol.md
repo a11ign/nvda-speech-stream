@@ -94,7 +94,7 @@ With the setting `bufferRecording`, and when the focus has a ready virtual buffe
 | `offset` | The cursor. A key's speech is made where the key before it left the cursor, so this is the cursor after the previous key. |
 | `ms` | Milliseconds spent reading this. |
 
-With the same setting, the first speech of the first `downArrow` after a `control+home`, a client's or one pressed by hand, also holds `source.snapshot`:
+With the same setting, the first speech of a client's first `downArrow` after a `control+home` also holds `source.snapshot`:
 the buffer as that key found it, before it ran. `text` (`textTruncated` when over 100,000 characters), `controls` (each control field's
 `role`, `name`, `level`, `landmark`, `states`, and the offsets it starts `at` and `end`s at; 400 are kept and `controlsDropped` counts the
 rest), `changes`, `offset`, `t` and `ms`. When the buffer could not be read it holds `error` and `ms` alone. **It holds the page's text.**

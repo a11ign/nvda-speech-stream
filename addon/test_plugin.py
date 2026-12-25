@@ -432,21 +432,11 @@ class TheBuffer(PluginCase):
         self.assertEqual(len(sources), 4)
         self.assertIn("ZeroDivisionError", snapshot["error"])
 
-    def test_a_read_pressed_by_hand_is_snapshotted_before_its_down_arrow_runs(self):
-        buffer = self.load("Search", "Trending", caret=3)
-
-        def move_and_say(line):
-            buffer.caret = 9
-            self.say(line)
-
-        self.press_by_hand("control+home").executeScript(lambda: self.say("top"))
-        gesture = self.press_by_hand("downArrow")
-        buffer.items = ["changed before the script"]  # NVDA's queue runs other work between the key and its script
-        gesture.executeScript(lambda: move_and_say("next"))
-        self.press_by_hand("downArrow").executeScript(lambda: self.say("third"))
-        sources = [event["source"] for event in self.queued("speech")]
-        self.assertEqual([index for index, source in enumerate(sources) if "snapshot" in source], [1])
-        self.assertEqual((sources[1]["snapshot"]["text"], sources[1]["snapshot"]["offset"]), ("changed before the script", 3))
+    def test_a_down_arrow_pressed_by_hand_is_not_snapshotted(self):
+        self.load()
+        for name in ("control+home", "downArrow"):
+            self.press_by_hand(name).executeScript(lambda: self.say(name))
+        self.assertNotIn("snapshot", self.queued("speech")[-1]["source"])
 
     def test_terminate_puts_nvdas_method_back(self):
         buffers = self.nvda.modules["virtualBuffers"].VirtualBuffer
