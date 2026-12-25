@@ -1,17 +1,11 @@
-# A11-973 step 1 of 3: the add-on takes the focus again when asked, and the causes are rebuilt
+# A11-973 step 1 of 3, its last part: the build is named
 
-A client may send `{"type":"focus","id":n}` (only with `commands` on). The add-on asks Windows where the focus is, queues that as a
-`gainFocus`, and answers with `focusRetaken` carrying `id`, `source` and `inDocument`, also when there is no object. `hello` says
-`focusCommand: true`. `measure/page_races/causes.py` rebuilds the three causes from A11-969's kept captures;
-`docs/page-races.md` says where they differ from the plan's tables.
+`measure/results/page_races_build.json` names the `build-nvda` run that holds step 1's add-on (run 51856297007, commit `5165182`,
+the head of #29) and the sha256 of its archive and of its list of files. The recording is off. The rest of step 1 is in #29.
 
 Acceptance:
 
 ```bash
-python3 -m unittest discover -s addon -p 'test_*.py'
-NVDA_SOURCE_CHECK=1 python3 -m unittest discover -s addon -p 'test_nvda_names.py'
-python3 -I -m unittest discover -s measure -p 'test_page_races.py'
-python3 -I -c 'import json; r = json.load(open("measure/results/page_races_causes.json")); c = r["captures"]; assert (r["capturesOfOurs"], len(r["noDocument"]), len(c)) == (98, 3, 37); assert all(x["route"]["documentBeforeTabRan"] == (x["value"]["number"] != 2) for x in c if x["page"] == "18102"); assert all(x["escape"]["focusBeforeControlHomeRan"] == x["value"]["guidepupGaveIt"] for x in c if x["page"] == "18104")'
-pnpm run typecheck
-pnpm exec rstest run client/client.test.ts
+python3 -I -c 'import json; b = json.load(open("measure/results/page_races_build.json"))["compared"]; assert (b["run"], b["commit"][:7], b["bufferRecordingByDefault"]) == (51856297007, "5165182", False); assert all(len(b[h]) == 64 for h in ("zipSha256", "filesSha256"))'
+python3 -I -c 'import sys; sys.path.insert(0, "addon/globalPlugins/nvdaSpeechStream"); import stream; assert stream.DEFAULTS["bufferRecording"] is False'
 ```
