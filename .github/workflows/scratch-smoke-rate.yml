@@ -1,0 +1,46 @@
+# A SCRATCH MEASUREMENT of A11-964, never to be merged: the smoke test alone, on one built portable, ten times for each add-on.
+name: scratch-smoke-rate
+on:
+  push:
+    branches: ["scratch/a11-964-smoke-rate"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    name: ${{ matrix.addon }} ${{ matrix.run }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        addon: [main, off, on]
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, path: main-src }
+      - uses: actions/download-artifact@v4
+        with:
+          name: nvda-2026.3.2-a11ign
+          run-id: 51762334782 # the build of 6169814a
+          github-token: ${{ github.token }}
+          path: built
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24.21.0 }
+      - name: Smoke
+        shell: pwsh
+        run: |
+          7z x -y -osmoke built/nvda-2026.3.2-a11ign.zip | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $addon = "smoke/userConfig/addons/nvdaSpeechStream"
+          if ('${{ matrix.addon }}' -eq 'main') {
+            Remove-Item $addon -Recurse -Force
+            New-Item -ItemType Directory $addon | Out-Null
+            Copy-Item main-src/addon/manifest.ini $addon
+            Copy-Item main-src/addon/globalPlugins $addon -Recurse
+          }
+          $recording = if ('${{ matrix.addon }}' -eq 'on') { 'true' } else { 'false' }
+          Set-Content "$addon/globalPlugins/nvdaSpeechStream/settings.json" "{`"commands`": true, `"bufferRecording`": $recording, `"token`": `"smoke-test-token`"}"
+          node test/built-nvda-smoke.mjs "$PWD/smoke/nvda.exe" "$PWD/smoke/userConfig" '2026.3.2'
+          exit $LASTEXITCODE
