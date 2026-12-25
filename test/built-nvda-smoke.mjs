@@ -10,6 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { closeEdge } from "./close-edge.mjs";
 import { connectWithRetries } from "./connect-with-retries.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
@@ -87,10 +88,6 @@ async function modeChange(client, seen) {
   assert.equal(step.done.mode, "focus", "the mode after the change");
 }
 
-function closeEdge(edge) {
-  if (edge?.pid) execFileSync("taskkill", ["/pid", String(edge.pid), "/t", "/f"], { stdio: "ignore" });
-}
-
 async function pageLoaded(client, afterSeq) {
   const loaded = await client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS });
   await client.waitForSettled({ afterSeq: loaded.seq });
@@ -141,8 +138,20 @@ function report(seen) {
   cost("source.snapshot", seen.flatMap((event) => event.source?.snapshot?.ms ?? []));
 }
 
-/** What a failed run cannot be explained without: whether NVDA still answers, what window holds the focus, and NVDA's log. */
-async function explain(client) {
+/** NVDA's focus object, as NVDA itself reports it on NVDA+tab. */
+async function focusObject(client) {
+  const step = await client.pressScript("NVDA+tab");
+  return JSON.stringify(step.utterances.map((u) => ({ text: u.text, source: u.source })));
+}
+
+/** What NVDA heard from the page opened after `afterSeq`: its focus events and buffer states. */
+function heardFromPage(seen, afterSeq) {
+  const heard = seen.filter((event) => event.seq > afterSeq && (event.type === "event" || event.type === "buffer"));
+  return `${heard.length} ${JSON.stringify(heard.map((event) => [event.type, event.name ?? event.state]))}`;
+}
+
+/** What a failed run cannot be explained without: whether NVDA still answers, what holds the focus, and NVDA's log. */
+async function explain(client, seen, openedAfter) {
   const said = async (what, read) => {
     try {
       console.log(`${what}: ${await read()}`);
@@ -150,8 +159,10 @@ async function explain(client) {
       console.log(`${what}: unread, ${error.message}`);
     }
   };
+  await said("events from the last page opened", () => heardFromPage(seen, openedAfter));
   await said("NVDA's main thread", async () => (client ? (await client.ping(), "answers") : "never connected"));
   await said("foreground window", () => execFileSync("powershell", ["-NoProfile", "-Command", FOREGROUND_WINDOW], { encoding: "utf8" }).trim());
+  await said("NVDA's focus object", () => focusObject(client));
   await said("NVDA's log, its end", () => `\n${readFileSync(NVDA_LOG, "utf8").split("\n").slice(-LOG_LINES).join("\n")}`);
 }
 
@@ -159,6 +170,7 @@ const started = spawn(exe, ["--config-path", config, `--log-file=${NVDA_LOG}`, "
 const seen = [];
 let edge;
 let client;
+let openedAfter = 0;
 try {
   client = await connectWithRetries();
   client.onEvent((event) => event.type !== "heartbeat" && seen.push(event));
@@ -170,16 +182,17 @@ try {
   console.log("said:", JSON.stringify(client.phraseLog(time)));
   assert.ok(time.utterances.length >= 1, "NVDA said nothing for NVDA+F12");
 
-  const before = time.done.seq;
+  openedAfter = time.done.seq;
   edge = openEdge(PAGE);
-  await pageLoaded(client, before);
+  await pageLoaded(client, openedAfter);
   await caretKey(client);
   await silentKey(client);
   await tabKey(client, seen);
   await modeChange(client, seen);
   const focusBack = await closeAndWaitForFocus(client, seen, edge);
+  openedAfter = focusBack.seq;
   edge = openEdge(EDITOR_PAGE);
-  await pageLoaded(client, focusBack.seq);
+  await pageLoaded(client, openedAfter);
   await editorOnLoad(client, seen);
   report(seen);
   console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change and an editor focused on load");
@@ -187,7 +200,7 @@ try {
 } catch (error) {
   console.log("what the add-on sent:");
   for (const event of seen) console.log(JSON.stringify(event));
-  await explain(client);
+  await explain(client, seen, openedAfter);
   throw error;
 } finally {
   closeEdge(edge);

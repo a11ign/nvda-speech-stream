@@ -10,7 +10,7 @@ on:
   workflow_call:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/connect-with-retries.mjs"]
+    paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/close-edge.mjs", "test/connect-with-retries.mjs"]
   workflow_dispatch:
 
 permissions:
