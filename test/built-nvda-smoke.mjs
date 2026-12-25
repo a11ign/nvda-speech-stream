@@ -43,6 +43,16 @@ function openEdge(html) {
   return spawn(installed, [`--user-data-dir=${join(folder, "profile")}`, "--no-first-run", "--no-default-browser-check", "--new-window", pathToFileURL(page).href], { stdio: "ignore" });
 }
 
+/**
+ * Closes Edge and waits until NVDA reports the focus somewhere else. A new window opened while the closing one still holds the
+ * foreground may never be given it, and NVDA then has no document to load (A11-964: two runs of one commit).
+ */
+async function closeAndWaitForFocus(client, seen, edge) {
+  const afterSeq = seen.at(-1).seq;
+  closeEdge(edge);
+  return client.waitForNvdaEvent(["gainFocus"], { afterSeq, timeoutMs: PAGE_LIMIT_MS });
+}
+
 /** What the add-on sent since `after`, of one type. */
 const since = (seen, after, type) => seen.filter((event) => event.seq > after && event.type === type);
 
@@ -155,11 +165,9 @@ try {
   await silentKey(client);
   await tabKey(client, seen);
   await modeChange(client, seen);
-  closeEdge(edge);
-  edge = undefined;
-  const { done } = await client.pressScript("f13"); // a point to wait after: the new page's events all come later
+  const focusBack = await closeAndWaitForFocus(client, seen, edge);
   edge = openEdge(EDITOR_PAGE);
-  await pageLoaded(client, done.seq);
+  await pageLoaded(client, focusBack.seq);
   await editorOnLoad(client, seen);
   console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, a mode change and an editor focused on load");
   client.close();
