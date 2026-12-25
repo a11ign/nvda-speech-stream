@@ -40,6 +40,10 @@ def is_focus(utterance):
     return utterance["cause"].get("name") == FOCUS
 
 
+def spoke_document(utterances):
+    return any(role_of(one) == "DOCUMENT" for one in utterances)
+
+
 def late_after(record, index):
     return [one for one in record.get("late") or [] if one.get("afterStep") == index]
 
@@ -59,12 +63,17 @@ def last_pair(record, first, second):
     return max((index for index in range(len(keys) - 1) if (keys[index], keys[index + 1]) == (first, second)), default=None)
 
 
+def first_document_step(record):
+    """The first step in or after which NVDA spoke a document, -1 for before the first key, or None."""
+    if spoke_document(late_after(record, -1)):
+        return -1
+    return next((index for index in range(len(record["steps"])) if spoke_document(heard_at(record, index))), None)
+
+
 def start_of(diagnostics, record):
     skipped = mark_of(diagnostics, "browseBufferRefreshSkipped")
     before = [one for one in late_after(record, -1) if one["cause"].get("kind") == "event"]
-    steps = record["steps"]
-    first = next((index for index in range(-1, len(steps))
-                  if any(role_of(one) == "DOCUMENT" for one in (late_after(record, -1) if index < 0 else heard_at(record, index)))), None)
+    first = first_document_step(record)
     return {
         "refreshSkippedForNoDocument": bool(skipped) and NO_DOCUMENT in (skipped.get("why") or ""),
         "lastFocusBeforeFirstKey": role_of(before[-1]) if before else None,
@@ -82,7 +91,7 @@ def route_of(record):
     if enter is None:
         return None
     before = [one for one in heard_at(record, enter) if role_of(one) == "DOCUMENT"]
-    if not before and not any(role_of(one) == "DOCUMENT" for one in heard_at(record, enter + 1)):
+    if not before and not spoke_document(heard_at(record, enter + 1)):
         return None
     return {
         "documentBeforeTabRan": bool(before),
@@ -116,9 +125,28 @@ def landmark_focuses(record):
     return {"focuses": len(found), "afterAnEscape": len(after), "msAfterEscape": sorted(after)}
 
 
-def value_of(capture, numbers, theirs):
+def field_value(capture):
+    """The capture's value of its page's field, None where the page has none."""
     name = FIELDS.get(capture["page"])
-    value = capture["parts"].get(name) if name else None
+    return capture["parts"].get(name) if name else None
+
+
+def numbered_values(captures):
+    """({page: every value of its field, as text, in the order that numbers them}, {page: those guidepup gave})."""
+    values, theirs = {}, {}
+    for capture in captures:
+        value = field_value(capture)
+        if value is None:
+            continue
+        text = repeat_comparison.text_of(value)
+        values.setdefault(capture["page"], set()).add(text)
+        if capture["backend"] == "guidepup":
+            theirs.setdefault(capture["page"], set()).add(text)
+    return {page: sorted(texts) for page, texts in values.items()}, theirs
+
+
+def value_of(capture, numbers, theirs):
+    value = field_value(capture)
     if value is None:
         return None
     text = repeat_comparison.text_of(value)
@@ -134,17 +162,7 @@ def captures_of(folders):
 
 def rebuild(folders):
     found = captures_of(folders)
-    values, theirs = {}, {}
-    for capture, _ in found:
-        name = FIELDS.get(capture["page"])
-        value = capture["parts"].get(name) if name else None
-        if value is None:
-            continue
-        text = repeat_comparison.text_of(value)
-        values.setdefault(capture["page"], set()).add(text)
-        if capture["backend"] == "guidepup":
-            theirs.setdefault(capture["page"], set()).add(text)
-    numbers = {page: sorted(texts) for page, texts in values.items()}
+    numbers, theirs = numbered_values([capture for capture, _ in found])
     rows, no_document, ours = [], [], 0
     for capture, diagnostics in sorted(found, key=lambda one: (one[0]["page"], one[0]["job"])):
         record = mark_of(diagnostics, "ownNvdaRecord")
