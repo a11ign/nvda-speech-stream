@@ -28,8 +28,8 @@ const EDITOR_PAGE = `<!doctype html><html lang="en"><title>Editor page</title>
 // The frame's line gets one more character, once. The heading then gains and loses five, over and over.
 const CHANGING_PAGE = `<!doctype html><html lang="en"><title>Changing page</title>
 <h1>Changing heading</h1>${Array.from({ length: 450 }, (_, n) => `<p>Line ${n}</p>`).join("")}
-<iframe title="Changing frame" srcdoc="<p id='grows'>Frame line</p>"></iframe>
-<h2 id="ticker">Ticker</h2><p>After the ticker.</p>
+<iframe title="Changing frame" srcdoc="<p id='grows' class='frame-line'>Frame line</p>"></iframe>
+<h2 id="ticker" class="ticker-heading">Ticker</h2><p>After the ticker.</p>
 <script>addEventListener("keydown", (event) => {
   if (event.key !== "F8" || window.changing) return;
   window.changing = true;
@@ -166,18 +166,23 @@ async function readFromTheTop(client, mode) {
   assert.ok(client.phraseLog(line).join(" ").includes("A line above the editor."), "the page's own line was not read");
 }
 
-/** True when a field around the change is the element: by its `id`, or by its tag and node ID where Edge gives no `id`. */
-const names = (record, id, tag) =>
-  record.controls.some((c) => c.at <= record.offset && record.offset <= c.end && (c.id === id || (!c.id && c.tag === tag && Number.isInteger(c.node))));
+/**
+ * True when a field around the change is the element, with its `class`: found by its `id`, or by its tag and node ID where
+ * Edge gives no `id`.
+ */
+const names = (record, id, tag, className) =>
+  record.controls.some(
+    (c) => c.at <= record.offset && record.offset <= c.end && (c.id === id || (!c.id && c.tag === tag && Number.isInteger(c.node))) && c.class === className,
+  );
 
 function assertChangesNamed(records, counts) {
   const frame = records.filter((record) => record.inserted === "!");
   const gained = records.filter((record) => record.inserted === " more" && record.removed === "");
   const lost = records.filter((record) => record.removed === " more" && record.inserted === "");
   assert.equal(frame.length, 1, "the frame's one change");
-  assert.ok(names(frame[0], "grows", "p"), "the frame's changed element is not named");
+  assert.ok(names(frame[0], "grows", "p", "frame-line"), "the frame's changed element is not named");
   assert.deepEqual([gained.length, lost.length], [1, 1], "the repeated change is kept once each way");
-  assert.ok(names(gained[0], "ticker", "h2"), "the repeating element is not named");
+  assert.ok(names(gained[0], "ticker", "h2", "ticker-heading"), "the repeating element is not named");
   assert.ok(counts.some((count) => count.repeated > 0), "no repeat was counted");
 }
 
