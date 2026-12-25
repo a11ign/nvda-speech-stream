@@ -111,6 +111,8 @@ export interface ReadSnapshot {
   textTruncated: boolean;
   controls: BufferControl[];
   controlsDropped: number;
+  /** The text to compare later changes with could not be read, so this read has no `around` records. */
+  aroundError?: string;
   changes: number;
   offset: number;
   t: number;

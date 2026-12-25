@@ -101,7 +101,8 @@ With the same setting, the first speech of a client's first `downArrow` after a 
 the buffer as that key found it, before it ran. `text` (`textTruncated` when over 100,000 characters), `controls` (each control field's
 `role`, `name`, `level`, `landmark`, `states`; `docHandle` and `node`, which are NVDA's identifier of the node; its `tag`, `id` and `class`
 where NVDA has them; and the offsets it starts `at` and `end`s at; 5,000 are kept and `controlsDropped` counts the
-rest), `changes`, `offset`, `t` and `ms`. When the buffer could not be read it holds `error` and `ms` alone. **It holds the page's text.**
+rest), `changes`, `offset`, `t` and `ms`. When the buffer could not be read it holds `error` and `ms` alone. When only the text to compare later changes with could not be
+read, it holds `aroundError` beside the rest, and the read has no `around` records. **It holds the page's text.**
 
 From that snapshot on, the add-on holds the document's whole text and compares it at each update: what the same start and the same end
 leave is the change. Each record of `source.buffer.around` holds `t`, the `offset` where the text differs, the text `removed` and
@@ -140,7 +141,7 @@ A JSON file, `settings.json`, in the add-on's folder. A missing file or a value 
 | `settleMs` | `150` | The quiet window of `idle`. |
 | `bufferLimit` | `5000` | Events held for the sender; beyond it the oldest are dropped and counted. |
 | `heartbeatMs` | `1000` | The longest the sender stays silent. |
-| `bufferRecording` | `false` | Record the buffer: `bufferChange`, `source.buffer` with its changes, and `source.snapshot` (above). Off, none of it runs. The snapshot took 62 to 77 ms of NVDA's main thread on one large page. |
+| `bufferRecording` | `false` | Record the buffer: `bufferChange`, `source.buffer` with its changes, and `source.snapshot` (above). Off, none of it runs. A snapshot of 400 fields took 62 to 77 ms of NVDA's main thread on one large page; with 5,000 and the text held for comparison it costs more, and `ms` says how much. |
 | `token` | empty | The session's secret, the client's first line. While it is empty no client is let in. |
 
 ## Messages from the client

@@ -422,6 +422,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
         return buffer.makeTextInfo(textInfos.POSITION_ALL).text
 
+    def _hold_text(self, buffer, around):
+        """Holds the text the next changes are compared with. When it cannot be read the snapshot stays, and says why none will be."""
+        try:
+            around.hold(self._whole_text(buffer))
+        except Exception as error:
+            around.hold(None)  # an earlier read's text would make a change of everything since
+            return {"aroundError": repr(error)}
+        return {}
+
     def _record_around(self, buffer, around):
         """What changed, and what surrounds it now. A read that fails is counted or kept with the change, so a capture says so."""
         try:
@@ -485,7 +494,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             return {"error": "the focus has no ready virtual buffer"}
         snapshot = recording.summarise_fields(buffer.makeTextInfo(textInfos.POSITION_ALL).getTextWithFields())
         document = self._document_of(buffer)
-        document.around.hold(self._whole_text(buffer))
+        snapshot.update(self._hold_text(buffer, document.around))
         snapshot["changes"] = document.count
         snapshot["offset"] = self._cursor_offset(buffer)
         snapshot["t"] = round(self._streamer.now(), 3)

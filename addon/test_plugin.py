@@ -547,6 +547,17 @@ class TheBuffer(PluginCase):
         (record,) = self.said()["buffer"]["around"]
         self.assertEqual((len(record["inserted"]), record["insertedLength"]), (2000, 2500))
 
+    def test_a_text_that_cannot_be_read_at_the_snapshot_keeps_the_snapshot_and_says_why(self):
+        text_info = type(self.load().makeTextInfo("all"))
+        self.addCleanup(setattr, text_info, "text", text_info.text)
+        text_info.text = property(lambda self: 1 / 0)
+        buffer = self.reading()
+        snapshot = self.queued("speech")[-1]["source"]["snapshot"]
+        self.assertEqual((snapshot["controlsDropped"], len(snapshot["controls"]), "error" in snapshot), (0, 4, False))
+        self.assertIn("ZeroDivisionError", snapshot["aroundError"])
+        self.change(buffer, end="and")
+        self.assertEqual(self.said()["buffer"]["around"], [])
+
     def test_surroundings_that_cannot_be_read_are_said_in_the_record(self):
         buffer = self.reading()
         make = buffer.makeTextInfo
