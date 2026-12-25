@@ -9,6 +9,6 @@ Acceptance:
 
 ```bash
 python3 -m unittest discover -s addon -p 'test_*.py'
-pnpm test
+pnpm exec rstest run client/client.test.ts
 pnpm run typecheck
 ```
