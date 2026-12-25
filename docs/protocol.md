@@ -30,14 +30,14 @@ connection is run.
 
 | type | fields | when |
 |---|---|---|
-| `hello` | `nvda`, `wallClock`, `commands`, `settleMs` | First line of every accepted connection and of the record file. |
+| `hello` | `nvda`, `wallClock`, `commands`, `settleMs`, `bufferChanges` | First line of every accepted connection and of the record file. `bufferChanges: true` says every update of a buffer is sent as `bufferChange`. An older build lacks it, as does one that could not hook NVDA's updates: its silence says nothing about the page. |
 | `gesture` | `key`, `isModifier`, `commandId` | NVDA is about to run a key (`inputCore.decide_executeGesture`). `commandId` is the client's id, or `null` for a key pressed by hand. |
 | `speech` | `raw`, `strings`, `text`, `commands`, `priority`, `trigger`, `source` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
 | `scriptDone` | `commandId`, `after`, `mode` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A client's key NVDA has no script for is passed to Windows and gets one too. A key pressed by hand gets one only when NVDA has a script for it. |
 | `cancel` | none | NVDA cancelled speech (`speechCanceled`). |
 | `event` | `name`, `source` | NVDA has **run** one of its events on an object: `gainFocus`, `focusEntered`, `valueChange`, `documentLoadComplete`, `typedCharacter`, `liveRegionChange`, `alert`, `nameChange` or `stateChange`. The speech it caused comes before it. |
 | `buffer` | `state`, `document`, `mode` | The focused document's buffer changed: `loading`, `ready` (`isReady` and not `isLoading`) or `none`. `document` numbers each document seen, and is `null` for `none`. A document that is not a virtual buffer is `ready` at once. |
-| `bufferChange` | `document`, `count`, `ms` | The content of a ready virtual buffer changed (`VirtualBuffer._handleUpdate`, which the add-on wraps). `document` is the number `buffer` uses, and `count` is how many changes that document's buffer has had. Changes less than 20 ms apart are sent as one event with the newest count. `ms` is what reading the newest change took on NVDA's main thread. Sent only with the setting `bufferRecording`. It does not earn a `settled` or delay an `idle`. |
+| `bufferChange` | `document`, `count`, `ms` | NVDA updated a ready virtual buffer (`VirtualBuffer._handleUpdate`, which the add-on wraps), whether or not the text changed: a state such as "clickable" is not text. `document` is the number `buffer` uses, and `count` is how many updates that document's buffer has had. Updates less than 20 ms apart are sent as one event with the newest count. Sent whatever the settings are. With `bufferRecording`, `ms` is what reading the newest update took on NVDA's main thread; without it, `ms` is `null` and neither the text nor its length is read. It does not earn a `settled` or delay an `idle`. |
 | `sound` | `file` | NVDA played a wave file. `focusMode.wav` and `browseMode.wav` are played for mode changes, which it does not speak. They are not a sign of the mode: see `mode` below. |
 | `synthSpeak` | `indexes` | The synthesiser was handed an utterance that ends at these indexes (`pre_synthSpeak`). |
 | `index` | `index` | The synthesiser reached this index (`synthIndexReached`): the audio has got that far. A cancelled index is never reached, and the `silence` synthesiser reports none. |
@@ -141,7 +141,7 @@ A JSON file, `settings.json`, in the add-on's folder. A missing file or a value 
 | `settleMs` | `150` | The quiet window of `idle`. |
 | `bufferLimit` | `5000` | Events held for the sender; beyond it the oldest are dropped and counted. |
 | `heartbeatMs` | `1000` | The longest the sender stays silent. |
-| `bufferRecording` | `false` | Record the buffer: `bufferChange`, `source.buffer` with its changes, and `source.snapshot` (above). Off, none of it runs. A snapshot of 400 fields took 62 to 77 ms of NVDA's main thread on one large page; with 5,000 and the text held for comparison it costs more, and `ms` says how much. |
+| `bufferRecording` | `false` | Record the buffer: `source.buffer` with its changes, `source.snapshot` (above), and the `ms` of `bufferChange`. Off, none of it runs, and `bufferChange` is still sent. A snapshot of 400 fields took 62 to 77 ms of NVDA's main thread on one large page; with 5,000 and the text held for comparison it costs more, and `ms` says how much. |
 | `token` | empty | The session's secret, the client's first line. While it is empty no client is let in. |
 
 ## Messages from the client

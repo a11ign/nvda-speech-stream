@@ -25,8 +25,12 @@ class Document:
         self._unreported = 0
         self.around = Around()
 
-    def changed(self, t, length):
+    def counted(self):
+        """One more change, of which nothing else is kept."""
         self.count += 1
+
+    def changed(self, t, length):
+        self.counted()
         self._unreported += 1
         self._recent.append([round(t, 3), length])
 
