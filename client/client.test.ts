@@ -90,6 +90,19 @@ describe("the protocol", () => {
     assert.deepEqual(new Set(events.map((event) => event.type)), new Set(Object.keys(EVENT_FIELDS)));
   });
 
+  test("the fixture shows a build that sends every change, and a change with nothing read", () => {
+    const events = fixtureLines.map(parseEvent);
+    const hello = events.find((event) => event.type === "hello");
+    const change = events.find((event) => event.type === "bufferChange");
+    assert.equal(hello?.bufferChanges, true);
+    assert.equal(change?.ms, null);
+  });
+
+  test("an older build's hello, which says nothing of changes, is still a hello", () => {
+    const old = parseEvent(line("hello", { nvda: "2026.3.2", wallClock: 1, commands: true, settleMs: 150 }).trim());
+    assert.equal(old.type === "hello" && old.bufferChanges, undefined);
+  });
+
   test("a line that is not an event is refused, naming what is wrong", () => {
     assert.throws(() => parseEvent("nope"), /not JSON/);
     assert.throws(() => parseEvent('{"v":2,"seq":1,"t":0}'), /missing type/);

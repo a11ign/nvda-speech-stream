@@ -133,7 +133,8 @@ export interface SpeechCommand {
 }
 
 export type StreamEvent =
-  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number })
+  /** `bufferChanges` says the add-on reports every change of a buffer. An older build lacks it, and its silence says nothing (A11-969). */
+  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true })
   | (Base & { type: "gesture"; key: string; isModifier: boolean; commandId: number | null })
   | (Base & {
       type: "speech";
@@ -152,8 +153,11 @@ export type StreamEvent =
   | (Base & { type: "event"; name: string; source: SourceObject })
   /** The focused document's buffer changed. `ready` is NVDA's `isReady and not isLoading`; `document` numbers each document. */
   | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null; mode: NvdaMode })
-  /** A ready buffer's content changed; `count` is its changes so far. Changes under 20 ms apart are one event. */
-  | (Base & { type: "bufferChange"; document: number; count: number; ms: number })
+  /**
+   * NVDA updated a buffer, the text changed or not; `count` is its updates so far. Updates under 20 ms apart are one event.
+   * `ms` is what reading the newest one took, and `null` with `bufferRecording` off, when nothing of it is read.
+   */
+  | (Base & { type: "bufferChange"; document: number; count: number; ms: number | null })
   | (Base & { type: "focusRetaken"; reason: string })
   /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
   | (Base & { type: "sound"; file: string })

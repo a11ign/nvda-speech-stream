@@ -1,4 +1,4 @@
-{"v":2,"seq":1,"t":1000.0,"type":"hello","nvda":"2026.3.2","wallClock":1766318400.0,"commands":true,"settleMs":150}
+{"v":2,"seq":1,"t":1000.0,"type":"hello","nvda":"2026.3.2","wallClock":1766318400.0,"commands":true,"settleMs":150,"bufferChanges":true}
 {"v":2,"seq":2,"t":1100.5,"type":"gesture","key":"tab","isModifier":false,"commandId":7}
 {"v":2,"seq":3,"t":1112.25,"type":"cancel"}
 {"v":2,"seq":4,"t":1113.0,"type":"scriptDone","commandId":7,"after":2,"mode":"browse"}
@@ -7,7 +7,7 @@
 {"v":2,"seq":7,"t":1232.5,"type":"event","name":"gainFocus","source":{"how":"event","role":"LINK","states":["FOCUSABLE","FOCUSED"],"name":"Home","ms":0.2}}
 {"v":2,"seq":8,"t":1232.6,"type":"buffer","state":"ready","document":1,"mode":"browse"}
 {"v":2,"seq":9,"t":1232.8,"type":"sound","file":"browseMode.wav"}
-{"v":2,"seq":10,"t":1232.9,"type":"bufferChange","document":1,"count":1,"ms":0.3}
+{"v":2,"seq":10,"t":1232.9,"type":"bufferChange","document":1,"count":1,"ms":null}
 {"v":2,"seq":11,"t":1233.0,"type":"settled","after":2}
 {"v":2,"seq":12,"t":1240.0,"type":"synthSpeak","indexes":[41]}
 {"v":2,"seq":13,"t":1385.0,"type":"idle","after":2,"commandId":7,"settleMs":150}

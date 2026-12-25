@@ -103,6 +103,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._focus_retaken = False  # once, until a focus is taken again
         self._stopped = threading.Event()
         self._hooks = []
+        self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
         self._streamer.start()
         self._register()  # last: nothing is hooked into NVDA unless everything before it worked
         threading.Thread(target=self._poll, name="nvdaSpeechStreamIdle", daemon=True).start()
@@ -129,8 +130,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._hooks.append((point, handler))
         # Last, and each on its own: without them speech is still streamed.
         self._guard("setFocusObject", self._wrap_set_focus)
-        if self._recording:
-            self._guard("_handleUpdate", self._wrap_updates)
 
     def _replace(self, owner, name, replacement):
         """Puts `replacement` in the place of one of NVDA's functions, until `terminate`."""
@@ -151,6 +150,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             plugin._guard("_handleUpdate", plugin._changed, buffer)
 
         self._replace(buffers, "_handleUpdate", handle_update)
+        # Only now: a client takes silence after this for a buffer that did not change (A11-969).
+        self._streamer.hello["bufferChanges"] = True
 
     def terminate(self):
         self._stopped.set()
@@ -408,14 +409,23 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
         focused = getattr(api.getFocusObject(), "treeInterceptor", None) is buffer
         document = self._focused_document(buffer) if focused else self._document_of(buffer)
+        ms = None
+        if self._recording:
+            ms = self._record_change(buffer, document)
+        else:
+            document.counted()  # no text and no length are read
+        if document.number is not None:  # one the focus has never been in has no number a client could know it by
+            self._changes.changed(document.number, document.count, ms)
+
+    def _record_change(self, buffer, document):
+        """Keeps what `bufferRecording` keeps of one change, and returns the milliseconds that took."""
         started = time.perf_counter()
         document.changed(self._streamer.now(), self._text_length(buffer))
         if document.around.text is not None:
             self._guard("around", self._record_around, buffer, document.around)
         ms = round((time.perf_counter() - started) * 1000.0, 3)
         document.around.took(ms)
-        if document.number is not None:  # one the focus has never been in has no number a client could know it by
-            self._changes.changed(document.number, document.count, ms)
+        return ms
 
     def _whole_text(self, buffer):
         import textInfos

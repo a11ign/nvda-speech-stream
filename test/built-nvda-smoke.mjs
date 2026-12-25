@@ -1,7 +1,8 @@
 // The smoke test of OUR NVDA build (A11-814): the built nvda.exe starts with a configuration folder, the add-on in it says
 // hello with the pinned version, and protocol 2 works against a real NVDA and a real document in Edge: a caret key, a silent
 // key, a Tab, a mode change, the mode reported for a page that focuses an editor on load (A11-903), and the recording's account of
-// what changed on a page with more than 400 fields (A11-966).
+// what changed on a page with more than 400 fields (A11-966). Then NVDA is started again with the recording off, and must
+// still say that the buffer changed (A11-969).
 // Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
 //
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
@@ -12,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { closeEdge } from "./close-edge.mjs";
-import { connectWithRetries } from "./connect-with-retries.mjs";
+import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
 import { heardFromPage, loadedOrBroughtForward } from "./heard-from-page.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
@@ -38,6 +39,9 @@ const CHANGING_PAGE = `<!doctype html><html lang="en"><title>Changing page</titl
   setTimeout(() => setInterval(() => (ticker.textContent = ticker.textContent === "Ticker" ? "Ticker more" : "Ticker"), 700), 1500);
 });</script></html>`;
 const CHANGING_MS = 7000;
+/** Updates of the changing page to see with the recording off: more than the frame's one, so the heading's repeats too. */
+const CHANGES_SEEN_OFF = 3;
+const SETTINGS = join(config, "addons", "nvdaSpeechStream", "globalPlugins", "nvdaSpeechStream", "settings.json");
 const BUFFER_ATTEMPTS = 5;
 const REFRESH_MS = 3000;
 const PAGE_LIMIT_MS = 90_000;
@@ -264,7 +268,58 @@ async function explain(client, seen, openedAfter) {
   await said("NVDA's log, its end", () => `\n${readFileSync(NVDA_LOG, "utf8").split("\n").slice(-LOG_LINES).join("\n")}`);
 }
 
-const started = spawn(exe, ["--config-path", config, `--log-file=${NVDA_LOG}`, "--log-level=15"], { stdio: "ignore" });
+const startNvda = () => spawn(exe, ["--config-path", config, `--log-file=${NVDA_LOG}`, "--log-level=15"], { stdio: "ignore" });
+
+function quitNvda(started) {
+  try {
+    execFileSync(exe, ["--quit"], { timeout: 30_000 });
+  } catch (error) {
+    console.log(`quit: ${error.message}`);
+    started.kill();
+  }
+}
+
+/**
+ * The settings a capture is compared with: no recording. Said outright, so a build with the recording on by default is
+ * tried the same way. `bufferChange` must still come, with nothing read of the buffer (A11-969).
+ */
+async function changesWithTheRecordingOff() {
+  writeFileSync(SETTINGS, JSON.stringify({ commands: true, bufferRecording: false, token: SMOKE_TOKEN }));
+  const started = startNvda();
+  const seen = [];
+  let edge;
+  let client;
+  try {
+    client = await connectWithRetries();
+    client.onEvent((event) => event.type !== "heartbeat" && seen.push(event));
+    assert.equal(client.hello.bufferChanges, true, "hello does not say that changes are sent");
+    await client.ping();
+    const before = (await client.pressScript("NVDA+f12")).done.seq;
+    edge = openEdge(CHANGING_PAGE);
+    await pageLoaded(client, seen, before, "Changing page");
+    const trigger = await client.pressScript("f8");
+    await client.waitFor((event) => event.type === "bufferChange" && event.seq > trigger.gesture.seq && event.count >= CHANGES_SEEN_OFF, {
+      afterSeq: trigger.gesture.seq,
+      timeoutMs: PAGE_LIMIT_MS,
+    });
+    const line = await client.pressScript("downArrow");
+    const changes = since(seen, trigger.gesture.seq, "bufferChange");
+    console.log("recording off, changes:", JSON.stringify(changes.map((event) => [event.document, event.count, event.ms])));
+    assert.ok(changes.every((event) => event.ms === null), "a change says it read something with the recording off");
+    assert.ok(line.utterances.every((u) => !u.source.buffer), "speech holds the buffer with the recording off");
+  } catch (error) {
+    console.log("what the add-on sent with the recording off:");
+    for (const event of seen) console.log(JSON.stringify(event));
+    await explain(client, seen, 0);
+    throw error;
+  } finally {
+    client?.close();
+    closeEdge(edge);
+    quitNvda(started);
+  }
+}
+
+const started = startNvda();
 const seen = [];
 let edge;
 let client;
@@ -306,10 +361,7 @@ try {
   throw error;
 } finally {
   closeEdge(edge);
-  try {
-    execFileSync(exe, ["--quit"], { timeout: 30_000 });
-  } catch (error) {
-    console.log(`quit: ${error.message}`);
-    started.kill();
-  }
+  quitNvda(started);
 }
+await changesWithTheRecordingOff();
+console.log("smoke ok: with the recording off, the changes of a page are sent and nothing of its buffer is");

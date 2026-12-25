@@ -607,18 +607,57 @@ class TheBuffer(PluginCase):
 class RecordingOff(PluginCase):
     settings = '{"commands": true}'
 
-    def test_off_by_default_nvdas_update_method_is_its_own_and_no_buffer_is_read(self):
-        self.assertIs(self.nvda.modules["virtualBuffers"].VirtualBuffer._handleUpdate, ORIGINAL_UPDATE)
+    def load(self):
+        """A focused, numbered buffer, and the list of every read made of its text or its length."""
         buffer = self.nvda.modules["virtualBuffers"].VirtualBuffer()
-        buffer.makeTextInfo = lambda position: self.fail("the buffer was read with the recording off")
+        reads = []
+        buffer.makeTextInfo = reads.append
         self.nvda.focus.treeInterceptor = self.nvda.caret = buffer
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer")
+        return buffer, reads
+
+    def test_off_by_default_no_buffer_is_read_as_keys_are_read(self):
+        _, reads = self.load()
         self.nvda.scripts = {"downArrow": lambda: self.say("line")}
         self.press("control+home", 1)
         self.press("downArrow", 2)
         self.pump_until("scriptDone", 2)
         (event,) = self.queued("speech")
-        self.assertEqual(("buffer" in event["source"], "snapshot" in event["source"]), (False, False))
+        self.assertEqual(("buffer" in event["source"], "snapshot" in event["source"], reads), (False, False, []))
         self.assertEqual(self.queued("error"), [])
+
+    def test_a_change_is_sent_with_its_document_and_count_and_nothing_is_read(self):
+        buffer, reads = self.load()
+        buffer._handleUpdate()
+        self.pump_until("bufferChange")
+        (change,) = self.queued("bufferChange")
+        number = self.queued("buffer")[0]["document"]
+        self.assertEqual((change["document"], change["count"], change["ms"]), (number, 1, None))
+        self.assertEqual((buffer.updates, reads, self.queued("error")), (1, [], []))
+
+    def test_an_update_that_leaves_the_text_the_same_is_sent_too(self):
+        buffer, _ = self.load()
+        for count in (1, 2):
+            buffer._handleUpdate()  # nothing of the buffer's items changes between the two
+            self.pump_until("bufferChange", count)
+        self.assertEqual([change["count"] for change in self.queued("bufferChange")], [1, 2])
+
+    def test_terminate_puts_nvdas_method_back(self):
+        self.plugin.terminate()
+        self.assertIs(self.nvda.modules["virtualBuffers"].VirtualBuffer._handleUpdate, ORIGINAL_UPDATE)
+
+
+class SaysItSendsChanges(PluginCase):
+    def test_hello_says_every_change_is_sent(self):
+        self.assertIs(self.plugin._streamer.hello["bufferChanges"], True)
+
+    def test_hello_says_nothing_when_nvdas_updates_could_not_be_hooked(self):
+        self.plugin.terminate()
+        del self.nvda.modules["virtualBuffers"].VirtualBuffer
+        plugin = self.module.GlobalPlugin()
+        self.addCleanup(plugin.terminate)
+        self.assertNotIn("bufferChanges", plugin._streamer.hello)
 
 
 class LostFocus(PluginCase):
