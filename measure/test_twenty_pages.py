@@ -7,7 +7,9 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "twenty_pages"))
+import blank_line
 import choose_pages
+import recordings
 import together
 
 FRESH = {"event": "nvdaStart", "ok": True, "reused": False}
@@ -180,6 +182,47 @@ class Choose(unittest.TestCase):
         boxes = [box for box, _ in placed.values()]
         self.assertEqual({box: boxes.count(box) for box in boxes},
                          {**dict.fromkeys(choose_pages.BOXES_FIRST, 3), **dict.fromkeys(choose_pages.BOXES_LATER, 2)})
+
+
+def read_record(around_by_line, repeated=0):
+    """A recording of a read of 60 lines, with `around` records on the speech of the lines named."""
+    steps = [{"key": "downarrow", "utterances": [{"from": {"buffer": {
+        "around": around_by_line.get(line, []), "aroundCounts": {"repeated": repeated if line == 1 else 0, "unchanged": 5}}}}]}
+        for line in range(60)]
+    return {"steps": [{"key": "nvda+t", "utterances": []}] + steps}
+
+
+class Recordings(unittest.TestCase):
+    def test_a_change_of_the_text_during_the_read_counts(self):
+        self.assertEqual(recordings.text_changes(read_record({3: [{"t": 1}]}, repeated=2)), 3)
+
+    def test_an_update_that_leaves_the_text_the_same_does_not(self):
+        self.assertEqual(recordings.text_changes(read_record({})), 0)
+
+    def test_a_change_after_the_50th_line_is_not_in_the_read(self):
+        self.assertEqual(recordings.text_changes(read_record({55: [{"t": 1}]})), 0)
+
+    def test_a_read_that_found_no_buffer_says_nothing(self):
+        self.assertIsNone(recordings.text_changes({"steps": [{"key": "downarrow", "utterances": [{"from": {}}]}]}))
+
+
+class BlankLine(unittest.TestCase):
+    def test_a_is_a_character_the_frame_gains_just_after_its_document(self):
+        frame = {"at": 373, "end": 374}
+        change = {"removed": "", "inserted": " ", "offset": 374}
+        self.assertTrue(blank_line.is_a(change, frame))
+        self.assertFalse(blank_line.is_a({**change, "offset": 998}, frame))
+
+    def test_b_is_a_change_that_brings_the_button_by_node_id(self):
+        snapshot = {"controls": [{"docHandle": 1, "node": 1, "id": None}]}
+        change = {"controls": [{"docHandle": 1, "node": 1, "id": None}, {"docHandle": 1, "node": 2, "id": "pagetop"}]}
+        self.assertEqual([one["node"] for one in blank_line.is_b(change, snapshot)], [2])
+        self.assertEqual(blank_line.is_b({"controls": change["controls"][:1]}, snapshot), [])
+
+    def test_the_answer_counts_the_captures_the_question_holds_for(self):
+        def row(blank, first):
+            return {"backend": "own", "blankLine": blank, "recording": {"a": first and {"beforeLeavingPress": True}}}
+        self.assertEqual(blank_line.answer([row(25, True), row(None, False), row(25, False)])["blankExactlyWhenAComesFirst"], 2)
 
 
 if __name__ == "__main__":
