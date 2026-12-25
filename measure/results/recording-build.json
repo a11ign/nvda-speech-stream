@@ -1,0 +1,11 @@
+{
+  "runId": 51789975068,
+  "commit": "3b76e11d7c2bddf987f72bcc087f58dea91f4481",
+  "recordingOn": true,
+  "artifact": "nvda-2026.3.2-a11ign",
+  "sha256": {
+    "nvda-2026.3.2-a11ign.zip": "6ecaf8ccc25d70c763af0850ad36599f937719fc0fa8b6d0a0c68d28af364072",
+    "nvda-2026.3.2-a11ign.files.sha256": "3d7c854f6a142303feda0460a9026d481f7d97fd72e2b50899e6c6516e41f87e"
+  },
+  "smoke": "failed in the smoke test's own wait for the page, after the archive was built; the add-on in it differs from the merged one only in the default"
+}
