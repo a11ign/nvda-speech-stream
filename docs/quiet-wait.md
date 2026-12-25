@@ -60,7 +60,7 @@ result looks settled. If time runs out, second captures are dropped from the end
 
 ## The result
 
-**Of the eight pages that failed in A11-966, four of the old differences went (18107, 18142, 18155, 18170) and four came back (18102, 18104, 18153, 18164).** "Went" is about the old difference only: 18107 and 18170 still do not match. Over the twelve pages the verdict is **no match**, decided by the number of values only ours gave (81, p 0.0047). Our way was **49.0% faster** than guidepup over the twelve, above the 40% aim. 18170 alone was under it (38.9%).
+**Of the eight pages that failed in A11-966, four of the old differences went (18107, 18142, 18155, 18170) and four came back (18102, 18104, 18153, 18164).** "Went" is about the old difference only: 18107 and 18170 still do not match. Over the twelve pages the verdict is **no match**, decided by the number of values only ours gave (81, p 0.0047). Our way took **49.0% less time** than guidepup over the twelve, above the 40% aim (A11-966, over the same twelve: 51.2%). 18170 alone was under it (38.9%).
 
 Three of the guards still match (18106, 18144, 18171). 18167 did not on its first captures (one field, share 0.43) and did on its second.
 
@@ -68,19 +68,25 @@ Eight of the twelve pages were picked because they failed, so none of this answe
 
 ### Each of the eight
 
-Counts are captures that held the value, ours and guidepup, then (A11-966) and now.
+Counts are captures that held a value, ours and guidepup, in A11-966 and now. A page "came back" if any of its old values fails again in the same field for the same reason. The rows name the main ones.
 
 | page | result | the old difference | then: ours, guidepup | now: ours, guidepup |
 |---|---|---|---|---|
 | 18102 | came back, still no match | focus after the jump: a "Skip to main content" line only ours gave | 1 of 8, 0 of 8 | 2 of 8, 0 of 8 |
-| 18104 | came back, still no match | **the dialog's label is now right** (below) | 0 of 8, 8 of 8 hold guidepup's | 8 of 8, 8 of 8 |
+| 18102 | | a list value, and a transcript line, only ours gave | 2 of 8, 0 of 8 | 1 of 8, 0 of 8 |
+| 18102 | | a transcript line only guidepup gave | 0 of 8, 1 or 2 of 8 | 0 of 8, 1 of 8 |
+| 18104 | came back, still no match | **the dialog's label, now the same as guidepup's** (below) | 0 of 8, 8 of 8 | 8 of 8, 8 of 8 |
 | 18104 | | first heading after the jump: the "Front page carousel" heading | 5 of 8, 0 of 8 | 3 of 8, 0 of 8 |
+| 18104 | | a "blank" line only guidepup gave, which A11-966 put down to guidepup varying | 0 of 8, 2 of 8 | 0 of 8, 1 of 8 |
 | 18142 | went, match | one transcript line only ours gave | 2 of 8, 0 of 8 | 0 of 4, 0 of 4 |
 | 18155 | went, match | transcript lines one side gave once | at most 1 of 8 | 0 of 4, 0 of 4 |
 | 18170 | went, still no match | carousel buttons and landmarks only ours listed | up to 2 of 4, 0 of 4 | up to 1 of 8, 1 of 8 |
-| 18107 | went, still no match | guidepup's transcript lines that ours mostly lacked | ours 0 to 3 of 12, guidepup 5 to 9 | ours 2 to 6 of 12, guidepup 4 to 8 |
+| 18107 | went, still no match | guidepup's transcript lines that ours mostly lacked (one is still in 2 of 12 of ours and 8 of 12 of guidepup's) | ours 0 to 3 of 12, guidepup 5 to 9 | ours 2 to 6 of 12, guidepup 4 to 8 |
 | 18153 | came back, still no match | "Carousel Page" buttons in the lists and focus order, only ours | 1 of 6, 0 of 6 | 2 of 12, 0 of 12 |
-| 18164 | came back, still no match | what the jump announced: a sentence that types itself out, caught only by ours | 1 of 6, 0 of 6 | 3 of 12, 0 of 12 |
+| 18153 | | transcript lines only ours gave (the list heading only ours gave is gone: 5 of 6, then 0 of 12) | up to 5 of 6, 0 of 6 | up to 2 of 12, up to 1 of 12 |
+| 18164 | came back, still no match | what the jump announced: the full sentence the page types out, only ours | 1 of 6, 0 of 6 | 3 of 12, 0 of 12 |
+
+The half-typed words ours also announced on 18164 in A11-966 did not appear again (0 of 12).
 
 `measure/results/quiet_wait.json` has every value's counts under `differences`.
 
@@ -101,28 +107,43 @@ Counts are captures that held the value, ours and guidepup, then (A11-966) and n
 | 18167 (guard) | 6.01 s | 8 | 0 | none | 41.7% | 39.5% |
 | 18171 (guard) | 6.01 s | 4 | 0 | none | 51.0% | 52.6% |
 
-The wait and rests are over all our counted captures of the page; the saving is over the pairs of the first captures. A11-966's figure over its twenty pages was 51.7%, here it is 49.0% over twelve, so the wait did not cost the aim. No rest ended without being read.
+The wait and rests are over all our counted captures of the page; the saving is over the pairs of the first captures. Over these twelve pages A11-966 saved 51.2% and this run 49.0%, so the wait did not cost the aim. No rest ended without being read.
 
-Three captures of 18164, one of them the failed one, waited the full 12 s with **no browse buffer to watch** (`"buffer": "none"`, no changes counted). The wait covered nothing there. This report does not show why there was no buffer.
+Three captures of ours (two of 18164, one of them the failed one, and one of 18107) waited the full 12 s with **no browse buffer to watch** (`"buffer": "none"`, no changes counted). The wait covered nothing there. This report does not show why there was no buffer.
+
+### What the recordings show
+
+One recording of each of the eight with our NVDA's buffer changes on. "Changes" is the wait's own count; "in the read" is the number of updates while the 50 lines were read.
+
+| page | the wait ended | changes in the wait | updates in the read |
+|---|---|---|---|
+| 18102 | quiet, 6.0 s | 0 | 0 |
+| 18104 | quiet, 6.0 s | 0 | 1 |
+| 18142 | quiet, 6.0 s | 0 | 0 |
+| 18155 | quiet, 6.0 s | 0 | 1 |
+| 18170 | ceiling, 12.0 s | 3 | 8 |
+| 18107 | ceiling, 12.0 s | 4 | 2 |
+| 18153 | ceiling, 12.0 s | 2 | 2 |
+| 18164 | quiet, 11.7 s | 27 | 0 |
 
 ### What scrolls 18104
 
-It is our own jump. In the recording with no rest (`ownPressAtOnce`), Shift+F was sent 216 ms and Enter 107 ms before the dialog, and the page scrolled to the top 110 ms before it: the jump back to the top of the page scrolls it, and the page's scroll trigger opens the dialog. An earlier scroll, 933 ms before, went to y 174. So the dialog's label was "scroll".
+It is our own jump. Enter on the Search button opens the dialog: in both recordings it opens about 100 ms after Enter. In the recording with no rest (`ownPressAtOnce`), Shift+F was sent 216 ms and Enter 107 ms before the dialog, and the page scrolled to the top 110 ms before it, so just before Enter. The dialog was then labelled "scroll". An earlier scroll, 933 ms before, went to y 174.
 
-With the rest before the press, the same scrolls still happen (1165 ms and 413 ms before the dialog), but Enter is sent about 312 ms after the last one and the dialog opens 101 ms after Enter, labelled "timer" as guidepup's is. The page still scrolls; it is no longer scrolled into opening its dialog before our key. Over the judged captures guidepup's label came out in 8 of 8 of ours.
+With the rest before the press the same scrolls still happen (1165 ms and 413 ms before the dialog), but Enter is sent about 312 ms after the last one, and the dialog is labelled "timer" as guidepup's is. The page still scrolls; the scroll is no longer close enough to Enter to be taken for what opened the dialog. In the judged captures ours gave guidepup's label 8 of 8 times.
 
 ### What a wait cannot cover
 
-- **A page that never stops.** 18107 (a phrase that changes about every 2.5 s), 18153 ("Back to top" and a carousel) and 18170 (a carousel that turns about every 4 s) change during the wait and again during the read. 18164 types a sentence out letter by letter: in its recording the changes stopped about 7 s after the refresh, but in the captures the wait ended at the ceiling in 11 of 12.
+- **A page that never stops.** 18107 (a phrase that changes about every 2.5 s), 18153 ("Back to top" and a carousel) and 18170 (a carousel that turns about every 4 s) change during the wait and again during the read. 18164 types a sentence out letter by letter: in its recording the changes stopped about 7 s after the refresh, but in the captures the wait ended at the ceiling in 11 of 12 (two of those with no buffer).
 - **A change our own reading sets off.** The one seen is 18104's scroll above, and the rest handles it. In the recordings 18104 and 18155 each had one text change during the read (a space inserted) after a wait that had ended quiet; whether our reading caused it is not known.
 
 ### 18146's extra "content info"
 
-18146 was not captured. The same kind of extra was seen once: **one of our twelve captures of 18164** prefixed "content info landmark," to the first item of the links and graphics lists ("Find us on Linked In"); guidepup never did. It is left as it is.
+18146 was not captured. The same kind of extra was seen once: in **one of our twelve captures of 18164** the first item of the graphics list was the footer links, prefixed "content info landmark," which guidepup's graphics list never held. (In the links list both give that prefix every time.) It is left as it is.
 
 ### Captures, versions and boxes
 
-- **Captures.** 108 first and 68 second captures, and 9 recordings. One failed: ours on 18164 (`fj-20261225T202923Z-0eba1c`, "the structure is empty"). It had its one second try (`fj-20261225T213239Z-2823c3`), which counted, so no place is empty. They ran from 19:16Z to 21:38Z, inside the 2.5 h stop. No void captures, no NVDA restarts, no page that never finished loading. Every capture started a fresh NVDA. Nine of ours heard an unasked English phrase before their first command (18104, 18102, 18153, 18167, 18170).
+- **Captures.** 108 first and 68 second captures, and 9 recordings. One failed: ours on 18164 (`fj-20261225T202923Z-0eba1c`, "the structure is empty"). It had its one second try (`fj-20261225T213239Z-2823c3`), which counted, so no place is empty. They ran from 19:16Z to 21:35Z, inside the 2.5 h stop. No void captures, no NVDA restarts, no page that never finished loading. Every capture started a fresh NVDA. Nine of ours heard an unasked English phrase before their first command (18104, 18102, 18153, 18167, 18170).
 - **Versions.** `@a11ign/screenreader-worker` 0.30.14 (worker code `76e0203ca79440b9`), capture protocol 55, guidepup 0.41.1, Node v24.20.0, Edge 156.0.4314.42. Our NVDA: the compared build from run 51824972782 (commit `4649a092`), the recording build from run 51822856618 (commit `83d28a60`); hashes in `measure/results/quiet_wait_builds.json`, checked here and on the control plane. The pages' `served` hashes are the design's.
 - **Job IDs.** Label `A11-969`: recordings 9 jobs, `fj-20261225T191557Z-3b7cde` to `fj-20261225T191611Z-0f9dbc`; first 108 jobs, `fj-20261225T191613Z-0b9a84` to `fj-20261225T193143Z-3d9ed6`; second 69 jobs, `fj-20261225T202807Z-38db61` to `fj-20261225T213239Z-2823c3`.
 - **Boxes.** 6 to 14 and 16; 2 to 5 stayed off. Put back after the captures: main's worker deployed (code `e0750baae1d7c498`, capture protocol 52), our NVDA removed, the drift record re-taken at 21:44:35Z. `fleet:status` read every one of the ten ready on that code with no trial. Then one guidepup smoke capture of 18106 on each: `fj-20261225T214527Z-3c57f0`, `214528Z-1aec75`, `214528Z-39fd65`, `214529Z-187ca5`, `214529Z-34f858`, `214530Z-133b84`, `214530Z-3c0e6b`, `214531Z-1b05a2`, `214532Z-02cecd`, `214532Z-2c9fad` (boxes in number order). SMOKERESULT
