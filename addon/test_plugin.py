@@ -502,6 +502,30 @@ class LostFocus(PluginCase):
                 time.sleep(0.01)
             self.assertEqual(len(self.nvda.queued_events), expected)
 
+    def recover_from_a_freeze(self):
+        watchdog = self.nvda.modules["watchdog"]
+        watchdog.isAttemptingRecovery = True
+        time.sleep(0.05)
+        watchdog.isAttemptingRecovery = False
+
+    def test_after_a_freeze_with_no_focus_object_at_all_the_focus_is_taken_again(self):
+        self.nvda.focus = None
+        self.recover_from_a_freeze()
+        self.pump_until("focusRetaken")
+        self.assertEqual(self.nvda.queued_events, [("gainFocus", self.nvda.real_focus)])
+
+    def test_an_error_while_looking_for_the_focus_is_sent_and_logged(self):
+        def broken():
+            raise OSError("no foreground window to ask")
+
+        self.nvda.modules["winUser"].getForegroundWindow = broken
+        self.recover_from_a_freeze()
+        self.pump_until("error")
+        (event,) = self.queued("error")
+        self.assertEqual(event["where"], "focus")
+        (line,) = self.nvda.warned
+        self.assertIn("no foreground window to ask", line)
+
     def test_terminate_puts_nvdas_function_back(self):
         api = self.nvda.modules["api"]
         self.assertNotEqual(api.setFocusObject, self.nvda.set_focus)

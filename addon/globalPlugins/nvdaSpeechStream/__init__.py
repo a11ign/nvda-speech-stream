@@ -173,6 +173,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 self._streamer.emit("error", where=where, message=repr(error), commandId=self._command_id)
             except Exception:
                 pass
+            try:
+                from logHandler import log
+
+                log.warning(f"nvdaSpeechStream: {where} failed: {error!r}")  # an event alone reaches only a connected client
+            except Exception:
+                pass
             return None
 
     def _queue(self, where, func, *args):
@@ -235,7 +241,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         import winUser
 
         foreground = winUser.getForegroundWindow()
-        if foreground and winUser.getAncestor(api.getFocusObject().windowHandle, winUser.GA_ROOT) != foreground:
+        focus = api.getFocusObject()
+        if foreground and (focus is None or winUser.getAncestor(focus.windowHandle, winUser.GA_ROOT) != foreground):
             self._retake_focus("the foreground window has no focus object after a freeze")
 
     def _retake_focus(self, reason):

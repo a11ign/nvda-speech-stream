@@ -79,7 +79,7 @@ class Nvda:
         self.caret = self.focus
         self.emulated = []
         self.scripts = {}  # key name -> what its script does, queued as NVDA queues a script
-        self.queued_events, self.logged = [], []
+        self.queued_events, self.logged, self.warned = [], [], []
         self.real_focus, self.foreground, self.cancel_focus = Obj("editor"), 1, False
         self.modules = self._modules()
 
@@ -106,7 +106,7 @@ class Nvda:
             "exceptions": module("exceptions", CallCancelled=CallCancelled),
             "watchdog": module("watchdog", isAttemptingRecovery=False),
             "winUser": module("winUser", GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
-            "logHandler": module("logHandler", log=module("log", info=nvda.logged.append)),
+            "logHandler": module("logHandler", log=module("log", info=nvda.logged.append, warning=nvda.warned.append)),
             "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret"),
             "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }

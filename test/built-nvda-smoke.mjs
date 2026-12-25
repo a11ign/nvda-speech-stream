@@ -129,7 +129,7 @@ async function readFromTheTop(client, mode) {
   assert.ok(client.phraseLog(line).join(" ").includes("A line above the editor."), "the page's own line was not read");
 }
 
-const FOCUS_LINES = /Starting freeze recovery|Recovered from freeze|CallCancelled|error executing event: gainFocus|taking the focus again/;
+const FOCUS_LINES = /Starting freeze recovery|Recovered from freeze|CallCancelled|error executing event: gainFocus|nvdaSpeechStream:/;
 
 /** For a run that passed too: what NVDA's watchdog did, and what the recording cost on NVDA's main thread (A11-964). */
 function report(seen) {
