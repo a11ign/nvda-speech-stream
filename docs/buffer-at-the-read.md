@@ -1,6 +1,7 @@
 # Did NVDA's buffer change after the read began? (A11-964, step 1)
 
-**Yes, in all four captures, the two without "blank" included.** So the worker's wait (step 2) is needed.
+**Yes, in all four captures, the two without "blank" included.** The worker's wait (step 2) is still **not built**: no change
+came before the read, and the first came 3.25 to 3.95 s after the read's first `downArrow` ([below](#why-the-worker-does-not-wait)).
 
 Four captures of our stack of 18182 as served on 2026-12-25 (`served` `8bef4cd8…`), worker 0.30.12 on trial, boxes 7 and 9, with the
 add-on of commit `e364b98` (build-nvda run 51751867381), whose recording was on by default. The merged default is off.
@@ -33,4 +34,21 @@ itself takes time on NVDA's main thread, so it can move it.
 | the cursor | each speech event in a ready buffer | usually about 0.1 ms; most 3.6 ms, over 2,558 reads |
 
 The snapshot is over the plan's 20 ms, so the recording is off unless `settings.json` has `bufferRecording: true`. Off, none of
-it runs. The worker writes that file, so step 2 turns it on there.
+it runs. The worker writes that file and does not set it, so a capture records the buffer only with a build whose default is on.
+
+## Why the worker does not wait
+
+The planned wait was for the buffer to have been still for a short time, counted from its last change. In all four captures there
+was no change before the read, so it would not have waited. The first change came 3.25 to 3.95 s after the read's first
+`downArrow`: the buffer had been unchanged for all that time.
+
+So step 2 is not built, `screenreader-worker` is unchanged, and no fixed wait replaces it. This is recorded in the
+[ticket's Decisions](https://linear.app/a11ign/issue/A11-964/our-nvda-stack-starts-reading-only-when-nvdas-buffer-has-settled-then).
+
+The same Decision asks the report of step 3, the seventh comparison, to say:
+
+- which nodes of the page that first change is, from these four recordings;
+- whether the repaired page still makes it;
+- if the comparison does not match, whether the first difference comes before or after that moment.
+
+The NVDA build step 3 compares (run 51221135139) is older than the recording, so its captures cannot answer the second point.
