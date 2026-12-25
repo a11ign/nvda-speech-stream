@@ -1,0 +1,808 @@
+{
+ "answer": {
+  "blankExactlyWhenAComesFirst": 6,
+  "blankRead": {
+   "guidepup": 5,
+   "own": 1
+  },
+  "capturesWithARecording": 6
+ },
+ "captures": [
+  {
+   "backend": "guidepup",
+   "blankLine": null,
+   "box": "a11y-worker-6",
+   "job": "fj-20261225T140207Z-0a7aba",
+   "readSeconds": 19.6,
+   "recording": null,
+   "status": "done"
+  },
+  {
+   "backend": "own",
+   "blankLine": null,
+   "box": "a11y-worker-6",
+   "job": "fj-20261225T140208Z-2cfbda",
+   "readSeconds": 6.4,
+   "recording": {
+    "a": {
+     "beforeLeavingPress": false,
+     "cursorWhenReported": 375,
+     "enclosing": [
+      {
+       "class": null,
+       "id": null,
+       "name": "Census.gov | U.S. Census Bureau Homepage",
+       "node": -2329,
+       "role": "DOCUMENT",
+       "tag": "#document"
+      },
+      {
+       "class": "censusgovfullwidth sharededitablebasepage pagecore page basicpage",
+       "id": null,
+       "name": null,
+       "node": -1074,
+       "role": "SECTION",
+       "tag": "body"
+      },
+      {
+       "class": "uscb-main-container",
+       "id": null,
+       "name": null,
+       "node": -1495,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "responsivegrid aem-GridColumn--tablet--12 aem-GridColumn--offset--tablet--0 aem-GridColumn--default--none aem-GridColumn--phone--none aem-GridColumn--phone--12 aem-GridColumn--tablet--none aem-GridColumn aem-GridColumn--default--12 aem-GridColumn--offset--phone--0 aem-GridColumn--offset--default--0",
+       "id": "content",
+       "name": null,
+       "node": -2015,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-container uscb-container-background",
+       "id": "bc1904609335",
+       "name": null,
+       "node": -2412,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "uscb-container-foreground",
+       "id": null,
+       "name": null,
+       "node": -2398,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-embed",
+       "id": "embedcore-38b87dc6db",
+       "name": null,
+       "node": -1784,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": "data.census.gov Search",
+       "node": -1613,
+       "role": "INTERNALFRAME",
+       "tag": "iframe"
+      }
+     ],
+     "inserted": " ",
+     "nodesNotInSnapshot": [],
+     "offset": 374,
+     "removedSeconds": 54.85,
+     "seconds": 2.96
+    },
+    "b": {
+     "firstCursor": 458,
+     "firstSeconds": 3.9,
+     "inserted": "\ud806\udeb0Top",
+     "nodes": [
+      {
+       "class": "affix uscb-print-hide uscb-icon-display",
+       "id": "pagetop",
+       "name": null,
+       "node": -2452,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "o-angle-up-1 uscb-font-3x uscb-icon-button icon-scroll img-circle uscb-text-align-center uscb-icon-display",
+       "id": null,
+       "name": null,
+       "node": -2451,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": null,
+       "node": -2456,
+       "role": "SECTION",
+       "tag": "::before"
+      },
+      {
+       "class": "uscb-top-label uscb-text-align-center",
+       "id": null,
+       "name": null,
+       "node": -2455,
+       "role": "PARAGRAPH",
+       "tag": "p"
+      }
+     ],
+     "times": 6
+    },
+    "costMs": {
+     "changes": 332.8,
+     "snapshot": 57.696
+    },
+    "fieldsDropped": 0,
+    "fieldsKept": 521,
+    "frame": [
+     373,
+     374
+    ],
+    "leavingPressSeconds": 2.91
+   },
+   "status": "done"
+  },
+  {
+   "backend": "guidepup",
+   "blankLine": 25,
+   "box": "a11y-worker-6",
+   "job": "fj-20261225T140210Z-111023",
+   "readSeconds": 20.3,
+   "recording": null,
+   "status": "done"
+  },
+  {
+   "backend": "own",
+   "blankLine": null,
+   "box": "a11y-worker-6",
+   "job": "fj-20261225T140211Z-345ab2",
+   "readSeconds": 6.3,
+   "recording": {
+    "a": {
+     "beforeLeavingPress": false,
+     "cursorWhenReported": 375,
+     "enclosing": [
+      {
+       "class": null,
+       "id": null,
+       "name": "Census.gov | U.S. Census Bureau Homepage",
+       "node": -1472,
+       "role": "DOCUMENT",
+       "tag": "#document"
+      },
+      {
+       "class": "censusgovfullwidth sharededitablebasepage pagecore page basicpage",
+       "id": null,
+       "name": null,
+       "node": -1956,
+       "role": "SECTION",
+       "tag": "body"
+      },
+      {
+       "class": "uscb-main-container",
+       "id": null,
+       "name": null,
+       "node": -2213,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "responsivegrid aem-GridColumn--tablet--12 aem-GridColumn--offset--tablet--0 aem-GridColumn--default--none aem-GridColumn--phone--none aem-GridColumn--phone--12 aem-GridColumn--tablet--none aem-GridColumn aem-GridColumn--default--12 aem-GridColumn--offset--phone--0 aem-GridColumn--offset--default--0",
+       "id": "content",
+       "name": null,
+       "node": -1757,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-container uscb-container-background",
+       "id": "bc1904609335",
+       "name": null,
+       "node": -1969,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "uscb-container-foreground",
+       "id": null,
+       "name": null,
+       "node": -1008,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-embed",
+       "id": "embedcore-38b87dc6db",
+       "name": null,
+       "node": -1962,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": "data.census.gov Search",
+       "node": -1428,
+       "role": "INTERNALFRAME",
+       "tag": "iframe"
+      }
+     ],
+     "inserted": " ",
+     "nodesNotInSnapshot": [],
+     "offset": 374,
+     "removedSeconds": 53.59,
+     "seconds": 2.95
+    },
+    "b": {
+     "firstCursor": 458,
+     "firstSeconds": 3.86,
+     "inserted": "\ud806\udeb0Top",
+     "nodes": [
+      {
+       "class": "affix uscb-print-hide uscb-icon-display",
+       "id": "pagetop",
+       "name": null,
+       "node": -2452,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "o-angle-up-1 uscb-font-3x uscb-icon-button icon-scroll img-circle uscb-text-align-center uscb-icon-display",
+       "id": null,
+       "name": null,
+       "node": -2451,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": null,
+       "node": -2450,
+       "role": "SECTION",
+       "tag": "::before"
+      },
+      {
+       "class": "uscb-top-label uscb-text-align-center",
+       "id": null,
+       "name": null,
+       "node": -2456,
+       "role": "PARAGRAPH",
+       "tag": "p"
+      }
+     ],
+     "times": 7
+    },
+    "costMs": {
+     "changes": 397.7,
+     "snapshot": 76.869
+    },
+    "fieldsDropped": 0,
+    "fieldsKept": 521,
+    "frame": [
+     373,
+     374
+    ],
+    "leavingPressSeconds": 2.9
+   },
+   "status": "done"
+  },
+  {
+   "backend": "guidepup",
+   "blankLine": 25,
+   "box": "a11y-worker-6",
+   "job": "fj-20261225T140213Z-163483",
+   "readSeconds": 19.9,
+   "recording": null,
+   "status": "done"
+  },
+  {
+   "backend": "own",
+   "blankLine": null,
+   "box": "a11y-worker-6",
+   "job": "fj-20261225T140215Z-0e700e",
+   "readSeconds": 6.2,
+   "recording": {
+    "a": {
+     "beforeLeavingPress": false,
+     "cursorWhenReported": 375,
+     "enclosing": [
+      {
+       "class": null,
+       "id": null,
+       "name": "Census.gov | U.S. Census Bureau Homepage",
+       "node": -1471,
+       "role": "DOCUMENT",
+       "tag": "#document"
+      },
+      {
+       "class": "censusgovfullwidth sharededitablebasepage pagecore page basicpage",
+       "id": null,
+       "name": null,
+       "node": -1955,
+       "role": "SECTION",
+       "tag": "body"
+      },
+      {
+       "class": "uscb-main-container",
+       "id": null,
+       "name": null,
+       "node": -2212,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "responsivegrid aem-GridColumn--tablet--12 aem-GridColumn--offset--tablet--0 aem-GridColumn--default--none aem-GridColumn--phone--none aem-GridColumn--phone--12 aem-GridColumn--tablet--none aem-GridColumn aem-GridColumn--default--12 aem-GridColumn--offset--phone--0 aem-GridColumn--offset--default--0",
+       "id": "content",
+       "name": null,
+       "node": -1756,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-container uscb-container-background",
+       "id": "bc1904609335",
+       "name": null,
+       "node": -2135,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "uscb-container-foreground",
+       "id": null,
+       "name": null,
+       "node": -1008,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-embed",
+       "id": "embedcore-38b87dc6db",
+       "name": null,
+       "node": -1961,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": "data.census.gov Search",
+       "node": -1427,
+       "role": "INTERNALFRAME",
+       "tag": "iframe"
+      }
+     ],
+     "inserted": " ",
+     "nodesNotInSnapshot": [],
+     "offset": 374,
+     "removedSeconds": 54.03,
+     "seconds": 3.09
+    },
+    "b": {
+     "firstCursor": 458,
+     "firstSeconds": 3.84,
+     "inserted": "\ud806\udeb0Top",
+     "nodes": [
+      {
+       "class": "affix uscb-print-hide uscb-icon-display",
+       "id": "pagetop",
+       "name": null,
+       "node": -2452,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "o-angle-up-1 uscb-font-3x uscb-icon-button icon-scroll img-circle uscb-text-align-center uscb-icon-display",
+       "id": null,
+       "name": null,
+       "node": -2451,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": null,
+       "node": -2450,
+       "role": "SECTION",
+       "tag": "::before"
+      },
+      {
+       "class": "uscb-top-label uscb-text-align-center",
+       "id": null,
+       "name": null,
+       "node": -2456,
+       "role": "PARAGRAPH",
+       "tag": "p"
+      }
+     ],
+     "times": 7
+    },
+    "costMs": {
+     "changes": 339.6,
+     "snapshot": 75.809
+    },
+    "fieldsDropped": 0,
+    "fieldsKept": 521,
+    "frame": [
+     373,
+     374
+    ],
+    "leavingPressSeconds": 3.04
+   },
+   "status": "done"
+  },
+  {
+   "backend": "own",
+   "blankLine": null,
+   "box": "a11y-worker-7",
+   "job": "fj-20261225T140216Z-2e089f",
+   "readSeconds": 6.8,
+   "recording": {
+    "a": null,
+    "b": {
+     "firstCursor": 457,
+     "firstSeconds": 4.08,
+     "inserted": "\ud806\udeb0Top",
+     "nodes": [
+      {
+       "class": "affix uscb-print-hide uscb-icon-display",
+       "id": "pagetop",
+       "name": null,
+       "node": -3840,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "o-angle-up-1 uscb-font-3x uscb-icon-button icon-scroll img-circle uscb-text-align-center uscb-icon-display",
+       "id": null,
+       "name": null,
+       "node": -3839,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": null,
+       "node": -3844,
+       "role": "SECTION",
+       "tag": "::before"
+      },
+      {
+       "class": "uscb-top-label uscb-text-align-center",
+       "id": null,
+       "name": null,
+       "node": -3838,
+       "role": "PARAGRAPH",
+       "tag": "p"
+      }
+     ],
+     "times": 5
+    },
+    "costMs": {
+     "changes": 422.4,
+     "snapshot": 70.744
+    },
+    "fieldsDropped": 0,
+    "fieldsKept": 521,
+    "frame": [
+     373,
+     374
+    ],
+    "leavingPressSeconds": 3.33
+   },
+   "status": "done"
+  },
+  {
+   "backend": "guidepup",
+   "blankLine": 25,
+   "box": "a11y-worker-7",
+   "job": "fj-20261225T140218Z-138ed6",
+   "readSeconds": 20.7,
+   "recording": null,
+   "status": "done"
+  },
+  {
+   "backend": "own",
+   "blankLine": null,
+   "box": "a11y-worker-7",
+   "job": "fj-20261225T140219Z-376365",
+   "readSeconds": 6.9,
+   "recording": {
+    "a": {
+     "beforeLeavingPress": false,
+     "cursorWhenReported": 375,
+     "enclosing": [
+      {
+       "class": null,
+       "id": null,
+       "name": "Census.gov | U.S. Census Bureau Homepage",
+       "node": -1740,
+       "role": "DOCUMENT",
+       "tag": "#document"
+      },
+      {
+       "class": "censusgovfullwidth sharededitablebasepage pagecore page basicpage",
+       "id": null,
+       "name": null,
+       "node": -1896,
+       "role": "SECTION",
+       "tag": "body"
+      },
+      {
+       "class": "uscb-main-container",
+       "id": null,
+       "name": null,
+       "node": -2127,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "responsivegrid aem-GridColumn--tablet--12 aem-GridColumn--offset--tablet--0 aem-GridColumn--default--none aem-GridColumn--phone--none aem-GridColumn--phone--12 aem-GridColumn--tablet--none aem-GridColumn aem-GridColumn--default--12 aem-GridColumn--offset--phone--0 aem-GridColumn--offset--default--0",
+       "id": "content",
+       "name": null,
+       "node": -1073,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-container uscb-container-background",
+       "id": "bc1904609335",
+       "name": null,
+       "node": -1658,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "uscb-container-foreground",
+       "id": null,
+       "name": null,
+       "node": -1889,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-embed",
+       "id": "embedcore-38b87dc6db",
+       "name": null,
+       "node": -2337,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": "data.census.gov Search",
+       "node": -1447,
+       "role": "INTERNALFRAME",
+       "tag": "iframe"
+      }
+     ],
+     "inserted": " ",
+     "nodesNotInSnapshot": [],
+     "offset": 374,
+     "removedSeconds": 58.0,
+     "seconds": 3.47
+    },
+    "b": {
+     "firstCursor": 458,
+     "firstSeconds": 4.25,
+     "inserted": "\ud806\udeb0Top",
+     "nodes": [
+      {
+       "class": "affix uscb-print-hide uscb-icon-display",
+       "id": "pagetop",
+       "name": null,
+       "node": -2453,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "o-angle-up-1 uscb-font-3x uscb-icon-button icon-scroll img-circle uscb-text-align-center uscb-icon-display",
+       "id": null,
+       "name": null,
+       "node": -2454,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": null,
+       "node": -2457,
+       "role": "SECTION",
+       "tag": "::before"
+      },
+      {
+       "class": "uscb-top-label uscb-text-align-center",
+       "id": null,
+       "name": null,
+       "node": -2451,
+       "role": "PARAGRAPH",
+       "tag": "p"
+      }
+     ],
+     "times": 6
+    },
+    "costMs": {
+     "changes": 412.9,
+     "snapshot": 78.264
+    },
+    "fieldsDropped": 0,
+    "fieldsKept": 521,
+    "frame": [
+     373,
+     374
+    ],
+    "leavingPressSeconds": 3.41
+   },
+   "status": "done"
+  },
+  {
+   "backend": "guidepup",
+   "blankLine": 25,
+   "box": "a11y-worker-7",
+   "job": "fj-20261225T140221Z-19565a",
+   "readSeconds": 20.8,
+   "recording": null,
+   "status": "done"
+  },
+  {
+   "backend": "own",
+   "blankLine": 25,
+   "box": "a11y-worker-7",
+   "job": "fj-20261225T140222Z-3cc85e",
+   "readSeconds": 6.9,
+   "recording": {
+    "a": {
+     "beforeLeavingPress": true,
+     "cursorWhenReported": 373,
+     "enclosing": [
+      {
+       "class": null,
+       "id": null,
+       "name": "Census.gov | U.S. Census Bureau Homepage",
+       "node": -2052,
+       "role": "DOCUMENT",
+       "tag": "#document"
+      },
+      {
+       "class": "censusgovfullwidth sharededitablebasepage pagecore page basicpage",
+       "id": null,
+       "name": null,
+       "node": -1218,
+       "role": "SECTION",
+       "tag": "body"
+      },
+      {
+       "class": "uscb-main-container",
+       "id": null,
+       "name": null,
+       "node": -1691,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "responsivegrid aem-GridColumn--tablet--12 aem-GridColumn--offset--tablet--0 aem-GridColumn--default--none aem-GridColumn--phone--none aem-GridColumn--phone--12 aem-GridColumn--tablet--none aem-GridColumn aem-GridColumn--default--12 aem-GridColumn--offset--phone--0 aem-GridColumn--offset--default--0",
+       "id": "content",
+       "name": null,
+       "node": -1024,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-container uscb-container-background",
+       "id": "bc1904609335",
+       "name": null,
+       "node": -1447,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "uscb-container-foreground",
+       "id": null,
+       "name": null,
+       "node": -1483,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "cmp-embed",
+       "id": "embedcore-38b87dc6db",
+       "name": null,
+       "node": -1217,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": "data.census.gov Search",
+       "node": -2109,
+       "role": "INTERNALFRAME",
+       "tag": "iframe"
+      }
+     ],
+     "inserted": " ",
+     "nodesNotInSnapshot": [],
+     "offset": 374,
+     "removedSeconds": 58.02,
+     "seconds": 3.49
+    },
+    "b": {
+     "firstCursor": 458,
+     "firstSeconds": 4.5,
+     "inserted": "\ud806\udeb0Top",
+     "nodes": [
+      {
+       "class": "affix uscb-print-hide uscb-icon-display",
+       "id": "pagetop",
+       "name": null,
+       "node": -2452,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": "o-angle-up-1 uscb-font-3x uscb-icon-button icon-scroll img-circle uscb-text-align-center uscb-icon-display",
+       "id": null,
+       "name": null,
+       "node": -2451,
+       "role": "SECTION",
+       "tag": "div"
+      },
+      {
+       "class": null,
+       "id": null,
+       "name": null,
+       "node": -2450,
+       "role": "SECTION",
+       "tag": "::before"
+      },
+      {
+       "class": "uscb-top-label uscb-text-align-center",
+       "id": null,
+       "name": null,
+       "node": -2456,
+       "role": "PARAGRAPH",
+       "tag": "p"
+      }
+     ],
+     "times": 8
+    },
+    "costMs": {
+     "changes": 493.3,
+     "snapshot": 65.762
+    },
+    "fieldsDropped": 0,
+    "fieldsKept": 521,
+    "frame": [
+     373,
+     374
+    ],
+    "leavingPressSeconds": 3.59
+   },
+   "status": "done"
+  },
+  {
+   "backend": "guidepup",
+   "blankLine": 25,
+   "box": "a11y-worker-7",
+   "job": "fj-20261225T140224Z-1e1569",
+   "readSeconds": 20.8,
+   "recording": null,
+   "status": "done"
+  }
+ ]
+}

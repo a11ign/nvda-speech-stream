@@ -1,0 +1,330 @@
+{
+ "scanRead": "2026-12-25T13:32:50.381Z",
+ "pool": 60,
+ "notLoadedByTheScan": [],
+ "pages": [
+  {
+   "port": 18102,
+   "kind": "gov",
+   "group": "broken frame",
+   "served": "440e5285964a6e24e945f3396dd1156f1f031384dc5b650a48876485d1bfdb37",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": true,
+   "box": "a11y-worker-10",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18102/"
+  },
+  {
+   "port": 18155,
+   "kind": "gov",
+   "group": "broken frame",
+   "served": "3ee61c49d4fabf889b26f29addac9c5c19e78cc344c036371884e3d1cf32e913",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": true,
+   "box": "a11y-worker-11",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18155/"
+  },
+  {
+   "port": 18150,
+   "kind": "app-like",
+   "group": "broken frame",
+   "served": "d29f43fbdc8c24cad4c0199dc5bcccabd3f035c6d3c433d6c7ed5c165ee8fd6b",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": true,
+   "box": "a11y-worker-12",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18150/"
+  },
+  {
+   "port": 18104,
+   "kind": "gov",
+   "group": "broken frame",
+   "served": "ff9d05f3595c1794d13479b07b84cd9899b59a50efa7509080a506ba7291181f",
+   "changedAtSeconds": [
+    10,
+    11,
+    20
+   ],
+   "brokenVisibleFrame": true,
+   "box": "a11y-worker-13",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18104/"
+  },
+  {
+   "port": 18103,
+   "kind": "gov",
+   "group": "broken frame",
+   "served": "e23528356994eb2cda6815eb827020bc654780720c4ebfa76df96f5720da9cbc",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": true,
+   "box": "a11y-worker-10",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18103/"
+  },
+  {
+   "port": 18107,
+   "kind": "education",
+   "group": "moving",
+   "served": "e58f62ded5c2067bfc9ed958174aa9d8bbab5fd74c03ee193056495e7e635113",
+   "changedAtSeconds": [
+    2,
+    5,
+    7,
+    10,
+    12,
+    15,
+    17,
+    20
+   ],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-6",
+   "firstBackend": "own",
+   "passes": 6,
+   "url": "http://pages:18107/"
+  },
+  {
+   "port": 18153,
+   "kind": "gov",
+   "group": "moving",
+   "served": "0d659f261d180211ed4dca067c1ae8dc060324061962e31ccf9434aae8191e23",
+   "changedAtSeconds": [
+    6,
+    12,
+    18
+   ],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-7",
+   "firstBackend": "guidepup",
+   "passes": 6,
+   "url": "http://pages:18153/"
+  },
+  {
+   "port": 18164,
+   "kind": "education",
+   "group": "moving",
+   "served": "82f909862c6f9bd91589ac6773a1aba41649c008233042e43b8f88a4533ff68f",
+   "changedAtSeconds": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-8",
+   "firstBackend": "own",
+   "passes": 6,
+   "url": "http://pages:18164/"
+  },
+  {
+   "port": 18113,
+   "kind": "commerce",
+   "group": "reserve place",
+   "served": "381e521c9586a94de0588e65d84847f7b384b8a8f6a88919862c797c58956707",
+   "changedAtSeconds": [
+    10
+   ],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-9",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18113/"
+  },
+  {
+   "port": 18170,
+   "kind": "commerce",
+   "group": "reserve place",
+   "served": "5945fcad60cf75ad9e3eb325d959c3f3df4fc29dcdbe98ea6771d321b38c29e4",
+   "changedAtSeconds": [
+    2,
+    4,
+    8,
+    12,
+    16,
+    20
+   ],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-12",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18170/"
+  },
+  {
+   "port": 18144,
+   "kind": "news",
+   "group": "rest",
+   "served": "d4404a77777c1afe6ec4f97edd713095f2ee8a26bc9bf2d503c65e274302906d",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-11",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18144/"
+  },
+  {
+   "port": 18137,
+   "kind": "education",
+   "group": "rest",
+   "served": "f8bd03d18da40fc77cd531c315c73bce3ed7942a20e91696e5093721a0c7ec81",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-12",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18137/ebooks/"
+  },
+  {
+   "port": 18171,
+   "kind": "news",
+   "group": "rest",
+   "served": "5538e64bb328fa5de3d3e24344595267a112f217acf999215de2c41a6e945957",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-13",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18171/"
+  },
+  {
+   "port": 18163,
+   "kind": "education",
+   "group": "rest",
+   "served": "89ebeba44f00d84276ca2eae471300a3373cd84aa45fa5331c90f9686392b673",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-10",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18163/"
+  },
+  {
+   "port": 18167,
+   "kind": "commerce",
+   "group": "rest",
+   "served": "d45d7d7befaa0bb1478520ed74f88b2ebc4b76e74dc12bf34d77e55260294504",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-11",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18167/"
+  },
+  {
+   "port": 18146,
+   "kind": "news",
+   "group": "rest",
+   "served": "af2fb23ace0a6345e16b9ad96b66cf68ea083c4a46f21c121f38d6ebf35a8425",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-12",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18146/newshour/"
+  },
+  {
+   "port": 18106,
+   "kind": "education",
+   "group": "rest",
+   "served": "c187f6e865aeb94325926acedfea3aa899b8873a26a68e0cd6f1a4a83fd5a58b",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-13",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18106/"
+  },
+  {
+   "port": 18142,
+   "kind": "commerce",
+   "group": "rest",
+   "served": "1cda8dbb84ca33dcaea006eafae1ebc9a774b87a26840df2115785d3fce7b2b6",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-7",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18142/"
+  },
+  {
+   "port": 18145,
+   "kind": "news",
+   "group": "rest",
+   "served": "c6db6bea15d7e91709267b0b5e40b3e2260a0e8161e47d2240ca3c7ba4617cc9",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-8",
+   "firstBackend": "guidepup",
+   "passes": 4,
+   "url": "http://pages:18145/"
+  },
+  {
+   "port": 18151,
+   "kind": "app-like",
+   "group": "rest",
+   "served": "f5408130a4e47b5622b872a73532c3d18970a7a7317679812df0ce1882fb16ca",
+   "changedAtSeconds": [],
+   "brokenVisibleFrame": false,
+   "box": "a11y-worker-9",
+   "firstBackend": "own",
+   "passes": 4,
+   "url": "http://pages:18151/search?q=parser"
+  }
+ ],
+ "movingCandidatesRecorded": {
+  "changed": [
+   18107,
+   18153,
+   18164
+  ],
+  "notChanged": [
+   18180,
+   18166,
+   18121,
+   18112,
+   18113,
+   18170,
+   18122,
+   18125,
+   18173,
+   18176,
+   18116,
+   18168,
+   18126,
+   18183,
+   18169,
+   18138,
+   18165
+  ],
+  "fromOutsideThePool": [
+   18168,
+   18126,
+   18183,
+   18169,
+   18138,
+   18165
+  ],
+  "noBufferWhenTheReadStarted": [
+   18170
+  ]
+ }
+}

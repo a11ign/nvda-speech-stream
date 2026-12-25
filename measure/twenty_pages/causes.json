@@ -1,0 +1,276 @@
+{
+ "18102": {
+  "structure.headings": {
+   "cause": "c",
+   "evidence": "guidepup differs from itself: the home-page carousel has turned to another slide in some of its captures. In the first set ours was the same every time."
+  },
+  "structure.landmarks": {
+   "cause": "c",
+   "evidence": "guidepup differs from itself: the home-page carousel has turned to another slide in some of its captures. In the first set ours was the same every time."
+  },
+  "structure.links": {
+   "cause": "c",
+   "evidence": "guidepup differs from itself: the home-page carousel has turned to another slide in some of its captures. In the first set ours was the same every time."
+  },
+  "structure.lists": {
+   "cause": "b",
+   "evidence": "Ours once a set reads slide 1 as current where every other capture has slide 2 current: the carousel had not turned yet. Inferred from ours finishing its read in under half guidepup's time."
+  },
+  "transcript": {
+   "cause": "b",
+   "evidence": "The value only ours gave is the carousel one of `structure.lists` (slide 1 still current). The values only guidepup gave are its own variation (cause c): it differs from itself in both sets."
+  },
+  "interaction.routeChange.nextFocusAfter": {
+   "cause": "b",
+   "evidence": "One capture of ours, in the second set only, landed on the skip link with “off screen” added. Which moment it caught is inferred, not recorded."
+  }
+ },
+ "18103": {
+  "interaction.routeChange.nextFocusAfter": {
+   "cause": "c",
+   "evidence": "guidepup differs from itself in both sets: focus after the in-page route change lands on “Home”, “Shop” or “Labs and Major Programs”."
+  }
+ },
+ "18104": {
+  "dialogEvents": {
+   "cause": "a",
+   "evidence": "All 8 captures of ours label the dialog's opening “scroll” and all 8 of guidepup's “timer”. The label means a scroll came at most 250 ms before the dialog opened, or nothing did: with ours the page scrolled then. What scrolled it is not recorded."
+  },
+  "interaction.controls": {
+   "cause": "b",
+   "evidence": "One capture of ours in the first set lacks “clickable” on the Search button, which the other 7 of ours and all of guidepup's have. Inferred: it was read before the page's script had attached its click handler."
+  },
+  "structure.formFields": {
+   "cause": "b",
+   "evidence": "One capture of ours in the first set lacks “clickable” on the Search button, which the other 7 of ours and all of guidepup's have. Inferred: it was read before the page's script had attached its click handler."
+  },
+  "interaction.routeChange.headingAfter": {
+   "cause": "b",
+   "evidence": "Ours hears the carousel heading after the route change in 5 of 8 and guidepup's value in 3 of 8, so the same code gives both: it depends on the moment. guidepup is the same all 8 times."
+  },
+  "interaction.formChanges": {
+   "cause": "c",
+   "evidence": "guidepup gives the odd value itself (an empty announcement, or the document's name), and differs between its own captures."
+  },
+  "interaction.routeChange.announced": {
+   "cause": "c",
+   "evidence": "guidepup gives the odd value itself (an empty announcement, or the document's name), and differs between its own captures."
+  },
+  "interaction.routeChange.nextFocusAfter": {
+   "cause": "c",
+   "evidence": "guidepup gives the odd value itself (an empty announcement, or the document's name), and differs between its own captures."
+  },
+  "transcript": {
+   "cause": "b",
+   "evidence": "The value only ours gave is one capture without “clickable” on the Search button (read before the script attached, inferred). The value only guidepup gave, a “blank” line, is its own variation: 1 of 4 in each set."
+  }
+ },
+ "18107": {
+  "interaction.focusContext.control": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "interaction.focusOrder": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "interaction.formChanges": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "interaction.routeChange.announced": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "structure.headings": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "structure.landmarks": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "structure.links": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "structure.lists": {
+   "cause": "c",
+   "evidence": "The page rotates a headline through “research plus innovation”, “stories of impact” and two more. guidepup differs from itself on it between its own captures."
+  },
+  "transcript": {
+   "cause": "b",
+   "evidence": "Repeated in the second set: guidepup reads the rotating headline “arts plus culture.” and ours never does in 12 captures. Ours reads in under half the time and reaches that place at its own moment of the rotation (inferred)."
+  }
+ },
+ "18142": {
+  "transcript": {
+   "cause": "b",
+   "evidence": "2 of 8 captures of ours start at “clickable, Cookie preferences, region” with two “blank” lines; the other 6 are word for word guidepup's, which is the same all 8 times. Ours starts reading sooner (inferred as the difference)."
+  }
+ },
+ "18146/newshour": {
+  "interaction.controls": {
+   "cause": "a",
+   "evidence": "One capture of ours in 8 prefixes “content info landmark,” to the first item of each element list. Same page, same jump to the end of the page recorded before the lists; guidepup never says it. Why NVDA announced the landmark that once is not known. It did not come back."
+  },
+  "structure.formFields": {
+   "cause": "a",
+   "evidence": "One capture of ours in 8 prefixes “content info landmark,” to the first item of each element list. Same page, same jump to the end of the page recorded before the lists; guidepup never says it. Why NVDA announced the landmark that once is not known. It did not come back."
+  },
+  "structure.graphics": {
+   "cause": "a",
+   "evidence": "One capture of ours in 8 prefixes “content info landmark,” to the first item of each element list. Same page, same jump to the end of the page recorded before the lists; guidepup never says it. Why NVDA announced the landmark that once is not known. It did not come back."
+  },
+  "structure.headings": {
+   "cause": "a",
+   "evidence": "One capture of ours in 8 prefixes “content info landmark,” to the first item of each element list. Same page, same jump to the end of the page recorded before the lists; guidepup never says it. Why NVDA announced the landmark that once is not known. It did not come back."
+  },
+  "structure.links": {
+   "cause": "a",
+   "evidence": "One capture of ours in 8 prefixes “content info landmark,” to the first item of each element list. Same page, same jump to the end of the page recorded before the lists; guidepup never says it. Why NVDA announced the landmark that once is not known. It did not come back."
+  }
+ },
+ "18150": {
+  "interaction.formChanges": {
+   "cause": "c",
+   "evidence": "“visited, same page” against “same page” is the browser's visited state of one link: each stack gave each value once or more (ours 1 of 8, guidepup 1 of 8)."
+  },
+  "interaction.routeChange.announced": {
+   "cause": "c",
+   "evidence": "“visited, same page” against “same page” is the browser's visited state of one link: each stack gave each value once or more (ours 1 of 8, guidepup 1 of 8)."
+  },
+  "transcript": {
+   "cause": "c",
+   "evidence": "“visited, same page” against “same page” is the browser's visited state of one link: each stack gave each value once or more (ours 1 of 8, guidepup 1 of 8)."
+  }
+ },
+ "18151/search": {
+  "interaction.formChanges": {
+   "cause": "c",
+   "evidence": "guidepup differs from itself in both sets: it announces the page title after the route change in 3 of 8 captures and nothing in 5. Ours gave nothing all 8 times, which may also be its earlier moment."
+  },
+  "interaction.routeChange.announced": {
+   "cause": "c",
+   "evidence": "guidepup differs from itself in both sets: it announces the page title after the route change in 3 of 8 captures and nothing in 5. Ours gave nothing all 8 times, which may also be its earlier moment."
+  }
+ },
+ "18153": {
+  "interaction.controls": {
+   "cause": "b",
+   "evidence": "A carousel turns by itself. In the first set guidepup is one value all 6 times and ours another all 6 times: ours reads while an earlier slide is current."
+  },
+  "interaction.focusOrder": {
+   "cause": "b",
+   "evidence": "A carousel turns by itself. In the first set guidepup is one value all 6 times and ours another all 6 times: ours reads while an earlier slide is current."
+  },
+  "structure.formFields": {
+   "cause": "b",
+   "evidence": "A carousel turns by itself. In the first set guidepup is one value all 6 times and ours another all 6 times: ours reads while an earlier slide is current."
+  },
+  "structure.headings": {
+   "cause": "b",
+   "evidence": "A carousel turns by itself. In the first set guidepup is one value all 6 times and ours another all 6 times: ours reads while an earlier slide is current."
+  },
+  "structure.links": {
+   "cause": "b",
+   "evidence": "A carousel turns by itself. In the first set guidepup is one value all 6 times and ours another all 6 times: ours reads while an earlier slide is current."
+  },
+  "structure.lists": {
+   "cause": "b",
+   "evidence": "A carousel turns by itself. In the first set guidepup is one value all 6 times and ours another all 6 times: ours reads while an earlier slide is current."
+  },
+  "transcript": {
+   "cause": "b",
+   "evidence": "A carousel turns by itself. In the first set guidepup is one value all 6 times and ours another all 6 times: ours reads while an earlier slide is current."
+  },
+  "interaction.routeChange.nextFocusAfter": {
+   "cause": "b",
+   "evidence": "One capture of ours in 6 lands on the skip link after the route change; guidepup never does. Inferred to be the moment, as on 18163, where both stacks give the same pair of values."
+  },
+  "interaction.stateChanges": {
+   "cause": "c",
+   "evidence": "guidepup differs from itself (3 values); ours is its commonest one all 6 times. The values counted against ours are guidepup's two single ones."
+  }
+ },
+ "18155": {
+  "transcript": {
+   "cause": "b",
+   "evidence": "One capture of ours, the first, lacks the “blank” line all others have: the line that the frame on 18182 adds late (see “The blank line”). Inferred to be the same here."
+  },
+  "interaction.formChanges": {
+   "cause": "c",
+   "evidence": "One capture of guidepup's in the second set heard an empty announcement; ours never did."
+  }
+ },
+ "18163": {
+  "interaction.formChanges": {
+   "cause": "c",
+   "evidence": "Each stack gave each of the two values: an announcement of “Loading page” or nothing, and focus on the skip link or the first menu link."
+  },
+  "interaction.routeChange.announced": {
+   "cause": "c",
+   "evidence": "Each stack gave each of the two values: an announcement of “Loading page” or nothing, and focus on the skip link or the first menu link."
+  },
+  "interaction.routeChange.nextFocusAfter": {
+   "cause": "c",
+   "evidence": "Each stack gave each of the two values: an announcement of “Loading page” or nothing, and focus on the skip link or the first menu link."
+  }
+ },
+ "18164": {
+  "interaction.formChanges": {
+   "cause": "b",
+   "evidence": "The page types its headline letter by letter. Ours reads half words (“hel”, “connects peo”, “inspires ou”) in 5 of 6; guidepup, later, is the same all 6 times."
+  },
+  "interaction.routeChange.announced": {
+   "cause": "b",
+   "evidence": "The page types its headline letter by letter. Ours reads half words (“hel”, “connects peo”, “inspires ou”) in 5 of 6; guidepup, later, is the same all 6 times."
+  },
+  "interaction.routeChange.headingBefore": {
+   "cause": "b",
+   "evidence": "The page types its headline letter by letter. Ours reads half words (“hel”, “connects peo”, “inspires ou”) in 5 of 6; guidepup, later, is the same all 6 times."
+  },
+  "interaction.stateChanges": {
+   "cause": "b",
+   "evidence": "The page types its headline letter by letter. Ours reads half words (“hel”, “connects peo”, “inspires ou”) in 5 of 6; guidepup, later, is the same all 6 times."
+  },
+  "transcript": {
+   "cause": "b",
+   "evidence": "The page types its headline letter by letter. Ours reads half words (“hel”, “connects peo”, “inspires ou”) in 5 of 6; guidepup, later, is the same all 6 times."
+  }
+ },
+ "18170": {
+  "interaction.controls": {
+   "cause": "b",
+   "evidence": "guidepup is one value all 4 times (carousel stopped: “Play carousel”). Ours reads it still turning, or not yet drawn, in 2 of 4."
+  },
+  "structure.formFields": {
+   "cause": "b",
+   "evidence": "guidepup is one value all 4 times (carousel stopped: “Play carousel”). Ours reads it still turning, or not yet drawn, in 2 of 4."
+  },
+  "structure.landmarks": {
+   "cause": "b",
+   "evidence": "guidepup is one value all 4 times (carousel stopped: “Play carousel”). Ours reads it still turning, or not yet drawn, in 2 of 4."
+  },
+  "interaction.focusOrder": {
+   "cause": "c",
+   "evidence": "Tiles of a shop's home page load and turn: guidepup differs from itself on this field. Ours also reads earlier, so part of what differs may be the moment."
+  },
+  "structure.graphics": {
+   "cause": "c",
+   "evidence": "Tiles of a shop's home page load and turn: guidepup differs from itself on this field. Ours also reads earlier, so part of what differs may be the moment."
+  },
+  "structure.links": {
+   "cause": "c",
+   "evidence": "Tiles of a shop's home page load and turn: guidepup differs from itself on this field. Ours also reads earlier, so part of what differs may be the moment."
+  },
+  "structure.lists": {
+   "cause": "c",
+   "evidence": "Tiles of a shop's home page load and turn: guidepup differs from itself on this field. Ours also reads earlier, so part of what differs may be the moment."
+  },
+  "transcript": {
+   "cause": "c",
+   "evidence": "Tiles of a shop's home page load and turn: guidepup differs from itself on this field. Ours also reads earlier, so part of what differs may be the moment."
+  }
+ }
+}
