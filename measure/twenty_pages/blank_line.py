@@ -4,7 +4,7 @@
 
 DIR holds the fetched jobs of the broken 18182: both backends, ours with the recording build. A is a change of one
 character that the frame element gains; B is the change that puts in or takes out the "back to top" button. --out holds
-no page text beyond the changed characters and the changed nodes' tag, id and class.
+no page text beyond the changed characters and, of the changed nodes, the role, name, tag, id and class.
 """
 
 import argparse

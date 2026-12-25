@@ -48,10 +48,8 @@ def described(value, base):
 
 def captures_by_page(jobs_dir):
     """{page: [counted capture, with whether its page never loaded]} in order of submission."""
-    never = {(manifest["job"], timed_comparison.page_of(entry["page"])): any(
-        mark.get("event") == together.LOAD_TIMEOUT_MARK
-        for mark in timed_comparison.record_of(job_dir, entry).get("diagnostics") or [])
-        for manifest, job_dir in repeat_comparison.manifests_of(jobs_dir) for entry in manifest["captures"]}
+    never = {(manifest["job"], timed_comparison.page_of(entry["page"])): together.never_loaded(job_dir, entry)
+             for manifest, job_dir in repeat_comparison.manifests_of(jobs_dir) for entry in manifest["captures"]}
     found = collections.defaultdict(list)
     for capture in repeat_comparison.read_jobs(jobs_dir):
         if repeat_comparison.state_of(capture) == "counted":
@@ -79,8 +77,10 @@ def field_table(name, sets):
     """Markdown for one field of one page: `sets` is (the first captures, the second)."""
     variants = variants_of(sets, name)
     number = {text: index for index, text in enumerate(variants)}
-    of = lambda one: number[repeat_comparison.text_of(one["parts"].get(name))]
-    counts = [collections.Counter((one["backend"], of(one)) for one in captures) for captures in sets]
+    def variant_of(capture):
+        return number[repeat_comparison.text_of(capture["parts"].get(name))]
+
+    counts = [collections.Counter((one["backend"], variant_of(one)) for one in captures) for captures in sets]
     lines = ["| value | guidepup 1st | ours 1st | guidepup 2nd | ours 2nd | what it holds (against V0) |", "|---|---|---|---|---|---|"]
     base = json.loads(variants[0])
     for index, text in enumerate(variants):
@@ -90,8 +90,8 @@ def field_table(name, sets):
     for label, captures in zip(("1st", "2nd"), sets):
         if not captures:
             continue
-        differs = len({of(one) for one in captures if one["backend"] == "guidepup"}) > 1
-        each = ", ".join("%s V%d%s" % (SHORT[one["backend"]], of(one),
+        differs = len({variant_of(one) for one in captures if one["backend"] == "guidepup"}) > 1
+        each = ", ".join("%s V%d%s" % (SHORT[one["backend"]], variant_of(one),
                                        " †" if one["timedOut"] else "") for one in captures)
         lines.append("")
         lines.append("%s set, each capture in order: %s. guidepup differs from itself: **%s**." % (label, each, "yes" if differs else "no"))
@@ -118,7 +118,7 @@ def tables(result, first, again, causes):
             grouped[cause["cause"]].append((page, name))
             body.append("**`%s`**: cause (%s). %s\n" % (name, cause["cause"], cause["evidence"]))
             body.append(field_table(name, (first.get(page, []), again.get(page, []))) + "\n")
-    head = ["| cause | pages (fields) |", "|---|---|"]
+    head = ["† marks a capture that logged `%s`.\n" % together.LOAD_TIMEOUT_MARK, "| cause | pages (fields) |", "|---|---|"]
     for letter, meaning in CAUSES.items():
         by_page = collections.defaultdict(list)
         for page, name in grouped[letter]:

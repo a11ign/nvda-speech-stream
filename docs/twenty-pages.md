@@ -329,6 +329,8 @@ Nothing is switched. No default, pin or box was changed beyond the trial, which 
 
 ### Why each page did not match
 
+† marks a capture that logged `pageLoadTimedOut`.
+
 | cause | pages (fields) |
 |---|---|
 | (a) ours reads or sends something different | 18104 (`dialogEvents`); 18146/newshour (`interaction.controls`, `structure.formFields`, `structure.graphics`, `structure.headings`, `structure.links`) |

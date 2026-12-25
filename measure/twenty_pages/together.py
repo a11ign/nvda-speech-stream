@@ -187,9 +187,14 @@ def without_value(row):
     return {name: value for name, value in row.items() if name != "value"}
 
 
+def never_loaded(job_dir, entry):
+    diagnostics = timed_comparison.record_of(job_dir, entry).get("diagnostics") or []
+    return any(mark.get("event") == LOAD_TIMEOUT_MARK for mark in diagnostics)
+
+
 def capture_marks(jobs_dir):
     """How each capture's NVDA started, and whether its page never loaded."""
-    never = [any(mark.get("event") == LOAD_TIMEOUT_MARK for mark in timed_comparison.record_of(job_dir, entry).get("diagnostics") or [])
+    never = [never_loaded(job_dir, entry)
              for manifest, job_dir in repeat_comparison.manifests_of(jobs_dir) for entry in manifest["captures"]]
     return [{**row, "pageLoadTimedOut": timed_out} for row, timed_out in zip(page_again.start_table(jobs_dir), never)]
 
