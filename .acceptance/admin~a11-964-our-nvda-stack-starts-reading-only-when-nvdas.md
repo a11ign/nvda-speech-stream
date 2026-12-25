@@ -12,3 +12,13 @@ python3 -m unittest discover -s addon -p 'test_*.py'
 pnpm exec rstest run client/client.test.ts
 pnpm run typecheck
 ```
+
+Mutation:
+
+```
+# each broken by hand, one at a time, then the add-on's tests (test_[!n]*.py)
+no call to NVDA's own _handleUpdate        -> FAILED (failures=3)
+no once-per-read disarm of the snapshot    -> FAILED (failures=1)
+no 20 ms coalescing                        -> FAILED (failures=1)
+no restore of _handleUpdate in terminate   -> FAILED (failures=4)
+```
