@@ -104,8 +104,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
-        self._streamer.start()
-        self._register()  # last: nothing is hooked into NVDA unless everything before it worked
+        try:
+            self._streamer.start()
+            self._register()  # last: nothing else is hooked into NVDA unless everything before it worked
+        except Exception:
+            self._unwrap_all()  # `terminate` is never called on a plugin that did not start
+            raise
         threading.Thread(target=self._poll, name="nvdaSpeechStreamIdle", daemon=True).start()
 
     # --- wiring -------------------------------------------------------------------------------------------------
@@ -160,10 +164,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 point.unregister(handler)
             except Exception:
                 pass
-        for unwrap in self._unwraps:
-            unwrap()
+        self._unwrap_all()
         self._streamer.stop()
         super().terminate()
+
+    def _unwrap_all(self):
+        for unwrap in self._unwraps:
+            unwrap()
 
     def _guard(self, where, func, *args, **kwargs):
         try:

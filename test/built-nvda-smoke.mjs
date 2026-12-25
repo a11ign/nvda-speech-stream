@@ -297,8 +297,11 @@ async function changesWithTheRecordingOff() {
     const before = (await client.pressScript("NVDA+f12")).done.seq;
     edge = openEdge(CHANGING_PAGE);
     await pageLoaded(client, seen, before, "Changing page");
+    // `count` is the document's total, so the updates its loading made are not counted again.
+    const page = since(seen, before, "buffer").findLast((event) => event.state === "ready").document;
+    const loaded = Math.max(0, ...since(seen, before, "bufferChange").filter((event) => event.document === page).map((event) => event.count));
     const trigger = await client.pressScript("f8");
-    await client.waitFor((event) => event.type === "bufferChange" && event.seq > trigger.gesture.seq && event.count >= CHANGES_SEEN_OFF, {
+    await client.waitFor((event) => event.type === "bufferChange" && event.document === page && event.count >= loaded + CHANGES_SEEN_OFF, {
       afterSeq: trigger.gesture.seq,
       timeoutMs: PAGE_LIMIT_MS,
     });
@@ -306,6 +309,7 @@ async function changesWithTheRecordingOff() {
     const changes = since(seen, trigger.gesture.seq, "bufferChange");
     console.log("recording off, changes:", JSON.stringify(changes.map((event) => [event.document, event.count, event.ms])));
     assert.ok(changes.every((event) => event.ms === null), "a change says it read something with the recording off");
+    assert.ok(line.utterances.length >= 1, "NVDA said nothing for a caret key with the recording off");
     assert.ok(line.utterances.every((u) => !u.source.buffer), "speech holds the buffer with the recording off");
   } catch (error) {
     console.log("what the add-on sent with the recording off:");

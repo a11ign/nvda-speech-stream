@@ -51,7 +51,9 @@ def refresh_of(record):
     if refresh:
         return refresh["document"], refresh["t"]
     later = [recordings.buffer_of(one) for step in steps[at + 1:] for one in step.get("utterances") or []]
-    reloaded = next(buffer for buffer in later if buffer.get("since"))
+    reloaded = next((buffer for buffer in later if buffer.get("since")), None)
+    if reloaded is None:
+        raise ValueError("a refresh that said nothing, and no change of a document after it to time it from")
     return reloaded["document"], reloaded["since"][0][0]
 
 

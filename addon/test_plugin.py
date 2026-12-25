@@ -660,6 +660,14 @@ class SaysItSendsChanges(PluginCase):
         self.assertNotIn("bufferChanges", plugin._streamer.hello)
 
 
+    def test_a_plugin_that_fails_to_start_leaves_nvdas_update_method_its_own(self):
+        self.plugin.terminate()
+        del self.nvda.modules["speech.extensions"].pre_speech
+        with self.assertRaises(AttributeError):
+            self.module.GlobalPlugin()
+        self.assertIs(self.nvda.modules["virtualBuffers"].VirtualBuffer._handleUpdate, ORIGINAL_UPDATE)
+
+
 class LostFocus(PluginCase):
     def take_focus(self, obj):
         """As NVDA's `executeEvent` does: what `setFocusObject` raises is logged there, and the event is dropped."""
