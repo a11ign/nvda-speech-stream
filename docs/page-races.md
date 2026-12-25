@@ -1,10 +1,35 @@
 # A11-973: our NVDA's document, and two keys that outran the page
 
-The captures of the four pages, their design and their result are added here by step 3. This part is step 1: the causes, rebuilt
-from the captures A11-969 kept, before any box was used.
+Design first, then the result, then the causes as step 1 rebuilt them.
 
-`measure/page_races/causes.py` reads those captures and writes `measure/results/page_races_causes.json`: one row for each of the
-37 captures of ours on 18102, 18104, 18106 and 18164 (the recordings included), of 98 captures of ours in all.
+## Fixed before the first capture
+
+This section was committed before any capture of this run and is not edited afterwards. The pages, their `served` hashes,
+their boxes and the recordings are in `measure/results/page_races_design.json`.
+
+- **Pages:** 18102, 18104, 18164 and the guard 18106. No other.
+- **Counts:** 8 of each backend a page, 4 and 4 on each of two boxes, alternating, one capture a job. 64 captures.
+- **Versions:** `@a11ign/screenreader-worker` 0.30.15 on trial for both backends. Ours is step 1's build (run 51856297007,
+  `measure/results/page_races_build.json`). guidepup is captured again.
+- **Body:** A11-969's. Hashes checked before and after; a page whose hash changed is not judged.
+- **Boxes:** 6 to 13, shown ready by `fleet:status`. 2 to 5 stay off.
+- **Rule:** `docs/twenty-pages.md`, "One page" and "Void and failed captures", unchanged. A page that fails is **not**
+  captured again: these are already the 8. `measure/page_races/judge.py` uses `together.py`'s judge, tables and test with two
+  boxes a page. The figures over all four are reported and decide nothing about the switch.
+- **Recordings, never compared:** up to 6 captures of ours on 18164 (boxes 6 and 7), to hear what NVDA answers when asked
+  again. No more are wanted once one has met the state.
+- **What counts as gone:**
+
+| difference | gone when |
+|---|---|
+| no buffer | every capture of ours has a ready buffer when `bufferQuiet` ends, or a `documentFocus` mark or fault that says why not |
+| 18102 | "Skip to main content" and the document's own name are the next focus in 0 of 8 of ours, and in every capture the new document was ready before Tab was sent |
+| 18104 | "Front page carousel" is in 0 of 8 of ours, and in every capture no focus caused by Escape lands after Control+Home was sent |
+
+- **Not claimed:** that the pages match.
+- **Stop rule:** 2 hours on the boxes, from the trial deploy to the last smoke capture. Nothing is submitted that cannot end
+  25 minutes before that (7 minutes a capture for guidepup, 5 for ours). If time is short the guard's captures are dropped
+  first, then the last pairs of 18102, and named.
 
 ## The three causes
 

@@ -1,0 +1,89 @@
+{
+ "ticket": "A11-973",
+ "worker": "0.30.15",
+ "trialCore": "0548dbff9128b055309b4449197e6dd77b9519d9",
+ "comparedBuild": 51856297007,
+ "passesPerBox": 4,
+ "recordings": {
+  "port": 18164,
+  "upTo": 6,
+  "boxes": [
+   "a11y-worker-6",
+   "a11y-worker-7"
+  ]
+ },
+ "pages": [
+  {
+   "port": 18164,
+   "kind": "education",
+   "group": "failing",
+   "served": "82f909862c6f9bd91589ac6773a1aba41649c008233042e43b8f88a4533ff68f",
+   "url": "http://pages:18164/",
+   "passes": 8,
+   "boxes": [
+    {
+     "box": "a11y-worker-6",
+     "firstBackend": "guidepup"
+    },
+    {
+     "box": "a11y-worker-7",
+     "firstBackend": "own"
+    }
+   ]
+  },
+  {
+   "port": 18102,
+   "kind": "gov",
+   "group": "failing",
+   "served": "440e5285964a6e24e945f3396dd1156f1f031384dc5b650a48876485d1bfdb37",
+   "url": "http://pages:18102/",
+   "passes": 8,
+   "boxes": [
+    {
+     "box": "a11y-worker-8",
+     "firstBackend": "guidepup"
+    },
+    {
+     "box": "a11y-worker-9",
+     "firstBackend": "own"
+    }
+   ]
+  },
+  {
+   "port": 18104,
+   "kind": "gov",
+   "group": "failing",
+   "served": "ff9d05f3595c1794d13479b07b84cd9899b59a50efa7509080a506ba7291181f",
+   "url": "http://pages:18104/",
+   "passes": 8,
+   "boxes": [
+    {
+     "box": "a11y-worker-10",
+     "firstBackend": "guidepup"
+    },
+    {
+     "box": "a11y-worker-11",
+     "firstBackend": "own"
+    }
+   ]
+  },
+  {
+   "port": 18106,
+   "kind": "education",
+   "group": "guard",
+   "served": "c187f6e865aeb94325926acedfea3aa899b8873a26a68e0cd6f1a4a83fd5a58b",
+   "url": "http://pages:18106/",
+   "passes": 8,
+   "boxes": [
+    {
+     "box": "a11y-worker-12",
+     "firstBackend": "guidepup"
+    },
+    {
+     "box": "a11y-worker-13",
+     "firstBackend": "own"
+    }
+   ]
+  }
+ ]
+}
