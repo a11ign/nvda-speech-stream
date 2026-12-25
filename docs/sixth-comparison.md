@@ -52,3 +52,33 @@ which `ownNvdaRecord.late` already holds for ours.
 
 Partly, so it is named here and not fixed. Both backends start NVDA with the page already open, so either NVDA can speak first. What
 differs is that guidepup leaves no trace of it. Nothing shows a fault in our start.
+
+## The run: incomplete, because of the network
+
+**18182 was not compared.** 5 of the 32 captures finished and 27 failed to load the page, so 27 places are empty. The unchanged
+rule calls a run with an empty place `no match` and `incomplete`, and `measure/results/sixth_comparison.json` records that. It is
+**not a finding about either screen reader**: the failed captures ended before NVDA was started and are evidence for neither side.
+The fifth comparison stays recorded as no match, and nothing here changes it.
+
+### What happened
+
+- Worker 0.30.12 (code `37e32ccdf48c6c70`) on boxes 7 and 9, 16 captures queued on each, in the fifth's order and with its body.
+- The 27 failures say `CDP: no Page.loadEventFired within 30000ms`: the first at 01:19Z, on both boxes and both backends.
+- No second try was used. Before using any, one check capture was run on each box, twice (01:49Z and 01:55Z). All four failed the
+  same way. The job IDs are `fj-20261225T014953Z-0cddcc`, `fj-20261225T014954Z-314210`, `fj-20261225T015520Z-00142a` and
+  `fj-20261225T015521Z-21b71a`. They are not part of the comparison.
+
+### Why the network
+
+- New connections from the machine that serves the page were slow or failing in the same hour: at 02:11Z, 5 of 20 connections to
+  github.com took 2 to 5 s where the others took under 12 ms, and deploys failed with connection timeouts to github.com and to the
+  control plane.
+- The page server logged a connection from box 7 as `Connection timed out` at 01:37:12Z, and the page itself was served in under
+  1 s when asked for on that machine.
+
+What broke the network is not known from here.
+
+### The 5 captures that finished
+
+All 5 had a fresh NVDA, started in 3.9 to 5.5 s, and read "English, " on line 2. They are too few to say anything about the cause
+above or about a match.
