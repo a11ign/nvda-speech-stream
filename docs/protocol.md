@@ -155,7 +155,8 @@ taken only when `commands` is on:
 {"type":"focus","id":9}
 ```
 
-`focus` asks the add-on to take the focus again, as NVDA does at its own start. No key is pressed and the page is not touched. It is
+`focus` asks the add-on to take the focus again, as NVDA does at its own start. Its `id` is a whole number; without one it is an
+`error` event. No key is pressed and the page is not touched. It is
 answered with a `focusRetaken` carrying the question's `id`, whether or not an object was found. The events the `gainFocus` causes
 follow that answer. An older build (no `focusCommand` in `hello`) answers with an `error` event, `unknown command`.
 

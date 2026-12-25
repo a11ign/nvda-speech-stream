@@ -4,7 +4,7 @@
 
 --jobs holds fetched fleet jobs (A11-969's first captures, second captures and recordings). One row for each capture of
 ours on the four pages:
-  start    whether the buffer refresh was skipped for want of a document, and when NVDA first spoke one.
+  start    whether the buffer refresh was skipped for want of a document, and the first step NVDA spoke one in, with when that step's key was sent.
   route    the reload: whether NVDA spoke the new document before it ran the Tab. `documentMsAfterEnter` is on the add-on's
            clock from the Enter's gesture, `tabSentMsAfterEnter` on the worker's from the Enter's sending.
   escape   the route probe's Escape: whether NVDA ran the focus that followed it before it ran the Control+Home.

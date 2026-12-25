@@ -274,20 +274,21 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _queue_real_focus(self, reason, command_id=None):
         """What NVDA itself does at start: asks Windows where the focus is, and queues that as a `gainFocus`. `focusRetaken`
-        is sent whether or not there is an object, so a client that asked (`command_id`) always has its answer."""
+        is sent whether or not there is an object, so a client that asked (`command_id`) always has its answer. The event is
+        queued before the object is read, so reading a slow page does not hold the repair up; it cannot run until we return."""
         import api
         import eventHandler
         from logHandler import log
 
         obj = self._guard("focus", lambda: api.getDesktopObject().objectWithFocus())
         found = obj is not None
-        log.info(f"nvdaSpeechStream: {reason}: " + ("taking the focus again" if found else "there is no object with the focus to take"))
+        if found:
+            eventHandler.queueEvent("gainFocus", obj)
+        log.info(f"nvdaSpeechStream: {reason}: " + ("taking the focus again" if found else "no focus object was found to take"))
         self._streamer.emit(
             "focusRetaken", reason=reason, id=command_id, source=describe(obj, "focus") if found else None,
             inDocument=found and bool(self._guard("focus", in_document, obj)),
         )
-        if found:
-            eventHandler.queueEvent("gainFocus", obj)
 
     # --- what NVDA tells us -------------------------------------------------------------------------------------
 

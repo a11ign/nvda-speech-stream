@@ -138,6 +138,26 @@ describe("askForFocus", () => {
     assert.deepEqual([answer.id, answer.inDocument], [1, true]);
   });
 
+  test("waits its turn behind a key still being pressed", async () => {
+    const sent: string[] = [];
+    const server = await fake((socket) => socket.write(asking()), (socket, message) => {
+      sent.push(message.key ?? "focus");
+      if (message.key) setTimeout(() => answer()(socket, message), 20);
+      else socket.write(line("focusRetaken", { reason: "a client asked", id: message.id, source: null, inDocument: true }));
+    });
+    const client = await connect(server);
+    const pressed = client.press("tab");
+    const asked = client.askForFocus();
+    await Promise.all([pressed, asked]);
+    assert.deepEqual(sent, ["tab", "focus"]);
+  });
+
+  test("lost events reject it, since the answer may be among them", async () => {
+    const server = await fake((socket) => socket.write(asking()), (socket) => socket.write(line("dropped", { count: 2, fromSeq: 1, toSeq: 2 })));
+    const client = await connect(server);
+    await assert.rejects(client.askForFocus(), /events were lost/);
+  });
+
   test("a refusal that names the question rejects it", async () => {
     const server = await fake((socket) => socket.write(asking()), (socket, { id }) => socket.write(line("error", { where: "command", message: "commands are off in the add-on's settings", commandId: id })));
     const client = await connect(server);

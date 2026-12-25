@@ -10,7 +10,7 @@ from the captures A11-969 kept, before any box was used.
 
 | difference | cause | what the rows show |
 |---|---|---|
-| no buffer | NVDA's focus stayed on a part of Edge's window that is not the page. The worker noticed, and read on. | 3 of 98 skipped the refresh for want of a document (`146158` on 18107, `0eba1c` and `2823c3` on 18164). The last two ended the wait with `buffer: none` although `documentReady` said `ok`, and NVDA first spoke a document 68.8 s and 24.0 s after the first key. |
+| no buffer | NVDA's focus stayed on a part of Edge's window that is not the page. The worker noticed, and read on. | 3 of 98 skipped the refresh for want of a document (`146158` on 18107, `0eba1c` and `2823c3` on 18164). The last two ended the wait with `buffer: none` although `documentReady` said `ok`, and NVDA first spoke a document in the steps of keys sent 68.8 s and 24.0 s after the first. |
 | 18102 | Our Tab reached NVDA before the reloaded page did. | In 2 of 9 NVDA ran the Tab before it had spoken the new document (`04d021`, `2bce09`). Both gave the value guidepup never gave, the skip link. 6 gave guidepup's value. |
 | 18104 | Our Control+Home reached NVDA before the page had answered our Escape by moving the focus. | In 5 of 10 NVDA ran that focus before the Control+Home, and all 5 gave guidepup's heading. In the other 5 it ran it after, and all 5 gave the value guidepup never gave. All 60 focuses on a landmark followed an Escape of ours, 89 to 264 ms after it. |
 

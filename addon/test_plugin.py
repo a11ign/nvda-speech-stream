@@ -703,6 +703,25 @@ class AskedForTheFocus(PluginCase):
         self.assertEqual((answer["id"], answer["source"]), (6, None))
         self.assertIn("ZeroDivisionError", self.queued("error")[0]["message"])
 
+    def test_the_focus_is_queued_before_the_object_is_read(self):
+        queued = []
+
+        class Read:
+            role = property(lambda self: queued.append(len(nvda.queued_events)) or Named("DOCUMENT"))
+            states, name, parent = [], "Page", None
+
+        nvda = self.nvda
+        nvda.real_focus = Read()
+        self.ask(1)
+        self.assertEqual(queued[0], 1)
+
+    def test_a_question_with_no_whole_number_as_its_id_is_refused_so_no_answer_looks_like_the_add_ons_own(self):
+        for line in (b'{"type":"focus"}', b'{"type":"focus","id":null}', b'{"type":"focus","id":"4"}'):
+            self.plugin._streamer._command(line)
+        self.nvda.run_queue()
+        self.assertEqual([e["message"].split(",")[0] for e in self.queued("error")], ["a focus question's id is a whole number"] * 3)
+        self.assertEqual((self.queued("focusRetaken"), self.nvda.queued_events), ([], []))
+
     def test_two_questions_both_get_an_answer(self):
         self.ask(1)
         self.ask(2, 2)
