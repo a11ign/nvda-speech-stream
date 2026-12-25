@@ -295,7 +295,7 @@ recordings for “blank”, in the table above.
 
 **Read-back.** After the run boxes 6 to 13 were deployed back to the pinned worker and our NVDA was taken off them. `fleet:status`
 at 16:49Z: all 10 boxes that answer serve `e0750baae1d7c498` on the manifest and no trial is listed; 2 to 5 are parked and 15
-does not answer. One smoke capture with guidepup on each box, no trial: box 6 `fj-20261225T164918Z-22c166`, box 7 `fj-20261225T164919Z-017b21`, box 8 `fj-20261225T164919Z-221976`, box 9 `fj-20261225T164920Z-033c3e`, box 10 `fj-20261225T164920Z-22a652`, box 11 `fj-20261225T164921Z-027ab9`, box 12 `fj-20261225T164921Z-2408f2`, box 13 `fj-20261225T164922Z-04da4d`.
+does not answer. One smoke capture with guidepup on each box, no trial: box 6 `fj-20261225T164918Z-22c166`, box 7 `fj-20261225T164919Z-017b21`, box 8 `fj-20261225T164919Z-221976`, box 9 `fj-20261225T164920Z-033c3e`, box 10 `fj-20261225T164920Z-22a652`, box 11 `fj-20261225T164921Z-027ab9`, box 12 `fj-20261225T164921Z-2408f2`, box 13 `fj-20261225T164922Z-04da4d`. All 8 finished on `e0750baae1d7c498`.
 
 ### What would change on the boxes at a switch, and how to go back
 
