@@ -34,14 +34,14 @@ def own_record(*phrases):
     return marks(("ownNvdaRecord", 20000, {"late": list(phrases)}))
 
 
-def job(root, number, backend="guidepup", box="a", lines=("graphic", SECRET), diagnostics=FRESH):
+def job(root, number, backend="guidepup", box="a", lines=("graphic", SECRET), diagnostics=FRESH, page=PAGE_URL):
     folder = os.path.join(root, "fj-%03d" % number)
     os.makedirs(folder)
     capture = {"environment": {"screenReaderBackend": backend, "workerCode": "abc"}, "diagnostics": diagnostics,
                "transcript": list(lines)}
     with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
         json.dump({"capture": capture}, handle)
-    entry = {"page": PAGE_URL, "box": box, "file": "p.json", "status": "done", "httpStatus": 200, "error": None,
+    entry = {"page": page, "box": box, "file": "p.json", "status": "done", "httpStatus": 200, "error": None,
              "startedAt": "2026-12-24T10:00:00.000Z", "finishedAt": "2026-12-24T10:01:40.000Z"}
     with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"job": "fj-%03d" % number, "submittedAt": "2026-12-24T10:00:%06.3f" % (number / 1000),
@@ -182,6 +182,13 @@ class Comparison(unittest.TestCase):
 
     def test_four_passes_are_not_enough(self):
         self.assertTrue(json.loads(self.measure(passes=4))["incomplete"])
+
+    def test_jobs_of_another_page_are_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            job(os.path.join(root, "run"), 1, page="http://pages.test:18117/")
+            job(os.path.join(root, "earlier"), 2)
+            with self.assertRaisesRegex(ValueError, "18117"):
+                page_again.compare(os.path.join(root, "run"), [os.path.join(root, "earlier")], "unread")
 
     def test_the_fifths_figures_are_copied_unchanged(self):
         self.assertEqual(json.loads(self.measure())["fifth"],

@@ -27,8 +27,9 @@ once in the life of its process. The line lacks "English, " when that same NVDA 
 
 - Its NVDA took **12.3 s** to start. The other 60 fresh guidepup starts in the four stored sets, over the four pages, took 4.0 to
   6.2 s (median 4.5).
-- It was not a second start attempt: guidepup 0.41.1 allows a start 30 s, and the record has no `nvdaStartAttempt`, `nvdaRecycle`
-  or `speechChannelRestart` mark.
+- Nothing shows a second start attempt. The record has no `nvdaStartAttempt`, `nvdaRecycle` or `speechChannelRestart` mark.
+  guidepup 0.41.1 can also retry once inside its own `start` without a mark, after 30 s without NVDA joining (12.3 s rules that
+  out) or after the process fails to spawn (the record cannot rule that out).
 - Its page shape, count of tabbable elements, load and settle times, focus (`iframe`), first phrase heard and buffer marks are like
   those of the other guidepup captures on box 7.
 
@@ -36,8 +37,8 @@ once in the life of its process. The line lacks "English, " when that same NVDA 
 
 NVDA spoke English text by itself before line 2 was read, which used up the announcement. Our backend's records show that this
 happens. In `fj-20261224T225809Z-177e24` and `fj-20261224T225812Z-34fa5d` (ours, box 9), `ownNvdaRecord.late` holds a phrase no key
-caused, starting "clickable, English, ", heard about 4 s after NVDA's first focus speech and before NVDA had run any key (the record
-never saw the first key's marker come back, so these phrases' times are not counted from a key). In both, the
+caused, starting "clickable, English, ", heard about 4 s after NVDA's first focus speech and before the first command had ended
+(the record never saw that command's key marker come back). In both, the
 liveness check then heard nothing, so the worker restarted NVDA, and the new process said "English, " again on line 2. Had the
 liveness check been answered there would have been no restart, and by the source line 2 would have lacked it.
 

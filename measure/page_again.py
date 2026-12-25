@@ -122,8 +122,12 @@ def figures_before(path):
 def compare(jobs_dir, earlier_dirs, before_path):
     """(figures, detail) of this run."""
     earlier = [capture for folder in earlier_dirs for capture in repeat_comparison.read_jobs(folder)]
+    captures = repeat_comparison.read_jobs(jobs_dir)
+    others = sorted({capture["page"] for capture in captures} - {PAGE})
+    if others:
+        raise ValueError("--jobs holds captures of %s; this run compares %s alone" % (", ".join(others), PAGE))
     with tallied_count():
-        result, detail = repeat_comparison.report(repeat_comparison.read_jobs(jobs_dir), earlier, PAGES, BOXES, PASSES)
+        result, detail = repeat_comparison.report(captures, earlier, PAGES, BOXES, PASSES)
     result["unstartedJobs"] = repeat_comparison.unstarted_jobs(jobs_dir)
     result["starts"] = start_table(jobs_dir)
     result["fifth"] = figures_before(before_path)
