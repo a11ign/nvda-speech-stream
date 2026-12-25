@@ -42,12 +42,47 @@ class TextInfo:
     """What the add-on reads of an NVDA offsets TextInfo."""
 
     def __init__(self, buffer, position):
-        length = len("".join(item for item in buffer.items if isinstance(item, str)))
-        self._startOffset, self._endOffset = (buffer.caret, buffer.caret) if position == "caret" else (0, length)
+        length = utf16_length("".join(item for item in buffer.items if isinstance(item, str)))
+        if isinstance(position, Offsets):
+            self._startOffset, self._endOffset = position.startOffset, position.endOffset
+        else:
+            self._startOffset, self._endOffset = (buffer.caret, buffer.caret) if position == "caret" else (0, length)
         self._items = buffer.items
 
+    @property
+    def text(self):
+        return "".join(item for item in self.getTextWithFields() if isinstance(item, str))
+
     def getTextWithFields(self):
-        return list(self._items)
+        """The items of this range, and like NVDA's the start and end of each control that reaches into it."""
+        items, offset, open_controls = [], 0, []
+        for item in self._items:
+            if isinstance(item, str):
+                encoded = item.encode("utf-16-le", "surrogatepass")
+                first, last = max(self._startOffset - offset, 0), max(self._endOffset - offset, 0)
+                part = encoded[first * 2:last * 2].decode("utf-16-le", "surrogatepass")
+                offset += len(encoded) // 2
+                if part:
+                    items.append(part)
+            elif item.command == "controlStart":
+                open_controls.append((len(items), offset))
+                items.append(item)
+            else:
+                index, started = open_controls.pop()
+                if started < self._endOffset and offset > self._startOffset:
+                    items.append(item)
+                else:
+                    del items[index:]  # the control ends before the range or starts after it
+        return items
+
+
+class Offsets:
+    def __init__(self, startOffset, endOffset):
+        self.startOffset, self.endOffset = startOffset, endOffset
+
+
+def utf16_length(text):
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
 
 
 class VirtualBuffer(BrowseModeTreeInterceptor):
@@ -97,6 +132,7 @@ class Nvda:
         plugin = module("globalPluginHandler", GlobalPlugin=GlobalPlugin)
         synth = module("synthDriverHandler", synthDoneSpeaking=Action(), synthIndexReached=Action(), pre_synthSpeak=Action())
         nvwave = module("nvwave", decide_playWaveFile=Decider())
+        offsets = module("textInfos.offsets", Offsets=Offsets)
         speech = types.ModuleType("speech")
         speech.extensions = extensions
         return {
@@ -107,7 +143,7 @@ class Nvda:
             "watchdog": module("watchdog", isAttemptingRecovery=False),
             "winUser": module("winUser", GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
             "logHandler": module("logHandler", log=module("log", info=nvda.logged.append, warning=nvda.warned.append)),
-            "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret"),
+            "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", offsets=offsets), "textInfos.offsets": offsets,
             "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
 

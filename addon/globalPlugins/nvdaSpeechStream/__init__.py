@@ -38,7 +38,7 @@ NVDA_NAMES = {
     # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
     "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate"],
     "textInfos/__init__.py": ["POSITION_ALL", "POSITION_CARET"],
-    "textInfos/offsets.py": ["OffsetsTextInfo", "getTextWithFields"],  # whose `_startOffset` and `_endOffset` are the buffer's offsets
+    "textInfos/offsets.py": ["OffsetsTextInfo", "Offsets", "getTextWithFields", "_get_text"],  # whose `_startOffset` and `_endOffset` are the buffer's offsets
     "keyboardHandler.py": ["KeyboardInputGesture", "fromName"],
     "globalPluginHandler.py": ["GlobalPlugin"],
     "versionInfo.py": ["version"],
@@ -410,9 +410,47 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         document = self._focused_document(buffer) if focused else self._document_of(buffer)
         started = time.perf_counter()
         document.changed(self._streamer.now(), self._text_length(buffer))
+        if document.around.text is not None:
+            self._guard("around", self._record_around, buffer, document.around)
         ms = round((time.perf_counter() - started) * 1000.0, 3)
+        document.around.took(ms)
         if document.number is not None:  # one the focus has never been in has no number a client could know it by
             self._changes.changed(document.number, document.count, ms)
+
+    def _whole_text(self, buffer):
+        import textInfos
+
+        return buffer.makeTextInfo(textInfos.POSITION_ALL).text
+
+    def _hold_text(self, buffer, around):
+        """Holds the text the next changes are compared with. When it cannot be read the snapshot stays, and says why none will be."""
+        try:
+            around.hold(self._whole_text(buffer))
+        except Exception as error:
+            around.hold(None)  # an earlier read's text would make a change of everything since
+            return {"aroundError": repr(error)}
+        return {}
+
+    def _record_around(self, buffer, around):
+        """What changed, and what surrounds it now. A read that fails is counted or kept with the change, so a capture says so."""
+        try:
+            text = self._whole_text(buffer)
+        except Exception:
+            around.unread()
+            raise
+        change = around.compare(text)
+        if change:
+            around.keep(self._streamer.now(), change, self._surroundings(buffer, change))
+
+    def _surroundings(self, buffer, change):
+        import textInfos.offsets
+
+        try:
+            start, end = recording.surrounding_offsets(change, self._text_length(buffer))
+            items = buffer.makeTextInfo(textInfos.offsets.Offsets(start, end)).getTextWithFields()
+            return {"at": start, **recording.summarise_fields(items, start)}
+        except Exception as error:
+            return {"error": repr(error)}
 
     def _buffer_now(self):
         """What a speech event says of the buffer: the cursor, and the changes since the last speech event."""
@@ -425,7 +463,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         since, omitted = document.take()
         return {
             "document": document.number, "t": round(self._streamer.now(), 3), "changes": document.count, "since": since,
-            "omitted": omitted, "offset": offset, "ms": round((time.perf_counter() - started) * 1000.0, 3),
+            "omitted": omitted, "offset": offset, **document.around.take(), "ms": round((time.perf_counter() - started) * 1000.0, 3),
         }
 
     def _watch_for_read(self, pressed):
@@ -455,7 +493,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if buffer is None:
             return {"error": "the focus has no ready virtual buffer"}
         snapshot = recording.summarise_fields(buffer.makeTextInfo(textInfos.POSITION_ALL).getTextWithFields())
-        snapshot["changes"] = self._document_of(buffer).count
+        document = self._document_of(buffer)
+        snapshot.update(self._hold_text(buffer, document.around))
+        snapshot["changes"] = document.count
         snapshot["offset"] = self._cursor_offset(buffer)
         snapshot["t"] = round(self._streamer.now(), 3)
         return snapshot

@@ -8,8 +8,11 @@ import threading
 
 COALESCE_MS = 20.0  # changes closer than this are sent as one `bufferChange`
 MAX_CHANGES = 200  # changes of one document kept between two speech events
-MAX_FIELDS = 400  # control fields of one snapshot
+MAX_FIELDS = 5000  # control fields of one snapshot
 MAX_TEXT = 100_000  # characters of one snapshot
+MAX_KEPT = 60  # different changes of one document whose surroundings are kept
+MAX_CHANGED_TEXT = 2000  # characters kept of the text a change took out, and of what it put in
+AROUND = 200  # characters kept on each side of a change, in NVDA's offsets
 
 
 class Document:
@@ -20,6 +23,7 @@ class Document:
         self.count = 0
         self._recent = collections.deque(maxlen=MAX_CHANGES)
         self._unreported = 0
+        self.around = Around()
 
     def changed(self, t, length):
         self.count += 1
@@ -32,6 +36,103 @@ class Document:
         self._recent.clear()
         self._unreported = 0
         return recent, omitted
+
+
+class Around:
+    """Where one document's text changed, from its first snapshot on (A11-966). Only NVDA's main thread touches it.
+
+    Each different change (offset, text taken out, text put in) is kept once, so one that keeps coming back does not push
+    out a later, rarer one. What is kept or counted is handed out by `take`, once.
+    """
+
+    def __init__(self):
+        self.text = None  # the document's whole text as last read, held from the first snapshot on
+        self._seen = set()
+        self._start_over()
+
+    def _start_over(self):
+        self._records = []
+        self._counts = {"repeated": 0, "unchanged": 0, "omitted": 0, "unread": 0}
+        self._ms_max = self._ms_sum = 0.0
+
+    def hold(self, text):
+        self.text = text
+
+    def compare(self, text):
+        """The change from the held text to `text` as (offset, taken out, put in), when it is one to keep, else None.
+
+        `text` is held from here on. The offset is in NVDA's unit.
+        """
+        old, self.text = self.text, text
+        if old == text:
+            self._counts["unchanged"] += 1
+            return None
+        start = _common_start(old, text)
+        end = _common_end(old, text, min(len(old), len(text)) - start)
+        change = (_utf16_length(old[:start]), old[start:len(old) - end], text[start:len(text) - end])
+        if change in self._seen:
+            self._counts["repeated"] += 1
+        elif len(self._seen) >= MAX_KEPT:
+            self._counts["omitted"] += 1
+        else:
+            self._seen.add(change)
+            return change
+        return None
+
+    def keep(self, t, change, surroundings):
+        """`surroundings` is what `summarise_fields` says of `surrounding_offsets(change)`, or why it could not be read."""
+        offset, removed, inserted = change
+        self._records.append({
+            "t": round(t, 3), "offset": offset,
+            "removed": removed[:MAX_CHANGED_TEXT], "removedLength": _utf16_length(removed),
+            "inserted": inserted[:MAX_CHANGED_TEXT], "insertedLength": _utf16_length(inserted),
+            **surroundings,
+        })
+
+    def unread(self):
+        """A change whose text could not be read: the next one is compared with the text before both."""
+        self._counts["unread"] += 1
+
+    def took(self, ms):
+        self._ms_max = max(self._ms_max, ms)
+        self._ms_sum += ms
+
+    def take(self):
+        """What a speech event says of the changes since the last one."""
+        said = {"around": self._records, "aroundCounts": self._counts, "changeMs": {"max": self._ms_max, "sum": round(self._ms_sum, 3)}}
+        self._start_over()
+        return said
+
+
+def surrounding_offsets(change, length):
+    """The offsets to read around a change, in a text that now has `length` characters in NVDA's unit."""
+    offset, _, inserted = change
+    end = offset + _utf16_length(inserted[:MAX_CHANGED_TEXT]) + AROUND
+    return max(0, offset - AROUND), min(length, end)
+
+
+def _common_start(old, new):
+    """How many characters the two texts share at the start. Halving compares whole slices, far faster than one at a time."""
+    low, high = 0, min(len(old), len(new))
+    while low < high:
+        middle = (low + high + 1) // 2
+        if old[low:middle] == new[low:middle]:
+            low = middle
+        else:
+            high = middle - 1
+    return low
+
+
+def _common_end(old, new, most):
+    """How many characters the two texts share at the end, `most` at the very most."""
+    low, high = 0, most
+    while low < high:
+        middle = (low + high + 1) // 2
+        if old[len(old) - middle:len(old) - low] == new[len(new) - middle:len(new) - low]:
+            low = middle
+        else:
+            high = middle - 1
+    return low
 
 
 class ChangeSender:
@@ -74,6 +175,11 @@ def _name_of(value):
     return str(getattr(value, "name", value))
 
 
+def _number(value):
+    """NVDA hands a node's identifier over as text."""
+    return None if value is None else int(value)
+
+
 def _describe_control(field, at):
     return {
         "role": _name_of(field.get("role")),
@@ -81,18 +187,23 @@ def _describe_control(field, at):
         "level": field.get("level"),
         "landmark": field.get("landmark"),
         "states": sorted(_name_of(state) for state in field.get("states") or ()),
+        "docHandle": _number(field.get("controlIdentifier_docHandle")),
+        "node": _number(field.get("controlIdentifier_ID")),
+        "tag": field.get("IAccessible2::attribute_tag"),
+        "id": field.get("IAccessible2::attribute_id"),
+        "class": field.get("IAccessible2::attribute_class"),
         "at": at,
         "end": None,
     }
 
 
-def summarise_fields(items):
+def summarise_fields(items, start=0):
     """A `getTextWithFields()` result as its text and its control fields, each with the offsets it starts and ends at.
 
     The field summary of `measure/architecture/buffer_probe` with the text and the offsets added. `items` is a list of `str`
-    and field commands (anything with `.command` and `.field`).
+    and field commands (anything with `.command` and `.field`). `start` is the offset the items begin at.
     """
-    text, offset, controls, open_controls, dropped = [], 0, [], [], 0
+    text, offset, controls, open_controls, dropped = [], start, [], [], 0
     for item in items:
         if isinstance(item, str):
             text.append(item)

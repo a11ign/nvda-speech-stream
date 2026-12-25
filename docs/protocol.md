@@ -92,12 +92,25 @@ With the setting `bufferRecording`, and when the focus has a ready virtual buffe
 | `changes` | Changes of this document's buffer so far. |
 | `since`, `omitted` | `[t, text length]` of each change since the last speech event of this document, and how many older ones did not fit (200 are kept). |
 | `offset` | The cursor. A key's speech is made where the key before it left the cursor, so this is the cursor after the previous key. |
+| `around` | The different changes of the text since the last speech event of this document, after its first snapshot (below). |
+| `aroundCounts` | Since the same: `repeated`, a change already kept; `unchanged`, an update that left the text the same; `omitted`, a different change past the 60 kept of one document; `unread`, the text could not be read, so the next change is compared with the text before both. |
+| `changeMs` | `max` and `sum` of what the changes since the same cost on NVDA's main thread, reading the text and the surroundings included. |
 | `ms` | Milliseconds spent reading this. |
 
 With the same setting, the first speech of a client's first `downArrow` after a `control+home` also holds `source.snapshot`:
 the buffer as that key found it, before it ran. `text` (`textTruncated` when over 100,000 characters), `controls` (each control field's
-`role`, `name`, `level`, `landmark`, `states`, and the offsets it starts `at` and `end`s at; 400 are kept and `controlsDropped` counts the
-rest), `changes`, `offset`, `t` and `ms`. When the buffer could not be read it holds `error` and `ms` alone. **It holds the page's text.**
+`role`, `name`, `level`, `landmark`, `states`; `docHandle` and `node`, which are NVDA's identifier of the node; its `tag`, `id` and `class`
+where NVDA has them; and the offsets it starts `at` and `end`s at; 5,000 are kept and `controlsDropped` counts the
+rest), `changes`, `offset`, `t` and `ms`. When the buffer could not be read it holds `error` and `ms` alone. When only the text to compare later changes with could not be
+read, it holds `aroundError` beside the rest, and the read has no `around` records. **It holds the page's text.**
+
+From that snapshot on, the add-on holds the document's whole text and compares it at each update: what the same start and the same end
+leave is the change. Each record of `source.buffer.around` holds `t`, the `offset` where the text differs, the text `removed` and
+`inserted` (cut at 2,000 characters, with `removedLength` and `insertedLength`), and the `text` and `controls` of the buffer now, from 200
+characters before the change to 200 after what was put in, starting at offset `at`. The enclosing fields are among them, their offsets
+clipped to that range. When the surroundings could not be read the record holds `error` in place of the last four. A change with the
+same offset, old text and new text as one already kept is only counted. Two changes in one update are one record, from the first
+difference to the last.
 
 ## When a step has ended
 
@@ -128,7 +141,7 @@ A JSON file, `settings.json`, in the add-on's folder. A missing file or a value 
 | `settleMs` | `150` | The quiet window of `idle`. |
 | `bufferLimit` | `5000` | Events held for the sender; beyond it the oldest are dropped and counted. |
 | `heartbeatMs` | `1000` | The longest the sender stays silent. |
-| `bufferRecording` | `false` | Record the buffer: `bufferChange`, `source.buffer` and `source.snapshot` (above). Off, none of it runs. The snapshot took 62 to 77 ms of NVDA's main thread on one large page. |
+| `bufferRecording` | `false` | Record the buffer: `bufferChange`, `source.buffer` with its changes, and `source.snapshot` (above). Off, none of it runs. A snapshot of 400 fields took 62 to 77 ms of NVDA's main thread on one large page; with 5,000 and the text held for comparison it costs more, and `ms` says how much. |
 | `token` | empty | The session's secret, the client's first line. While it is empty no client is let in. |
 
 ## Messages from the client
