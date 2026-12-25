@@ -6,7 +6,7 @@
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -22,6 +22,15 @@ const EDITOR_PAGE = `<!doctype html><html lang="en"><title>Editor page</title>
 <h1>Editor heading</h1><p>A line above the editor.</p><div contenteditable="true" role="textbox" aria-label="Editor"></div>
 <p>A line below the editor.</p><script>document.querySelector("[role=textbox]").focus();</script></html>`;
 const PAGE_LIMIT_MS = 90_000;
+/** NVDA's own log, at debugWarning: a handler that raised or a main thread that froze is said there and nowhere else. */
+const NVDA_LOG = join(mkdtempSync(join(tmpdir(), "smoke-nvda-log-")), "nvda.log");
+const LOG_LINES = 200;
+const FOREGROUND_WINDOW = `Add-Type -Namespace Smoke -Name User -MemberDefinition '
+[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr w, System.Text.StringBuilder t, int n);'
+$title = New-Object System.Text.StringBuilder 256
+[void][Smoke.User]::GetWindowText([Smoke.User]::GetForegroundWindow(), $title, 256)
+$title.ToString()`;
 
 function openEdge(html) {
   const folder = mkdtempSync(join(tmpdir(), "smoke-edge-"));
@@ -110,11 +119,26 @@ async function readFromTheTop(client, mode) {
   assert.ok(client.phraseLog(line).join(" ").includes("A line above the editor."), "the page's own line was not read");
 }
 
-const started = spawn(exe, ["--config-path", config], { stdio: "ignore" });
+/** What a failed run cannot be explained without: whether NVDA still answers, what window holds the focus, and NVDA's log. */
+async function explain(client) {
+  const said = async (what, read) => {
+    try {
+      console.log(`${what}: ${await read()}`);
+    } catch (error) {
+      console.log(`${what}: unread, ${error.message}`);
+    }
+  };
+  await said("NVDA's main thread", async () => (client ? (await client.ping(), "answers") : "never connected"));
+  await said("foreground window", () => execFileSync("powershell", ["-NoProfile", "-Command", FOREGROUND_WINDOW], { encoding: "utf8" }).trim());
+  await said("NVDA's log, its end", () => `\n${readFileSync(NVDA_LOG, "utf8").split("\n").slice(-LOG_LINES).join("\n")}`);
+}
+
+const started = spawn(exe, ["--config-path", config, `--log-file=${NVDA_LOG}`, "--log-level=15"], { stdio: "ignore" });
 const seen = [];
 let edge;
+let client;
 try {
-  const client = await connectWithRetries();
+  client = await connectWithRetries();
   client.onEvent((event) => event.type !== "heartbeat" && seen.push(event));
   console.log("hello:", JSON.stringify(client.hello));
   assert.equal(client.hello.nvda, version);
@@ -142,6 +166,7 @@ try {
 } catch (error) {
   console.log("what the add-on sent:");
   for (const event of seen) console.log(JSON.stringify(event));
+  await explain(client);
   throw error;
 } finally {
   closeEdge(edge);
