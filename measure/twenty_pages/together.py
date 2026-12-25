@@ -109,8 +109,7 @@ def together_test(tables, trials=TRIALS, seed=SEED):
             at_least[figure] += total >= observed[figure]
     for figure, name in enumerate(FIGURES):
         value = observed[figure] / scale if figure == 0 else observed[figure]
-        # The run itself counts as one of the labellings, so that p is never 0.
-        p = Fraction(at_least[figure] + 1, trials + 1)
+        p = Fraction(at_least[figure], trials)
         result[name] = {"observed": round(value, 4), "p": round(float(p), 5), "noMatch": p * TOGETHER_ONE_IN <= 1}
     return result
 
@@ -153,12 +152,13 @@ def judge(captures, pages, boxes):
     return result, detail, {page: page_boxes(counted, page) for page in result["pages"]}
 
 
-def second_judgement(captures, first_detail):
-    """{page: its second figures, what repeated and what could be chance}, each page judged on the boxes it was given."""
+def second_judgement(captures, first_detail, pages, passes):
+    """{page: its second figures, what repeated and what could be chance}, for the `pages` captured again. Each was to have
+    `passes` captures of each backend, PASSES a box; one with fewer is incomplete."""
     found, detail = {}, {}
-    for page in sorted({one["page"] for one in captures}):
+    for page in sorted({one["page"] for one in captures} & set(pages)):
         same = [one for one in captures if one["page"] == page]
-        result, its, boxes = judge(same, 1, len({one["box"] for one in same}))
+        result, its, boxes = judge(same, 1, passes // PASSES)
         figures = result["pages"][page]
         repeated, chance = repeats(first_detail[page], figures, its["fields"][page], boxes[page])
         found[page] = {**figures, "repeated": [without_value(one) for one in repeated],
@@ -172,14 +172,16 @@ def without_value(row):
 
 
 def capture_marks(jobs_dir):
-    """How each capture's NVDA started, and whether its page never loaded, by backend."""
-    rows = page_again.start_table(jobs_dir)
-    timed_out = {(manifest["job"], entry["box"], entry["file"]): any(
-        mark.get("event") == LOAD_TIMEOUT_MARK for mark in timed_comparison.record_of(job_dir, entry).get("diagnostics") or [])
-        for manifest, job_dir in repeat_comparison.manifests_of(jobs_dir) for entry in manifest["captures"]}
-    ordered = [timed_out[(manifest["job"], entry["box"], entry["file"])]
-               for manifest, _ in repeat_comparison.manifests_of(jobs_dir) for entry in manifest["captures"]]
-    return [{**row, "pageLoadTimedOut": never} for row, never in zip(rows, ordered)]
+    """How each capture's NVDA started, and whether its page never loaded."""
+    never = [any(mark.get("event") == LOAD_TIMEOUT_MARK for mark in timed_comparison.record_of(job_dir, entry).get("diagnostics") or [])
+             for manifest, job_dir in repeat_comparison.manifests_of(jobs_dir) for entry in manifest["captures"]]
+    return [{**row, "pageLoadTimedOut": timed_out} for row, timed_out in zip(page_again.start_table(jobs_dir), never)]
+
+
+def voids_and_failures(rows):
+    """{backend: {void, failed}} over every capture, second tries and second captures included."""
+    return {backend: {state: sum(row["backend"] == backend and row["state"] == state for row in rows) for state in ("void", "failed")}
+            for backend in BACKENDS}
 
 
 def compare(jobs_dir, again_dir=None, not_judged=(), pages=PAGES, trials=TRIALS):
@@ -192,7 +194,8 @@ def compare(jobs_dir, again_dir=None, not_judged=(), pages=PAGES, trials=TRIALS)
     again, passes = captured_again(failing, shares)
     second, second_detail = {}, {}
     if again_dir:
-        second, second_detail = second_judgement(repeat_comparison.read_jobs(again_dir), first_detail["fields"])
+        judged_again = [page for page in again if page not in not_judged]
+        second, second_detail = second_judgement(repeat_comparison.read_jobs(again_dir), first_detail["fields"], judged_again, passes)
     figures = together_test([tables[page][0] for page in judged], trials)
     empty = len(judged) != pages or any(first["pages"][page]["incomplete"] for page in judged) or any(
         one["incomplete"] for one in second.values())
@@ -214,6 +217,7 @@ def compare(jobs_dir, again_dir=None, not_judged=(), pages=PAGES, trials=TRIALS)
         "pages": {page: {**first["pages"][page], "share": round(tables[page][1], 4) if page in tables else None, "again": second.get(page)}
                   for page in sorted(first["pages"])},
         "captures": first["captures"],
+        "voidsAndFailures": voids_and_failures(first["captures"] + [row for one in second.values() for row in one["captures"]]),
         "emptyPages": first["emptyPages"],
         "cutShortOnlyOwn": first["cutShortOnlyOwn"],
         "saving": first["saving"],

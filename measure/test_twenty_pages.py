@@ -100,10 +100,26 @@ class Together(unittest.TestCase):
         self.assertEqual([row["reason"] for row in second["couldBeChance"]], ["new"])
 
     def test_the_same_value_that_chance_would_often_put_there_is_not_repeated(self):
-        # B in one of 4 of ours on one box: half of the relabellings of the new captures would put it on ours alone.
-        result = run(twenty(p0=("AAAA", "AAAB")), again={PORTS[0]: ("AAAA", "AAAB")})
+        # Seven pages fail, so 4 a side again. B in one of 4 of ours: half the relabellings would put it on ours alone.
+        result = run(twenty(**{"p%d" % number: ("AAAA", "AAAB") for number in range(7)}), again={PORTS[0]: ("AAAA", "AAAB")})
         second = result["pages"][PORTS[0]]["again"]
         self.assertEqual((second["repeated"], second["couldBeChance"][0]["share"]), ([], 0.5))
+
+    def test_a_second_run_of_too_few_captures_is_an_empty_place(self):
+        result = run(twenty(p0=("AAAA", "BBBB")), again={PORTS[0]: ("AAAA", "BBBB")})
+        self.assertIn("emptyPlace", result["decidedBy"])
+
+    def test_a_page_not_judged_is_not_judged_again(self):
+        page = ("AAAA", "BBBB")
+        result = run(twenty(p0=page), again={PORTS[0]: page}, boxes=("a", "b"), not_judged=[PORTS[0]])
+        self.assertEqual((result["repeatedPages"], result["decidedBy"]), ([], ["emptyPlace"]))
+
+    def test_voids_and_failures_are_counted_by_backend(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_run(root, twenty())
+            write_job(root, 900, PORTS[0], "own", "b", "A", status="failed")
+            result = together.compare(root, trials=10)[0]
+        self.assertEqual(result["voidsAndFailures"], {"guidepup": {"void": 0, "failed": 0}, "own": {"void": 0, "failed": 1}})
 
 
 class Again(unittest.TestCase):
@@ -125,6 +141,18 @@ class Marks(unittest.TestCase):
             write_job(root, 2, "18000", "own", "a", "A")
             rows = together.capture_marks(root)
         self.assertEqual([(row["backend"], row["pageLoadTimedOut"]) for row in rows], [("guidepup", True), ("own", False)])
+
+    def test_a_capture_that_never_started_names_no_box(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_job(root, 1, "18000", "own", "a", "A", status="failed")
+            path = os.path.join(root, "fj-0001", "manifest.json")
+            with open(path, encoding="utf-8") as handle:
+                manifest = json.load(handle)
+            del manifest["captures"][0]["box"], manifest["captures"][0]["file"]
+            manifest["boxes"] = [{"name": "a"}]
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(manifest, handle)
+            self.assertEqual([row["box"] for row in together.capture_marks(root)], ["a"])
 
 
 class Choose(unittest.TestCase):
