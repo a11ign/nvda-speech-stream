@@ -120,16 +120,17 @@ def outcomes(result, detail, before_detail, causes, before, now):
         names = ours_fields(causes, page)
         if not names:
             continue
-        came_back, rows = [], []
+        came_back, rows = set(), []
         for name in names:
             old, new = reasons(before_detail, page, name), reasons(detail, page, name)
-            came_back += [{"field": name, "reason": part} for part, _ in sorted(old & new, key=str)]
+            came_back |= {(name, part) for part, _ in old & new}
             for row, value in side_by_side(name, old, before.get(page, []), now.get(page, [])):
                 rows.append(row)
                 texts.setdefault(page, {})["%s %s %d" % (name, row["reason"], row["value"])] = value
         figures = None if page in result["notJudged"] else result["pages"][page]
-        unique = [dict(one) for one in sorted({tuple(sorted(row.items())) for row in came_back})]
-        found[page] = {"difference": what_became(figures, unique), "fields": names, "cameBack": unique, "counts": rows}
+        again_failed = [{"field": name, "reason": part} for name, part in sorted(came_back)]
+        found[page] = {"difference": what_became(figures, again_failed), "fields": names, "cameBack": again_failed,
+                       "counts": rows}
     return found, texts
 
 

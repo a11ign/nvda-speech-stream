@@ -18,7 +18,7 @@ recordings = choose_wait.recordings
 repeat_comparison = choose_wait.repeat_comparison
 timed_comparison = choose_wait.timed_comparison
 
-BEFORE_THE_JUMP, PRESS = "shift+f", "enter"
+JUMP, PRESS = "shift+f", "enter"
 
 
 def mark_of(capture, event):
@@ -61,7 +61,7 @@ def dialog_timing(opened, steps):
     before the Enter that opened it was."""
     at = opened["atEpochMs"]
     press = last_sent(steps, PRESS, at)
-    jump = None if press is None else last_sent(steps, BEFORE_THE_JUMP, press)
+    jump = None if press is None else last_sent(steps, JUMP, press)
     scrolls = sorted(opened.get("scrolls") or [], key=lambda one: one["atEpochMs"])
     last = scrolls[-1]["atEpochMs"] if scrolls else None
     return {

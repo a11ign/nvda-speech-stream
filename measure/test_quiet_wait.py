@@ -73,6 +73,17 @@ class TheRecord(unittest.TestCase):
         self.assertIsNone(choose_wait.recording_of(record(("downarrow", [{}]))))
 
 
+class TheRead(unittest.TestCase):
+    def test_updates_are_split_at_the_first_line_read(self):
+        found = summarise_recordings.during_the_read(record(
+            ("nvda+f5", [said(1, 10_000)]),
+            ("downarrow", [said(1, 12_000, since=[10_500, 12_500])]),
+            ("downarrow", [said(1, 13_000)]),
+        ))
+        self.assertEqual((found["readSeconds"], found["updatesBeforeRead"], found["updatesInRead"]),
+                         ([2.0, 3.0], [0.5], [2.5]))
+
+
 class TheDialog(unittest.TestCase):
     STEPS = [{"key": "shift+f", "sentAtEpochMs": 1000}, {"key": "enter", "sentAtEpochMs": 1100}]
 

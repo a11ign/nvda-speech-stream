@@ -128,7 +128,7 @@ One recording of each of the eight with our NVDA's buffer changes on. "Changes" 
 
 ### What scrolls 18104
 
-It is our own jump. Enter on the Search button opens the dialog: in both recordings it opens about 100 ms after Enter. In the recording with no rest (`ownPressAtOnce`), Shift+F was sent 216 ms and Enter 107 ms before the dialog, and the page scrolled to the top 110 ms before it, so just before Enter. The dialog was then labelled "scroll". An earlier scroll, 933 ms before, went to y 174.
+It is our own jump: NVDA scrolls the page to where a browse-mode jump lands. So this is the case the ticket names as NVDA's own doing at our speed. What follows is that the scroll stays for as long as we jump, and what can be changed is how soon the next key is sent. Enter on the Search button opens the dialog: in both recordings it opens about 100 ms after Enter. In the recording with no rest (`ownPressAtOnce`), Shift+F was sent 216 ms and Enter 107 ms before the dialog, and the page scrolled to the top 110 ms before it, so just before Enter. The dialog was then labelled "scroll". An earlier scroll, 933 ms before, went to y 174.
 
 With the rest before the press the same scrolls still happen (1165 ms and 413 ms before the dialog), but Enter is sent about 312 ms after the last one, and the dialog is labelled "timer" as guidepup's is. The page still scrolls; the scroll is no longer close enough to Enter to be taken for what opened the dialog. In the judged captures ours gave guidepup's label 8 of 8 times.
 
