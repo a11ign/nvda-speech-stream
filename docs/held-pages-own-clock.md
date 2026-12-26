@@ -135,3 +135,48 @@ Written before the first job with it. A11-988 is released as `@a11ign/screenread
 (screenreader-worker #227), and by the Decision above **0.30.20 takes the place of 0.30.19 in the design**, for the smoke and
 for every compared capture; `worker` in the design file says so. Nothing else in the design changes: the pages, the boxes,
 the rule, the smoke's rules and the outcomes are as committed first. The 2 hours of boxes start again with this smoke.
+
+## The first pairs, with 0.30.20: our NVDA could not read 18164
+
+**No page was judged and nothing is shown either way about whether the two readers agree.** The ticket
+[A11-990](https://linear.app/a11ign/issue/A11-990) repairs this; its "Decisions (Owner (Claude, delegated by the chairman),
+2026-12-26)" say it blocks this comparison, which is taken up again afterwards. So this is not the design's outcome `stopped`
+for the question. The 42 other captures were not submitted.
+
+`measure/results/held_pages_own_clock_first_pairs.json` holds what was found, with no page text.
+
+**The repeated smoke passed.** Box 10, 06:54Z to 07:29Z: `fj-20261226T065411Z-249fe0` (guidepup), `fj-20261226T065413Z-0ae85d`
+(ours), `fj-20261226T065414Z-32e670` (guidepup, held), `fj-20261226T065416Z-163994` (ours, held). All 8 captures met the
+smoke's list, the four held ones with `void: false` and `beforeReadingMs` 3,000, and `a11ign-gate-report` read
+`CORRECTNESS: ok` for each job.
+
+**The first pairs.**
+
+| page | box | guidepup | ours | transcripts | clock before reading |
+|---|---|---|---|---|---|
+| 18107 | 8 | `18e5f5` done, 429 s | `08fbd8` done, 247 s | equal, 48 lines | 3,000 ms in both |
+| 18164 | 10 | `1f6016` done, 317 s | `3202ff` **failed**, taken again as `26a034`, **failed** | not compared | 3,000 ms in all three |
+| 18170 | 14 | `037417` done, 396 s | `241047` done, 259 s | equal, 51 lines | 3,000 ms in both |
+
+On 18107 and 18170 the two readers met the same slogan and the same slides at the first input. That is one capture of each
+and says nothing about the rule.
+
+**What failed.** Both of ours on 18164 ended with `own-nvda-no-document` ("NVDA has no document"), before any key was pressed
+on the page. Their `timersHeld` marks say `void: false` and give the page's own document as `hidden: true`; the first
+document of guidepup's 18164, and of the four captures of 18107 and 18170, is `hidden: false`. In A11-974 (worker 0.30.17,
+the same box and page) ours read 18164 in 6 of 6. What hides the page is A11-990's to find.
+
+**Versions and boxes.** `@a11ign/screenreader-worker` 0.30.20 on trial (a11ign `ffce580b`), guidepup 0.41.1, our NVDA of run
+51856297007. Boxes 8, 9, 10, 12, 14 and 16 on trial; compared captures ran on 8, 10 and 14. The three pages' `served` hashes
+were the design's afterwards.
+
+**Put back**, 07:58Z: the six boxes deployed without a trial, our NVDA removed, drift recorded. `fleet:status` then read, with
+no trial (2 to 5 stay off):
+
+```text
+fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3.2; Worker code: e0750baae1d7c498; Display: 1920x1080; all 11 boxes that answered
+```
+
+A guidepup capture of 18106 on each afterwards was `done` on that code: `fj-20261226T075836Z-067204` (box 8),
+`fj-20261226T075836Z-2482c0` (box 9), `fj-20261226T075837Z-06fb99` (box 10), `fj-20261226T075837Z-252a12` (box 12),
+`fj-20261226T075838Z-06090d` (box 14), `fj-20261226T075838Z-23fb1f` (box 16).

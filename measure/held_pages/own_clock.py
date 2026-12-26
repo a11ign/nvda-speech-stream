@@ -122,6 +122,9 @@ def judge_run(jobs_dir, design, changed=(), processes=1, trials=TRIALS):
     unknown = sorted({one["page"] for one in captures} - set(design))
     if unknown:
         raise ValueError("captures of pages the design does not name: %s" % unknown)
+    stray = sorted({(one["page"], one["box"]) for one in captures if one["box"] not in design[one["page"]]["boxes"]})
+    if stray:
+        raise ValueError("captures from boxes the design does not name: %s" % stray)
     counts = {len(asked["boxes"]) for asked in design.values()}
     if len(counts) != 1:
         raise ValueError("the design gives the pages different numbers of boxes")

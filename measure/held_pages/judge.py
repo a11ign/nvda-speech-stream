@@ -173,7 +173,7 @@ def empty_places(rows, passes_by_page):
 
 def void_captures(rows, captures):
     """Every void capture with its place. `voidReasons` are the worker's, and empty where NVDA was not started fresh."""
-    reasons = {(one["job"], one["page"]): one["heldVoid"] or [] for one in captures}
+    reasons = {(one["job"], one["page"]): one["holdVoidReasons"] or [] for one in captures}
     return [{**{name: row[name] for name in ("job", "page", "backend", "pass", "secondTry")},
              "voidReasons": reasons[(row["job"], row["page"])]} for row in rows if row["state"] == "void"]
 

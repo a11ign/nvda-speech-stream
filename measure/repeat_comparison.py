@@ -58,7 +58,7 @@ def nvda_started_fresh(diagnostics):
     return bool(starts) and all(mark.get("reused") is False for mark in starts)
 
 
-def held_void(diagnostics):
+def hold_void_reasons(diagnostics):
     """The reasons of every `timersHeld` mark that says the capture is void, or None where none does."""
     voided = [mark for mark in diagnostics if mark.get("event") == "timersHeld" and mark.get("void") is True]
     return [reason for mark in voided for reason in mark.get("voidReasons") or []] if voided else None
@@ -80,7 +80,7 @@ def read_capture(job_dir, manifest, entry):
         **timed_comparison.one_capture(job_dir, {**entry, "box": box}, backend),
         "job": manifest["job"], "page": timed_comparison.page_of(entry["page"]), "box": box, "backend": backend,
         "fresh": nvda_started_fresh(diagnostics), "emptyPage": met_empty_page(diagnostics),
-        "heldVoid": held_void(diagnostics),
+        "holdVoidReasons": hold_void_reasons(diagnostics),
         "workerCode": (record.get("environment") or {}).get("workerCode"),
     }
 
@@ -111,7 +111,7 @@ def unstarted_jobs(jobs_dir):
 def state_of(capture):
     if not capture["finished"]:
         return "failed"
-    return "counted" if capture["fresh"] and capture["heldVoid"] is None else "void"
+    return "counted" if capture["fresh"] and capture["holdVoidReasons"] is None else "void"
 
 
 def may_try_again(capture):

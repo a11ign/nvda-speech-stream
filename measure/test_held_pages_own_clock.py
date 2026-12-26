@@ -129,6 +129,16 @@ class Outcomes(unittest.TestCase):
                                                    "secondTry": False, "voidReasons": ["ceiling"]}])
 
 
+class Design(unittest.TestCase):
+    def test_a_capture_from_a_box_the_design_does_not_name_is_refused(self):
+        def build(run):
+            run.pages()
+            run.job("1", "c", "own", "A")
+
+        with self.assertRaisesRegex(ValueError, "boxes the design does not name"):
+            judged(build)
+
+
 class Figures(unittest.TestCase):
     def test_a_value_one_side_gave_is_numbered_with_its_captures(self):
         result, detail = judged(lambda run: run.pages(p1={"a": ("AAAA", "ZZZZ"), "b": ("AAAA", "ZAAA")}))
