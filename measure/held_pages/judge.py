@@ -171,6 +171,13 @@ def empty_places(rows, passes_by_page):
             for number in range(1, passes + 1) if (page, backend, number) not in filled]
 
 
+def void_captures(rows, captures):
+    """Every void capture with its place. `voidReasons` are the worker's, and empty where NVDA was not started fresh."""
+    reasons = {(one["job"], one["page"]): one["heldVoid"] or [] for one in captures}
+    return [{**{name: row[name] for name in ("job", "page", "backend", "pass", "secondTry")},
+             "voidReasons": reasons[(row["job"], row["page"])]} for row in rows if row["state"] == "void"]
+
+
 def outcome_of(result, without_mark):
     """The three outcomes of the design: a place left empty, or a capture that was not held, leaves it open."""
     if "emptyPlace" in result["decidedBy"] or without_mark:
@@ -199,6 +206,9 @@ def judge(args, trials=together.TRIALS):
             "differences": differences,
         }
     without_mark = sum(page["held"]["withoutTheMark"] for page in pages.values())
+    rows = result["captures"] + [row for page in pages.values() for row in (page.get("again") or {}).get("captures", [])]
+    result["voidCaptures"] = void_captures(rows, [one for folder in (args.jobs, args.again) if folder
+                                                  for one in repeat_comparison.read_jobs(folder)])
     result["pages"] = pages
     result["outcome"] = outcome_of(result, without_mark)
     result["emptyPlaces"] = empty_places(result["captures"], passes)

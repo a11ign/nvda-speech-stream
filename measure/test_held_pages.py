@@ -105,6 +105,50 @@ class Outcomes(unittest.TestCase):
         self.assertEqual((result["outcome"], result["pages"]["1"]["held"]["withoutTheMark"]), ("open", 8))
 
 
+class Void(unittest.TestCase):
+    """A capture the worker says did not come to rest (A11-986)."""
+
+    def judged_with(self, voids):
+        """Page 1's first capture of ours, and as many more as `voids - 1`, are void; then the rest, all alike."""
+        with tempfile.TemporaryDirectory() as root:
+            folders = {name: os.path.join(root, name) for name in ("jobs", "before")}
+            write_jobs(folders["jobs"], six(p1=("AAAA", "A" * (4 + 1))))
+            write_jobs(folders["before"], six(), marks(held=None))
+            ours = [os.path.join(folders["jobs"], "fj-1-%04d" % number) for number in range(5, 5 + voids)]
+            for folder in ours:
+                path = os.path.join(folder, "p.json")
+                with open(path, encoding="utf-8") as handle:
+                    record = json.load(handle)
+                record["capture"]["diagnostics"] = marks({**held_mark(), "void": True, "voidReasons": ["keptChanging"]})
+                record["capture"]["transcript"] = ["Home", "Z"]
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump(record, handle)
+            design = os.path.join(root, "design.json")
+            with open(design, "w", encoding="utf-8") as handle:
+                json.dump({"pages": [{"url": "http://pages:%s/" % port, "passes": 4} for port in PORTS]}, handle)
+            args = argparse.Namespace(jobs=folders["jobs"], again=None, not_judged=[], design=design,
+                                      not_held=[folders["before"]], not_held_design=design)
+            return judge.judge(args, trials=2000)[0]
+
+    def test_it_is_left_out_listed_with_its_backend_and_its_second_try_takes_the_place(self):
+        result = self.judged_with(1)
+        self.assertEqual((result["outcome"], result["emptyPlaces"], result["pages"]["1"]["differences"]), ("match", [], []))
+        self.assertEqual(result["voidCaptures"], [{"job": "fj-1-0005", "page": "1", "backend": "own", "pass": 1,
+                                                   "secondTry": False, "voidReasons": ["keptChanging"]}])
+
+    def test_a_second_void_leaves_the_place_empty(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_jobs(root, {"1": ("", "AA")}, marks({**held_mark(), "void": True, "voidReasons": ["ceiling"]}))
+            captures = judge.repeat_comparison.read_jobs(root)
+        counted, rows = judge.repeat_comparison.fill_places(captures, 1)
+        self.assertEqual(counted, {})
+        self.assertEqual([(row["state"], row["secondTry"]) for row in rows], [("void", False), ("void", True)])
+
+    def test_a_mark_that_says_nothing_of_void_counts(self):
+        result = judged(six())
+        self.assertEqual((result["voidCaptures"], result["emptyPlaces"]), ([], []))
+
+
 class Figures(unittest.TestCase):
     def test_the_shares_of_equal_transcripts_held_and_not_held(self):
         page = judged(six(p1=("AAAB", "AAAA")), not_held=six(p1=("ABCD", "AAAA")))["pages"]["1"]["transcripts"]
