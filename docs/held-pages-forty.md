@@ -85,3 +85,14 @@ there is evidence that the page or the box caused it.
 
 Every box is put back whatever the outcome: a deploy with no trial, our NVDA removed, drift recorded, one guidepup capture of
 18106 on each of boxes 6 to 16 by name, and `fleet:status` read to show all 11 on the manifest.
+
+## The first pairs' state, written before the other 144 jobs
+
+Read at 18:19Z on 26 December from the 16 first captures' states, not their words. No box was dropped.
+
+- **Every finished capture** had worker code `60c1d3bf694c0dc5`, its `timersHeld` mark, a transcript and a focus walk.
+- **`clock.beforeReadingMs` was not 3000 on two pages:** 5000 on 18166 and 6000 on 18176, the same for both readers where
+  both finished. The 3000 in the table above came from three pages. It is how long the page was given to settle before the
+  reading, not a sign of a wrong deploy, so it dropped no box.
+- **Failed or void, all of them the page's** (`ceiling`, `keptChanging`, the hard timeout): 18116 both readers, 18139 both,
+  18166 guidepup, 18112 both, 18160 guidepup. Each gets its second try after the others.
