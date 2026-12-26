@@ -7,27 +7,21 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
-# By path, under a name of its own: quiet_wait/judge.py is imported as `judge` by its test, in the same run.
-_spec = importlib.util.spec_from_file_location(
-    "held_pages_judge", os.path.join(os.path.dirname(os.path.abspath(__file__)), "held_pages", "judge.py"))
-judge = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(judge)
-# changes.py imports its neighbour as `judge`: give it this one, and put back whatever had the name.
-_before = sys.modules.get("judge")
-sys.modules["judge"] = judge
-_changes_spec = importlib.util.spec_from_file_location(
-    "held_pages_changes", os.path.join(os.path.dirname(os.path.abspath(__file__)), "held_pages", "changes.py"))
-changes = importlib.util.module_from_spec(_changes_spec)
-_changes_spec.loader.exec_module(changes)
-_after_spec = importlib.util.spec_from_file_location(
-    "held_pages_afterwards", os.path.join(os.path.dirname(os.path.abspath(__file__)), "held_pages", "afterwards.py"))
-afterwards = importlib.util.module_from_spec(_after_spec)
-_after_spec.loader.exec_module(afterwards)
-if _before is None:
-    del sys.modules["judge"]
-else:
-    sys.modules["judge"] = _before
+def load(script):
+    """held_pages/<script>.py by path, under a name of its own: quiet_wait/judge.py is imported as `judge` in the same run."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "held_pages", script + ".py")
+    spec = importlib.util.spec_from_file_location("held_pages_" + script, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+judge = load("judge")
+# Its two neighbours import it as `judge`: they get this one, and the name is put back afterwards.
+with unittest.mock.patch.dict(sys.modules, {"judge": judge}):
+    changes, afterwards = load("changes"), load("afterwards")
 
 PORTS = [str(number) for number in range(1, 7)]
 FRESH = {"event": "nvdaStart", "ok": True, "reused": False}

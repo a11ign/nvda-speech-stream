@@ -68,8 +68,9 @@ One page's no match is often chance at these counts. The three figures over all 
 - **That `match` rests on one capture.** Looked at afterwards, so it decides nothing: without one guidepup capture of 18170,
   in which the page did not stand still in a later document, "values only ours gave" goes from p 0.506 to p 0.001, past the
   line. Leaving out any other single capture leaves every figure above it.
-- **18170 still differs.** Ours read a carousel slide in 4 of 6 captures that guidepup never gave. The page's own marks show
-  that it changed on ours and not on guidepup's five ordinary captures, so this is not evidence about the reader either way.
+- **18170 still differs.** 4 of our 6 transcripts hold a carousel slide (pet toys) that none of guidepup's six gave. The
+  page's own marks show that it changed on ours and not on guidepup's five ordinary captures, so this is not evidence about
+  the reader either way.
 
 **What is not shown.**
 
@@ -118,7 +119,7 @@ guidepup gave.
 - `transcript`, the line "clickable, Skip navigation, ..." : guidepup 2 of 6, ours 0 of 6. guidepup read the start of the
   transcript between 3.1 s and 24.2 s after `documentReady` (medians of its read), ours between 8.5 s and 16.3 s.
 - `structure.links`, one link about VR training for firefighters: guidepup 1 of 6, ours 0 of 6, in the sweeps that end
-  about 80 s after `documentReady` for guidepup and 45 s for ours.
+  about 72 s after `documentReady` for guidepup and 41 s for ours.
 - One of guidepup's captures (`1f8580`) shows 5 unprompted changes of the typed text (`span#typedText`) before its read
   ended. By the design, that capture's difference is not explained. The other capture with the "Skip navigation" line lists
   no text change. guidepup keeps no record of NVDA's events, so what it heard cannot be traced further.
@@ -151,10 +152,11 @@ them because they hide and show slides.
 ### Each remaining difference
 
 Per-page rule: 18142 and 18153 match, every field alike. The other four do not. Times are medians after `documentReady`:
-read (guidepup 3.1 to 23-24 s, ours 8.5 to 15-16 s), then the sweeps that give `structure.*` (end: guidepup 67 to 109 s,
-ours 36 to 56 s), then the walk that gives `interaction.focusOrder` (end: guidepup 187 to 314 s, ours 89 to 151 s).
+read (guidepup 3.1 to 23-24 s, ours 8.5 to 15-16 s), then the sweeps that give `structure.*` (the last ends: guidepup 85 to
+145 s, ours 43 to 70 s), then the walk that gives `interaction.focusOrder` (end: guidepup 187 to 314 s, ours 89 to 151 s).
 NVDA's events exist for ours only (`ownNvdaRecord`). Every one of ours found its browse buffer `ready` and its quiet wait
-ended `quiet` (6.0 s; one capture of 18164 7.5 s), where on these moving pages it had run to its 12 s ceiling.
+ended `quiet` (6.0 s; one capture of 18164 7.5 s). Not held (A11-969) it had run to its 12 s ceiling in every capture of
+18107 and 18170, 11 of 12 of 18164 and 7 of 12 of 18153.
 
 **18107** (guidepup 6, ours 6)
 
@@ -169,20 +171,23 @@ ended `quiet` (6.0 s; one capture of 18164 7.5 s), where on these moving pages i
   news." and others) that 1 or 2 of guidepup's six captures met in a sweep, and one heading ours gave once. guidepup's sweeps end about twice as late, so they meet more
   of the rotation.
 
-**18170** (guidepup 6, ours 6): 61 values in 12 fields.
+**18170** (guidepup 6, ours 6): 61 values in 11 fields.
 
-- **The carousel** (`transcript`, `structure.graphics`, `links`, `lists`, `focusOrder`): ours gave "The Holiday Shop",
-  the gift card slide and the pet toys slide ("Cat in green cube bed ...") in 4 of 6 where guidepup gave none; guidepup gave
-  the children's pyjamas slide ("Toys, clothes and more") in 5 or 6 of 6 where ours gave none. Ours read the pet toys line
-  from the browse cursor (a `downArrow`, `from.how: caret`, a link) 14.6 s after its first key: it was in NVDA's buffer,
-  not spoken by an event. It goes with the `aria-hidden` and `inert` changes above. What starts them on ours and not on
-  guidepup's side is **not established**.
+- **The carousel** (`transcript`, `structure.graphics`, `links`, `lists`, `focusOrder`). The difference is mostly in what the
+  transcript's lines fell on. Captures whose transcript holds each, guidepup / ours: the pet toys slide ("Cat in green cube
+  bed ...") 0 / 4; "The Holiday Shop" 1 / 6; the gift card slide ("Skip the guessing ...") 1 / 4; "Toys, clothes and more"
+  and "A universe of epic gear" 5 / 0. The sweeps and the focus walk met several of the same slides on both sides (the
+  Holiday Shop link: `links` 6 / 2, `focusOrder` 5 / 6), and several values counted as different are one line with and
+  without the prefix "clickable, list, with 4 items". Ours read the pet toys line from the browse cursor (a `downArrow`,
+  `from.how: caret`, a link) 14.6 s after its first key: it was in NVDA's buffer, not spoken by an event. The carousel goes
+  with the `aria-hidden` and `inert` changes above. What starts them on ours and not on guidepup's side is **not
+  established**.
 - **The rest** (`dialogEvents`, `interaction.controls`, `focusContext.control`, `stateChanges`, `structure.formFields`,
   `landmarks`, part of `links`, `lists`, `focusOrder` and `transcript`): given by 1 or 2 of guidepup's six and by none of
   ours. Most of guidepup's values here come from the one capture below.
 
-**18106** (4 and 4): one capture of ours reads the search field ("edit, Enter your keywords") in `transcript`, `controls`
-and `formFields`, the others do not. No change after the hold is listed on either side. Once of four, on a guard that was
+**18106** (4 and 4): one capture of ours (`145dc3`) reads the search field ("edit, Enter your keywords") in `transcript`,
+`controls` and `formFields`, and "clickable, same page, link, Skip to main content" in `transcript`; the others do not. No change after the hold is listed on either side. Once of four, on a guard that was
 alike in every capture not held; not explained.
 
 **18164**: above.
@@ -214,7 +219,7 @@ It moves "only ours" because that capture gave values that ours also gave and no
 - **Captures.** 64 places filled, no capture failed or void, no second try. From 01:31:20Z to 02:32:17Z on 2026-12-26.
 - **The hour was extended to 02:55Z for one place.** The last guidepup capture of 18107 (`fj-20261226T013155Z-174e6b`)
   could not end by 02:31Z and was cancelled. The Owner (Claude, delegated by the chairman) then extended the hour for that
-  place alone, decided at 02:24Z before any capture was judged, because the hour was a limit on cost and one empty place
+  place alone, before any capture was judged, because the hour was a limit on cost and one empty place
   would have left the whole result open
   ([the ticket](https://linear.app/a11ign/issue/A11-974/do-our-nvda-and-guidepup-agree-on-a-moving-page-that-is-held-still-79),
   "Decisions (Owner (Claude, delegated by the chairman), 2026-12-26)"). It ran as `fj-20261226T022330Z-335841`, same box
@@ -226,6 +231,9 @@ It moves "only ours" because that capture gave values that ours also gave and no
 - **Boxes.** 8 (18107), 9 (18153), 10 (18164), 12 (18142), 14 (18170), 16 (18106). Smoke of the released worker on box 10
   first: `fj-20261226T011214Z-13804e`, `CORRECTNESS: ok`.
 - **Jobs.** Every capture's job is in `held_pages.json` (`captures`).
+- **Two faults in `judge.py` that this run did not reach** (no second captures, no page left unjudged): with `--again`, a
+  difference's "x of y" counts both sets while its values come from the first; with `--not-judged`, the outcome reads
+  `open`. They are not fixed, because the ticket's Decision of 2026-12-26 says nothing else in the judge changes.
 - **Time saved by ours** over these pages: 46%.
 - **Put back.** Deployed without a trial, our NVDA removed, drift recorded; `fleet:status` read "fleet on the manifest",
   worker code `e0750baae1d7c498` on the 11 boxes that answered, no trial; boxes 2 to 5 stay off.
@@ -233,5 +241,5 @@ It moves "only ours" because that capture gave values that ours also gave and no
 
 ### For the Owner
 
-Nothing is switched and guidepup stays. A held page shows the two readers can give the same 50 lines on 18107 and 18153,
+Nothing is switched and guidepup stays. A held page shows the two readers can give the same transcript on 18107 and 18153,
 where they almost never did before. It does not settle 18170, and the `match` there is too thin to decide a switch on.
