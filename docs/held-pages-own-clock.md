@@ -240,7 +240,8 @@ same for both readers. The counting rule above is unchanged.
 
 ## The result
 
-With worker 0.30.21, from 15:21Z to 17:03Z on 26 December 2026. Numbers are in `measure/results/held_pages_own_clock.json`.
+With worker 0.30.21, from 15:21Z to 17:03Z on 26 December 2026. The figures of the judged run are in `measure/results/held_pages_own_clock.json`; the smoke, the first pairs' line counts,
+the times of the run and the retries were read from the fetched jobs named below and in that file.
 
 **A held page answers whether the two readers agree, not what a visitor hears.**
 
@@ -333,7 +334,7 @@ box whose display stays on. **The switch is the person's.**
   worker code, `60c1d3bf694c0dc5`, in all 48. Every capture has its `timersHeld` mark with `void: false`.
 - **Smoke** (box 10): `fj-20261226T152155Z-2ae0b4`, `…152157Z-09ccb8`, `…152158Z-32c1c1`, `…152200Z-160b1a`. 8 of 8 passed
   the list above; `a11ign-gate-report` read `CORRECTNESS: ok` on all four.
-- **Boxes and time.** 8, 9, 10, 12, 14 and 16. From the smoke's start to the last compared capture's end, 1 h 42 min.
+- **Boxes and time.** 8, 9, 10, 12, 14 and 16. From the smoke's start to the last compared capture's end, 1 h 41 min.
 - **Put back.** Deployed without a trial, our NVDA removed, drift recorded. `fleet:status` read "fleet on the manifest",
   worker code `e0750baae1d7c498`, on the 11 boxes that answered; boxes 2 to 5 stay off. A guidepup capture of 18106 on each
   box used was done on that code: `fj-20261226T171002Z-0c4882`, `…171002Z-2e20eb`, `…171003Z-2161f9`, `…171004Z-07ea08`,
