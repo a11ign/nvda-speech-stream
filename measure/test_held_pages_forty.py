@@ -91,7 +91,9 @@ class Design(unittest.TestCase):
         ports = [18200 + number for number in range(40)]
         pool = [{"url": "http://x:%d/" % port, "category": KINDS[port % 5]} for port in ports]
         pool += [{"url": "http://x:%d/" % port, "category": "gov"} for port in (18117, 18102, 18999)]
-        serve = [{"port": row, "served": "s%d" % row} for row in ports + [18117, 18102]]
+        serve = [{"port": row, "served": "s%d" % row, "url": "http://x:%d/%s" % (row, "a/b.html" if row == 18201 else "")}
+                 for row in ports + [18117, 18102]]
+        self.serve = serve
         gate = {port: 100 + port - 18200 for port in ports}
         self.boxes = ["b1", "b2", "b3"]
         self.design = forty.design(pool, serve, [{"port": 18102}], gate, self.boxes)
@@ -103,6 +105,13 @@ class Design(unittest.TestCase):
         self.assertEqual({row["kind"] for row in self.pages}, set(KINDS))
         self.assertEqual({(row["passes"], len(row["boxes"])) for row in self.pages}, {(2, 1)})
         self.assertEqual(self.design["body"]["frozenPage"], {"holdTimers": True})
+
+    def test_a_page_is_named_as_its_captures_will_be(self):
+        urls = {row["port"]: row["url"] for row in self.pages}
+        self.assertEqual((urls[18201], urls[18200]), ("http://pages:18201/a/b.html", "http://pages:18200/"))
+        # A design written without the paths is given them, and keeps the rest.
+        bare = {**self.design, "pages": [{**row, "url": "http://pages:%d/" % row["port"]} for row in self.pages]}
+        self.assertEqual(forty.with_served_paths(bare, self.serve), self.design)
 
     def test_the_work_is_balanced_longest_first(self):
         work = collections.Counter()

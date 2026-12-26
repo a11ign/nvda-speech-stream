@@ -2,10 +2,11 @@
 
     python3 -I measure/held_pages/forty_pages.py design --pool frozen-pages.json --serve serve.json \\
         --done measure/results/twenty_pages_design.json --gate DIR --boxes a11y-worker-6 ... --out FILE
+    python3 -I measure/held_pages/forty_pages.py judge-design --design FILE --serve serve.json --out FILE
     python3 -I measure/held_pages/forty_pages.py readers --design FILE --jobs DIR [DIR ...] \\
         --judge measure/results/held_pages_forty.json --out FILE
 
-It has no statistic: the verdict is own_clock.py's, as merged. `readers` takes the judge's folder first and then any folder
+`judge-design` writes what the judge and `readers` read as --design. It has no statistic: the verdict is own_clock.py's, as merged. `readers` takes the judge's folder first and then any folder
 of captures kept from the judge (a dropped box's), which are counted against their reader and judged nowhere. Its --out
 holds no page text: a value is the judge's number for it.
 """
@@ -17,6 +18,7 @@ import json
 import os
 import statistics
 import sys
+from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import own_clock
@@ -51,6 +53,18 @@ def read_json(path):
 
 def port_of(url):
     return int(timed_comparison.page_of(url).split("/")[0])
+
+
+def design_url(port, served_url):
+    """The served page under the design's host: the judge names a page by port and path, so the path stays."""
+    return "http://pages:%d%s" % (port, urlsplit(served_url).path or "/")
+
+
+def with_served_paths(design_file, serve):
+    """The design with each url on its served path, and nothing else changed. The file committed before the first job
+    gave every page the path "/", so the judge would not have known the captures of a page served under another."""
+    served = {row["port"]: row["url"] for row in serve}
+    return {**design_file, "pages": [{**row, "url": design_url(row["port"], served[row["port"]])} for row in design_file["pages"]]}
 
 
 def pages_left(pool, served, done):
@@ -89,12 +103,13 @@ def balanced(seconds, boxes):
 
 def design(pool, serve, done, gate, boxes):
     served = {row["port"]: row["served"] for row in serve}
+    urls = {row["port"]: row["url"] for row in serve}
     kinds = dict(pages_left(pool, served, done))
     seconds = {port: estimate(port, gate) for port in kinds}
     pages = []
     for box, ports in balanced(seconds, boxes).items():
         for index, port in enumerate(ports):
-            pages.append({"port": port, "kind": kinds[port], "served": served[port], "url": "http://pages:%d/" % port,
+            pages.append({"port": port, "kind": kinds[port], "served": served[port], "url": design_url(port, urls[port]),
                           "passes": PASSES, "boxes": [box], "order": list(REVERSED if index % 2 else ORDER),
                           "estimatedSeconds": seconds[port]})
     return {"ticket": "A11-1005", "worker": WORKER, "comparedBuild": COMPARED_BUILD, "guidepup": GUIDEPUP, "body": BODY,
@@ -203,6 +218,9 @@ def main(argv):
     for name in ("pool", "serve", "done", "gate", "out"):
         one.add_argument("--" + name, required=True)
     one.add_argument("--boxes", nargs="+", required=True)
+    paths = commands.add_parser("judge-design")
+    for name in ("design", "serve", "out"):
+        paths.add_argument("--" + name, required=True)
     two = commands.add_parser("readers")
     for name in ("design", "judge", "out"):
         two.add_argument("--" + name, required=True)
@@ -211,6 +229,8 @@ def main(argv):
     if args.command == "design":
         result = design(read_json(args.pool)["sample"], read_json(args.serve)["pages"], read_json(args.done)["pages"],
                         gate_seconds(args.gate), args.boxes)
+    elif args.command == "judge-design":
+        result = with_served_paths(read_json(args.design), read_json(args.serve)["pages"])
     else:
         result = readers(args.design, args.jobs, read_json(args.judge))
     timed_comparison.write_json(args.out, result)

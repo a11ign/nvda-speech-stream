@@ -1,0 +1,1087 @@
+{
+ "oneSided": [
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "own",
+   "page": "18114",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "own",
+   "page": "18114",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "own",
+   "page": "18122",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "guidepup",
+   "page": "18122",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "own",
+   "page": "18122",
+   "value": 3
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "guidepup",
+   "page": "18122",
+   "value": 4
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.focusReveal.revealedNames",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.focusReveal.revealedNames",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.focusReveal.revealedNames",
+   "onlyOn": "guidepup",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 3
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.focusReveal.revealedNames",
+   "onlyOn": "guidepup",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 4
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.focusReveal.revealedNames",
+   "onlyOn": "guidepup",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 5
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.control",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 10
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingAfter",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 11
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingBefore",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 12
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.navigated",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 13
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.nextFocusAfter",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 14
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleAfter",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 15
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleBefore",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 16
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "structure.links",
+   "onlyOn": "own",
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "structure.links",
+   "onlyOn": "guidepup",
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.control",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 3
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingAfter",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 4
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingBefore",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 5
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.navigated",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 6
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.nextFocusAfter",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 7
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleAfter",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 8
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleBefore",
+   "onlyOn": "own",
+   "page": "18141/savings",
+   "value": 9
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.control",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 3
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingAfter",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 4
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingBefore",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 5
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.navigated",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 6
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.nextFocusAfter",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 7
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleAfter",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 8
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleBefore",
+   "onlyOn": "own",
+   "page": "18149",
+   "value": 9
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "transcript",
+   "onlyOn": "own",
+   "page": "18158",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "transcript",
+   "onlyOn": "guidepup",
+   "page": "18158",
+   "value": 2
+  }
+ ],
+ "pagesAReaderDidNotRead": [
+  {
+   "counted": {
+    "guidepup": 0,
+    "own": 0
+   },
+   "page": "18109"
+  },
+  {
+   "counted": {
+    "guidepup": 0,
+    "own": 0
+   },
+   "page": "18112"
+  },
+  {
+   "counted": {
+    "guidepup": 0,
+    "own": 0
+   },
+   "page": "18116"
+  },
+  {
+   "counted": {
+    "guidepup": 0,
+    "own": 0
+   },
+   "page": "18121"
+  },
+  {
+   "counted": {
+    "guidepup": 0,
+    "own": 0
+   },
+   "page": "18139/home.html"
+  },
+  {
+   "counted": {
+    "guidepup": 0,
+    "own": 2
+   },
+   "page": "18166"
+  },
+  {
+   "counted": {
+    "guidepup": 0,
+    "own": 0
+   },
+   "page": "18173"
+  }
+ ],
+ "readers": {
+  "guidepup": {
+   "captures": [
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T175913Z-1e1e8d",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T175916Z-2e4c45",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18166",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T175929Z-24718a",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-12",
+     "job": "fj-20261226T175932Z-2fe04d",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18160",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T175936Z-031b91",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T181803Z-2f94ca",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T181859Z-0d8abf",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18173",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T181907Z-31e888",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T181938Z-38109c",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T181952Z-1e7221",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18166",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T181959Z-2c42e9",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-9",
+     "job": "fj-20261226T182042Z-04c89c",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18158",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182106Z-100a3a",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182107Z-38517d",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18173",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182120Z-0efb16",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T182140Z-3e7046",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": false
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T182203Z-3593cc",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T182207Z-346034",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18166",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182209Z-1ddad1",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T182214Z-1e898c",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T200336Z-30da77",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T200340Z-2d7161",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T200344Z-04ae6d",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T200347Z-145cb1",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18166",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200350Z-296fa3",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200353Z-3d371a",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200358Z-07f6f2",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200401Z-300200",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18173",
+     "secondTry": true
+    },
+    {
+     "backend": "guidepup",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T200405Z-1ff3cc",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": true
+    }
+   ],
+   "counts": {
+    "failed": 19,
+    "hidden": 0,
+    "noDocument": 0,
+    "void": 10
+   },
+   "unstartedJobs": []
+  },
+  "own": {
+   "captures": [
+    {
+     "backend": "own",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T175915Z-0cca03",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T175931Z-0c741e",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T175937Z-27250b",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T181806Z-0c7ccf",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T181857Z-246fb2",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18173",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T181909Z-1ea827",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T181937Z-1663e3",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T181957Z-1a1110",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182104Z-1b378f",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182110Z-126069",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18173",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182118Z-2441c7",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T182139Z-1ede79",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": false
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T182206Z-06ae6b",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T182211Z-05ad10",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T182216Z-1777fe",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-6",
+     "job": "fj-20261226T200338Z-1f0faf",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18116",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T200342Z-170107",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-7",
+     "job": "fj-20261226T200345Z-2e4de7",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18109",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200352Z-11c719",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200355Z-258e67",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18121",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200359Z-36b396",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18112",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-11",
+     "job": "fj-20261226T200403Z-294c26",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18173",
+     "secondTry": true
+    },
+    {
+     "backend": "own",
+     "box": "a11y-worker-13",
+     "job": "fj-20261226T200407Z-104c81",
+     "judged": true,
+     "kinds": [
+      "failed"
+     ],
+     "page": "18139/home.html",
+     "secondTry": true
+    }
+   ],
+   "counts": {
+    "failed": 15,
+    "hidden": 0,
+    "noDocument": 0,
+    "void": 8
+   },
+   "unstartedJobs": []
+  }
+ },
+ "savingByKind": {
+  "app-like": {
+   "guidepup": 5910.9,
+   "own": 3506.8,
+   "pairs": 18,
+   "saved": 0.4067
+  },
+  "commerce": {
+   "guidepup": 2218.3,
+   "own": 1279.4,
+   "pairs": 6,
+   "saved": 0.4233
+  },
+  "education": {
+   "guidepup": 3925.0,
+   "own": 2241.2,
+   "pairs": 12,
+   "saved": 0.429
+  },
+  "gov": {
+   "guidepup": 8073.9,
+   "own": 4690.7,
+   "pairs": 24,
+   "saved": 0.419
+  },
+  "news": {
+   "guidepup": 2345.2,
+   "own": 1414.8,
+   "pairs": 6,
+   "saved": 0.3967
+  }
+ },
+ "valuesGivenByExactlyTwo": {
+  "count": 65,
+  "pagesCounted": 33
+ }
+}

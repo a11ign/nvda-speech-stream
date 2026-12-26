@@ -96,3 +96,134 @@ Read at 18:19Z on 26 December from the 16 first captures' states, not their word
   reading, not a sign of a wrong deploy, so it dropped no box.
 - **Failed or void, all of them the page's** (`ceiling`, `keptChanging`, the hard timeout): 18116 both readers, 18139 both,
   18166 guidepup, 18112 both, 18160 guidepup. Each gets its second try after the others.
+
+## The result
+
+With worker 0.30.21, from 17:59:14Z to 20:50:15Z on 26 December 2026 (2 h 51 min of the 3 hours). The figures are in
+`measure/results/held_pages_forty.json`, the per-reader table and the one-sided values in
+`measure/results/held_pages_forty_readers.json`.
+
+**A held page answers whether the two readers agree, not what a visitor hears.**
+
+### The verdict over the 40 pages
+
+**`open`, by the committed rule, and the words that were read do not match.**
+
+| | |
+|---|---|
+| outcome | **`open`**: 7 of the 40 pages have empty places (26 in all) |
+| `verdictOnWords`, the three figures over everything read | **`no match`** |
+| captures left out that change it | 0 of 134 |
+
+| figure | observed | chance of this or more if both were the same | at or below 1 in 60 |
+|---|---|---|---|
+| ours against guidepup, less guidepup against itself | 8.2833 | 0.00018 | **yes** |
+| values only ours gave | 49 | 0.00407 | **yes** |
+| values only guidepup gave | 15 | 0.649 | no |
+
+33 pages were read by both readers. Taken one page at a time, by one page's rule, 18 of the 40 are `match` and 22 are
+`no match`, 7 of the 22 for their empty places.
+
+**Read the two figures that fail with this beside them.** 25 of the values only ours gave in both captures come from the
+route-change probe on 18128, 18141 and 18149, which the worker **never ran** in guidepup's captures: it skipped it at its
+own deadline (`"skipped": "deadline"`), guidepup being slower. Those are values the two readers were not both asked for. They
+are counted as the committed rule counts them, and no figure was made again without them.
+
+### Failed, void and hidden captures
+
+186 captures: 160 asked for and 26 second tries. None was hidden and none ended in no document. None counts against ours by
+the rule of A11-986.
+
+| reader | captures | counted | failed | void | hidden |
+|---|---|---|---|---|---|
+| guidepup | 95 | 66 | 19 | 10 | 0 |
+| ours | 91 | 68 | 15 | 8 | 0 |
+
+(failed and void together count first and second tries.)
+
+| page | guidepup | ours | what they were |
+|---|---|---|---|
+| 18109 | 4 failed | 4 failed | the Tab walk's safety limit; the hold at its `ceiling` |
+| 18112 | 4 void | 4 void | `keptChanging`, `ceiling` |
+| 18116 | 4 failed | 4 failed | the Tab walk's safety limit; `ceiling` |
+| 18121 | 4 void | 4 void | `ceiling` |
+| 18139 | 4 failed | 4 failed | the Tab walk's safety limit; `ceiling` |
+| 18166 | 4 failed | none, read twice | guidepup: the worker's 520 s hard timeout |
+| 18173 | 3 failed | 3 failed | the Tab walk's safety limit; `ceiling` |
+| 18158 | 1 void, read on the second try | none | `ceiling` |
+| 18160 | 1 void, read on the second try | none | `ceiling` |
+
+**18173 lacks one second try of each reader.** Each first capture of 18173 was to have one. One of each was submitted; the
+other was not, because it could not have ended within the 3 hours. Its places are empty either way of the two that were
+tried, but the second try was not made.
+
+### The values only one side gave
+
+40 values were given by both captures of one reader and neither of the other: 33 only ours, 7 only guidepup. 65 values were
+given by exactly 2 of a page's 4 captures (33 pages have 4), so about 22 would land on one side by chance alone.
+
+Each page was read on one box, so these captures cannot tell a page from its box. Nothing below is put down to a box.
+
+**Faults of ours: guidepup gave it both times and ours never.** 7 values. No evidence found lays any on the page or the box.
+
+| page | field | what | cause | evidence |
+|---|---|---|---|---|
+| 18122 | `interaction.formChanges` | after the site's home link is pressed: the page's name is said | **our reader; why is not traced** | ours' record has no speech in the Enter step, in both captures |
+| 18122 | `interaction.routeChange.announced` | the same speech | the same | the same |
+| 18128 | `interaction.focusReveal.revealedNames` | the count of search suggestions | **our reader** | NVDA said it in ours too (`ownNvdaRecord`, steps 246, 292 and 535) and the revealed names do not hold it |
+| 18128 | `interaction.focusReveal.revealedNames` | "available", on its own at the end of the list | our reader; not traced | the list ends differently in both captures of ours |
+| 18128 | `interaction.focusReveal.revealedNames` | "suggestions", the same way | the same | the same |
+| 18129 | `structure.links` | "content info landmark" said before the footer's logo link | **our reader; not traced** | the link sweeps of all four captures found and stopped alike |
+| 18158 | `transcript` | "clickable" said before the first heading | **our reader; not traced** | ours' first line is the heading without it, in both |
+
+**Only ours gave.** 33 values.
+
+| page | values | fields | cause | evidence |
+|---|---|---|---|---|
+| 18128, 18141, 18149 | 7, 9, 9 | `interaction.routeChange.*`, `interaction.formChanges` | **the reader: guidepup's time** | the worker logged `routeChange` `skipped: deadline` in every guidepup capture and ran the probe in every one of ours |
+| 18114 | 2 | `interaction.formChanges`, `routeChange.announced`: "Loading page" | not traced | both readers ran the probe; guidepup's announcement is empty |
+| 18122 | 2 | the same fields, empty | our reader; not traced | the counterpart of the fault above: ours said nothing |
+| 18128 | 2 | `focusReveal.revealedNames`: two suggestion names on their own | not traced | the list ends differently in both captures of ours |
+| 18129 | 1 | `structure.links`: the footer link without its landmark | not traced | the counterpart of the fault above |
+| 18158 | 1 | `transcript`: the first heading without "clickable" | not traced | the counterpart of the fault above |
+
+### The time saved
+
+Over the 66 pairs both readers finished: 22,473 s against 13,133 s, so ours took **42% less**. The median capture took 318 s
+with guidepup and 182 s with ours.
+
+| page kind | pairs | guidepup, s | ours, s | saved |
+|---|---|---|---|---|
+| government | 24 | 8,074 | 4,691 | 42% |
+| app-like | 18 | 5,911 | 3,507 | 41% |
+| education | 12 | 3,925 | 2,241 | 43% |
+| commerce | 6 | 2,218 | 1,279 | 42% |
+| news | 6 | 2,345 | 1,415 | 40% |
+
+### What would close it
+
+No second round was run. To fill the empty places: the hold must come to rest, and the Tab walk end, on 18109, 18112,
+18116, 18121, 18139 and 18173 (both readers fail there alike), and guidepup must finish 18166 within the worker's 520 s.
+Filling them cannot by itself give `match`: the words already read do not. That needs the faults above put right, and a
+route-change probe that both readers get to run.
+
+### What is still not shown
+
+- **7 of these 40 pages** have not been compared, so 57 of the primary round's 64 have been.
+- **Pages not held**, so nothing about what a visitor hears on a moving page.
+- **More than 50 lines, and live pages.**
+- **A fault on one page only** can be missed by 2 captures, and does not move the verdict.
+- **A difference half as large as guidepup's own** was found in 65% to 91% of the simulated runs, not in all.
+
+### The run
+
+- **Versions.** screenreader-worker 0.30.21 on trial (a11ign `0c257ab0`), guidepup 0.41.1, our NVDA of run 51856297007. One
+  worker code, `60c1d3bf694c0dc5`, in every finished capture.
+- **Boxes.** 6 to 13, display timeout read as 0 on each before the deploy (`fleet:display`). No box was dropped.
+- **Jobs.** One capture each, labelled A11-1005; each is named with its page, backend and state in the results file.
+- **Page hashes** were the design's before the first job and after the last.
+- **One thing changed in how the judge was fed.** The committed design gave every page the path "/", and 9 pages are served
+  under another, so the judge did not know their captures. The committed file is not edited: `forty_pages.py judge-design`
+  writes a copy with each url on the served path and nothing else changed, and the judge and `readers` read that copy. The
+  captures were submitted by `serve.json`'s own urls, so what was captured did not change.
+
