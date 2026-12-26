@@ -237,3 +237,104 @@ box, and they stay as failures of our reader, as the ticket's Decision says.
 
 The boxes of this run therefore differ from those of the 0.30.20 captures in one setting: the display stays on. It is the
 same for both readers. The counting rule above is unchanged.
+
+## The result
+
+With worker 0.30.21, from 15:21Z to 17:03Z on 26 December 2026. Numbers are in `measure/results/held_pages_own_clock.json`.
+
+**A held page answers whether the two readers agree, not what a visitor hears.**
+
+### The verdict
+
+**`match`, by the committed rule.** All 48 places are filled. None of the three figures over the three pages is at or below
+1 in 60:
+
+| figure | observed | chance of this or more if both were the same |
+|---|---|---|
+| ours against guidepup, less guidepup against itself | 0.0906 | 0.327 |
+| values only guidepup gave | 7 | 0.143 |
+| values only ours gave | 4 | 0.426 |
+
+**With each single capture left out in turn it stays `match`, 48 times of 48.** A11-974's `match` did not survive this.
+
+**Captures that failed, per reader**
+
+| worker | guidepup | ours | what they were |
+|---|---|---|---|
+| 0.30.21, the judged run | 0 of 24 | 0 of 24 | none void, none with a hidden page, no retry inside the worker |
+| 0.30.21, the smoke | 0 of 4 | 0 of 4 | |
+| 0.30.20, not judged | 0 | **2 captures, 4 attempts** | 18164, `own-nvda-no-document`, the display off (A11-993) |
+
+The four attempts count against our reader, as the ticket's Decision says. A11-993 fixed them by a setting of the box, not of
+our reader: **ours still sends no operating system input, so it needs a box whose display stays on, where guidepup wakes it.**
+
+**The first pair of each page** read the same transcript line for line: 48 lines on 18107, 51 on 18164 and 51 on 18170, so
+the same slogan and the same slides, with `clock.beforeReadingMs` 3000 in both.
+
+### Per page: the values only one side gave
+
+**No value was in most captures of one side and none of the other**, so none is traced to the page or to the reader. The
+highest is 3 of 8. A page alone is judged by one page's rule, which is stricter than the verdict above.
+
+**18107: `match`.** No value from one side only.
+
+**18164: `no match` as one page.** Both values are ours only.
+
+| field | what | captures |
+|---|---|---|
+| `structure.links` | the headline link about VR and firefighters, alone on its line | 2 of 8 |
+| `transcript` | "clickable" in front of the skip navigation line | 1 of 8 |
+
+**18170: `no match` as one page.**
+
+| field | what | only | captures |
+|---|---|---|---|
+| `interaction.controls` | a "Play carousel" button | guidepup | 2 of 8 |
+| `interaction.formChanges` | the skip link's route change, ending in nothing said | ours | 1 of 8 |
+| `interaction.formChanges` | the same, ending in "visited" | guidepup | 3 of 8 |
+| `interaction.routeChange.announced` | nothing said | ours | 1 of 8 |
+| `interaction.routeChange.announced` | "visited" | guidepup | 3 of 8 |
+| `interaction.routeChange.nextFocusAfter` | the home link, said as visited | guidepup | 1 of 8 |
+| `structure.formFields` | "Play carousel" | guidepup | 2 of 8 |
+| `structure.landmarks` | the carousel controls with "Play carousel" | guidepup | 2 of 8 |
+| `transcript` | "button, unavailable, Previous carousel card" | guidepup | 2 of 8 |
+
+### How long each side took
+
+Median seconds of one capture:
+
+| page | guidepup | ours |
+|---|---|---|
+| 18107 | 430 | 245 |
+| 18164 | 318 | 193 |
+| 18170 | 393 | 259 |
+| all 48 | 393 | 245 |
+
+Over the 24 pairs: 9,059 s against 5,533 s, so ours took **39% less**.
+
+### What is still not shown
+
+- **24 of the 64 pages of the primary round have been compared**: A11-933's own four and 20 of the pool of 60. **40 have
+  not**: 12 government, 10 app-like, 7 education, 6 commerce and 5 news pages. These three are among the 20, two education and
+  one commerce.
+- **Held pages:** A11-974 held six pages, and three of them were held again here. No page that is not
+  held, so nothing about what a visitor hears on a moving page: `docs/twenty-pages.md` found `no match` there.
+- **Pages longer than 50 lines and live pages**: only saved copies, 50 lines read.
+- **Lazy content that a scroll handler's own timer brings in** is not loaded with the hold on, on either side.
+- **"No difference came back" is not tested**: no second captures of a page that did not match as one page.
+- **The recording's window script (A11-990) has never run on Windows.** No capture here needed it.
+
+**For A11-933:** it can go to the person with a recommendation to switch, with what is listed above, and with the need for a
+box whose display stays on. **The switch is the person's.**
+
+### The run
+
+- **Versions.** screenreader-worker 0.30.21 on trial (a11ign `0c257ab0`), guidepup 0.41.1, our NVDA of run 51856297007. One
+  worker code, `60c1d3bf694c0dc5`, in all 48. Every capture has its `timersHeld` mark with `void: false`.
+- **Smoke** (box 10): `fj-20261226T152155Z-2ae0b4`, `…152157Z-09ccb8`, `…152158Z-32c1c1`, `…152200Z-160b1a`. 8 of 8 passed
+  the list above; `a11ign-gate-report` read `CORRECTNESS: ok` on all four.
+- **Boxes and time.** 8, 9, 10, 12, 14 and 16. From the smoke's start to the last compared capture's end, 1 h 42 min.
+- **Put back.** Deployed without a trial, our NVDA removed, drift recorded. `fleet:status` read "fleet on the manifest",
+  worker code `e0750baae1d7c498`, on the 11 boxes that answered; boxes 2 to 5 stay off. A guidepup capture of 18106 on each
+  box used was done on that code: `fj-20261226T171002Z-0c4882`, `…171002Z-2e20eb`, `…171003Z-2161f9`, `…171004Z-07ea08`,
+  `…171004Z-2b33e5`, `…171005Z-1443ca`.
