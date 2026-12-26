@@ -1,0 +1,80 @@
+{
+ "decides": "nothing",
+ "onlyGuidepupByPage": {
+  "18106": {
+   "byCapture": {},
+   "fromOneCaptureOnly": 0,
+   "values": 0
+  },
+  "18107": {
+   "byCapture": {
+    "fj-20261226T013139Z-309da6": 1,
+    "fj-20261226T013142Z-3ad5cf": 3,
+    "fj-20261226T013145Z-387c2f": 4,
+    "fj-20261226T013149Z-092e38": 1,
+    "fj-20261226T013152Z-18734b": 1,
+    "fj-20261226T022330Z-335841": 2
+   },
+   "fromOneCaptureOnly": 4,
+   "values": 7
+  },
+  "18142": {
+   "byCapture": {},
+   "fromOneCaptureOnly": 0,
+   "values": 0
+  },
+  "18153": {
+   "byCapture": {},
+   "fromOneCaptureOnly": 0,
+   "values": 0
+  },
+  "18164": {
+   "byCapture": {
+    "fj-20261226T013119Z-1f8580": 1,
+    "fj-20261226T013125Z-28ad20": 2
+   },
+   "fromOneCaptureOnly": 1,
+   "values": 2
+  },
+  "18170": {
+   "byCapture": {
+    "fj-20261226T013218Z-2942f4": 11,
+    "fj-20261226T013221Z-32bb40": 10,
+    "fj-20261226T013224Z-3772d6": 11,
+    "fj-20261226T013227Z-336088": 36,
+    "fj-20261226T013231Z-056fba": 10,
+    "fj-20261226T013234Z-081023": 10
+   },
+   "fromOneCaptureOnly": 34,
+   "values": 45
+  }
+ },
+ "without": {
+  "job": "fj-20261226T013227Z-336088",
+  "onlyGuidepupByPage": {
+   "18106": 0,
+   "18107": 7,
+   "18142": 0,
+   "18153": 0,
+   "18164": 2,
+   "18170": 11
+  },
+  "together": {
+   "moreDifferent": {
+    "noMatch": false,
+    "observed": 0.6422,
+    "p": 0.02657
+   },
+   "onlyGuidepup": {
+    "noMatch": false,
+    "observed": 20,
+    "p": 0.11725
+   },
+   "onlyOwn": {
+    "noMatch": true,
+    "observed": 35,
+    "p": 0.00104
+   }
+  }
+ }
+}

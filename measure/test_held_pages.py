@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import json
 import os
+import sys
 import tempfile
 import unittest
 
@@ -12,6 +13,21 @@ _spec = importlib.util.spec_from_file_location(
     "held_pages_judge", os.path.join(os.path.dirname(os.path.abspath(__file__)), "held_pages", "judge.py"))
 judge = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(judge)
+# changes.py imports its neighbour as `judge`: give it this one, and put back whatever had the name.
+_before = sys.modules.get("judge")
+sys.modules["judge"] = judge
+_changes_spec = importlib.util.spec_from_file_location(
+    "held_pages_changes", os.path.join(os.path.dirname(os.path.abspath(__file__)), "held_pages", "changes.py"))
+changes = importlib.util.module_from_spec(_changes_spec)
+_changes_spec.loader.exec_module(changes)
+_after_spec = importlib.util.spec_from_file_location(
+    "held_pages_afterwards", os.path.join(os.path.dirname(os.path.abspath(__file__)), "held_pages", "afterwards.py"))
+afterwards = importlib.util.module_from_spec(_after_spec)
+_after_spec.loader.exec_module(afterwards)
+if _before is None:
+    del sys.modules["judge"]
+else:
+    sys.modules["judge"] = _before
 
 PORTS = [str(number) for number in range(1, 7)]
 FRESH = {"event": "nvdaStart", "ok": True, "reused": False}
@@ -114,6 +130,29 @@ class Figures(unittest.TestCase):
         self.assertEqual((page["held"]["parked"]["chains"], page["held"]["waits"]), ([2, 2], {"still": 8}))
         self.assertEqual((page["held"]["unprompted"]["changes"], page["held"]["unprompted"]["textBeforeReadEnded"]), (16, 8))
         self.assertEqual(page["secondsToReading"], {"guidepup": 3.0, "own": 3.0})
+
+    def test_what_changed_after_the_hold_is_given_for_each_side(self):
+        with tempfile.TemporaryDirectory() as root:
+            listed = [{"msAfterHold": 500, "kind": "childList", "element": "span#typed", "text": True},
+                      {"msAfterHold": 900, "kind": "attributes", "element": "img", "text": False}]
+            write_jobs(os.path.join(root, "ours"), {"1": ("", "A")}, marks(held_mark(listed)))
+            write_jobs(os.path.join(root, "theirs"), {"2": ("A", "")})
+            captures = judge.read_counted([os.path.join(root, "ours"), os.path.join(root, "theirs")])
+        found = changes.changes_by_page(captures)
+        ours = found["1"]["own"]
+        self.assertEqual((ours["capturesWithATextChangeBeforeReadEnded"], ours["capturesByTextElement"]), (1, {"span#typed": 1}))
+        self.assertEqual((ours["perCapture"]["changes"], ours["perCapture"]["text"]), ([2, 2], [1, 1]))
+        self.assertEqual((found["1"]["guidepup"]["captures"], found["2"]["guidepup"]["capturesWithAChange"]), (0, 0))
+
+    def test_the_values_only_guidepup_gave_are_traced_to_their_captures_and_refigured_without_one(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_jobs(root, {"1": ("AAZA", "AAAA")})
+            captures = judge.repeat_comparison.read_jobs(root)
+        found = afterwards.look(captures, {"1": 4}, "fj-1-0003", trials=200)
+        page = found["onlyGuidepupByPage"]["1"]
+        self.assertEqual((page["values"], page["byCapture"], page["fromOneCaptureOnly"]), (1, {"fj-1-0003": 1}, 1))
+        self.assertEqual((found["without"]["onlyGuidepupByPage"]["1"], found["without"]["together"]["onlyGuidepup"]["observed"]),
+                         (0, 0))
 
 
 if __name__ == "__main__":
