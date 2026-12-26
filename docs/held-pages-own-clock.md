@@ -226,3 +226,14 @@ is done. Its reading of the two failed captures on 18164, **very likely and not 
 for 6 min 52 s and 6 min 16 s, an idle box turns its display off, Edge then hides the page, and our NVDA sends no operating
 system input that would wake it, where guidepup's key presses do. A11-993 proves it and fixes it on the boxes. Until it has,
 the four failed attempts stay as failures of our reader with no proven cause.
+
+## The cause is proven and fixed; the captures go on
+
+Written before the smoke with 0.30.21. A11-993 ([control#236](https://github.com/a11ign/control/pull/236)) read the display
+timeout on AC (5 minutes), showed our NVDA failing on 18164 after 11.5 idle minutes and reading straight after a guidepup
+capture, and set the timeout to never; after that our NVDA read 18164 after at least 10 idle minutes, 3 times of 3, with
+worker 0.30.21 on box 10. So the four failed attempts of 07:36Z to 07:58Z have their cause, a display turned off on an idle
+box, and they stay as failures of our reader, as the ticket's Decision says.
+
+The boxes of this run therefore differ from those of the 0.30.20 captures in one setting: the display stays on. It is the
+same for both readers. The counting rule above is unchanged.
