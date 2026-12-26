@@ -116,6 +116,8 @@ def state_of(capture):
 
 def may_try_again(capture):
     state = state_of(capture)
+    if capture.get("noSecondTry"):
+        return False
     return state == "void" or (state == "failed" and not capture["emptyPage"])
 
 

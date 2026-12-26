@@ -180,3 +180,24 @@ fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3
 A guidepup capture of 18106 on each afterwards was `done` on that code: `fj-20261226T075836Z-067204` (box 8),
 `fj-20261226T075836Z-2482c0` (box 9), `fj-20261226T075837Z-06fb99` (box 10), `fj-20261226T075837Z-252a12` (box 12),
 `fj-20261226T075838Z-06090d` (box 14), `fj-20261226T075838Z-23fb1f` (box 16).
+
+## One more rule, added before any further capture
+
+Written after the sections above and before any capture that follows them, by the ticket's
+[Decision](https://linear.app/a11ign/issue/A11-986/do-our-nvda-and-guidepup-agree-when-the-held-page-runs-on-its-own)
+(under "Decisions (Owner (Claude, delegated by the chairman), 2026-12-26)", the one that names A11-990). The comparison is
+taken up again on the worker release that carries A11-990's recording of when a page turns hidden.
+
+- **A capture of ours that ends in `own-nvda-no-document`, or whose page is hidden, counts against our reader.** It is not
+  void and is not taken again to replace it. "Its page" is the first document of its `timersHeld` mark; a later document may
+  be hidden by a tab the page itself opened.
+- **The four failed attempts on 18164 of 07:36Z to 07:58Z stay as failures of our reader on 0.30.20**: two captures
+  (`fj-20261226T073626Z-3202ff`, `fj-20261226T074904Z-26a034`), each with one retry inside the worker. guidepup failed none.
+- **The first new one is saved with its recording**, and a ticket is opened for it that names A11-990.
+- **The report states how many captures of each reader failed**, whatever the verdict on the words is.
+
+How this run applies it, which the Decision does not spell out: `own_clock.py` leaves such a capture's place empty, so no
+second try of another capture can fill it; `verdictOnWords` is the verdict of the three figures over what was read, and
+`outcome` is **no match** wherever a capture counted against ours. A first pair in which ours counts against does not stop
+the run, because the report has to count both readers' failures over the captures; that page's state at the first input is
+then read from the first captures of it that both readers finished.

@@ -47,16 +47,16 @@ class Run:
     def __init__(self, root):
         self.root, self.number = root, 0
 
-    def job(self, page, box, backend, letter, mark=held()):
+    def job(self, page, box, backend, letter, mark=held(), fault=None):
         self.number += 1
         name = "fj-%04d" % self.number
         folder = os.path.join(self.root, name)
         os.makedirs(folder)
         diagnostics = [{"event": "nvdaStart", "ok": True, "reused": False}] + ([mark] if mark else [])
-        capture = {"environment": {"screenReaderBackend": backend}, "diagnostics": diagnostics, "transcript": list(letter)}
+        capture = {"environment": {"screenReaderBackend": backend}, "diagnostics": diagnostics, "transcript": list(letter), **({"fault": fault} if fault else {})}
         with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
             json.dump({"capture": capture}, handle)
-        entry = {"page": "http://pages.test:%s/" % page, "box": box, "file": "p.json", "status": "done", "httpStatus": 200,
+        entry = {"page": "http://pages.test:%s/" % page, "box": box, "file": "p.json", "status": "failed" if fault else "done", "httpStatus": 200,
                  "error": None, "startedAt": "2026-12-26T10:00:00.000Z",
                  "finishedAt": "2026-12-26T10:%02d:00.000Z" % (5 if backend == "guidepup" else 3)}
         with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
@@ -127,6 +127,62 @@ class Outcomes(unittest.TestCase):
         self.assertEqual((result["outcome"], result["emptyPlaces"]), ("match", []))
         self.assertEqual(result["voidCaptures"], [{"job": "fj-0001", "page": "1", "backend": "own", "pass": 1,
                                                    "secondTry": False, "voidReasons": ["ceiling"]}])
+
+
+def hidden_page():
+    mark = held()
+    mark["documents"][0]["hidden"] = True
+    return mark
+
+
+class CountedAgainstOurs(unittest.TestCase):
+    """The ticket's Decision: ours ending in no document, or on a hidden page, is neither void nor taken again."""
+
+    def run_with(self, **last):
+        def build(run):
+            run.pages(p1={"a": ("AAAA", "AAA")})
+            run.job("1", "a", "own", "A", **last)
+
+        return judged(build)[0]
+
+    def assert_counted_against(self, result):
+        self.assertEqual((result["outcome"], result["decidedBy"]), ("no match", ["emptyPlace", "ownReaderFailed"]))
+        self.assertEqual((result["verdictOnWords"], result["countedAgainstOurs"]), ("match", ["fj-0048"]))
+        self.assertEqual(result["failedByReader"], {"guidepup": 0, "own": 1})
+        self.assertEqual(result["voidCaptures"], [])
+
+    def test_no_document(self):
+        self.assert_counted_against(self.run_with(fault="own-nvda-no-document"))
+
+    def test_a_finished_capture_of_a_hidden_page(self):
+        self.assert_counted_against(self.run_with(mark=hidden_page()))
+
+    def test_a_hidden_page_the_worker_also_marks_void_is_not_void(self):
+        self.assert_counted_against(self.run_with(mark={**hidden_page(), "void": True, "voidReasons": ["ceiling"]}))
+
+    def test_a_later_document_that_is_hidden_is_not_the_page(self):
+        mark = held()
+        mark["documents"].append({**mark["documents"][0], "hidden": True})
+        self.assertEqual(self.run_with(mark=mark)["countedAgainstOurs"], [])
+
+    def test_guidepups_hidden_page_does_not_count_against_ours(self):
+        def build(run):
+            run.pages(p1={"a": ("AAA", "AAAA")})
+            run.job("1", "a", "guidepup", "A", mark=hidden_page())
+
+        self.assertEqual(judged(build)[0]["countedAgainstOurs"], [])
+
+    def test_its_place_is_not_given_to_another_captures_second_try(self):
+        def build(run):
+            run.job("1", "a", "own", "A", fault="own-nvda-no-document")
+            run.job("1", "a", "own", "A", mark=held(void=True))
+            for letter in "AAA":
+                run.job("1", "a", "own", letter)
+            run.pages(p1={"a": ("AAAA", "")})
+
+        result = judged(build)[0]
+        self.assertEqual(result["emptyPlaces"], [{"page": "1", "box": "a", "backend": "own", "pass": 1}])
+        self.assertEqual([(row["job"], row["pass"]) for row in result["voidCaptures"]], [("fj-0002", 2)])
 
 
 class Design(unittest.TestCase):
