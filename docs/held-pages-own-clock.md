@@ -201,3 +201,18 @@ second try of another capture can fill it; `verdictOnWords` is the verdict of th
 `outcome` is **no match** wherever a capture counted against ours. A first pair in which ours counts against does not stop
 the run, because the report has to count both readers' failures over the captures; that page's state at the first input is
 then read from the first captures of it that both readers finished.
+
+## The version from here on: 0.30.21
+
+Written before any capture with it. screenreader-worker
+[0.30.21](https://github.com/a11ign/screenreader-worker/releases/tag/v0.30.21) carries
+[#228](https://github.com/a11ign/screenreader-worker/pull/228), A11-990's recording of why a held page was hidden when our
+NVDA gets no document. The design's `worker` is now 0.30.21, so the smoke and the first pairs are taken again; the 0.30.20
+captures stay above as what that version did and are not judged with the new ones.
+
+**The recording's window script was not run on a box before the smoke.** The ticket's Decision asks for one run of it on box
+10's desktop by a way the fleet's commands already offer, and names what to do if there is none. There is none: a fleet job
+only takes captures, and `tasks/run-interactive.yml` is a step inside the provisioning and display playbooks, with their own
+fixed commands. No playbook was written for it and the box was not changed by hand. So the script has still never run on
+Windows, and the first `noDocument` mark, if one comes, is read with that in mind: `windows.ok: false` would be the script's
+fault and says nothing about the page.
