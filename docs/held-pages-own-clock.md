@@ -216,3 +216,13 @@ only takes captures, and `tasks/run-interactive.yml` is a step inside the provis
 fixed commands. No playbook was written for it and the box was not changed by hand. So the script has still never run on
 Windows, and the first `noDocument` mark, if one comes, is read with that in mind: `windows.ok: false` would be the script's
 fault and says nothing about the page.
+
+## The captures wait for A11-993
+
+No capture was taken with 0.30.21: the smoke was not run, and the one deploy of it to box 10 was refused at the lease, so
+nothing was started. The ticket's [Decision](https://linear.app/a11ign/issue/A11-986/do-our-nvda-and-guidepup-agree-when-the-held-page-runs-on-its-own)
+(under "Decisions (Owner (Claude, delegated by the chairman), 2026-12-26)", the last one) stops the comparison until A11-993
+is done. Its reading of the two failed captures on 18164, **very likely and not yet proven**: the box had been without input
+for 6 min 52 s and 6 min 16 s, an idle box turns its display off, Edge then hides the page, and our NVDA sends no operating
+system input that would wake it, where guidepup's key presses do. A11-993 proves it and fixes it on the boxes. Until it has,
+the four failed attempts stay as failures of our reader with no proven cause.
