@@ -153,9 +153,9 @@ the rule of A11-986.
 | 18158 | 1 void, read on the second try | none | `ceiling` |
 | 18160 | 1 void, read on the second try | none | `ceiling` |
 
-**18173 lacks one second try of each reader.** Each first capture of 18173 was to have one. One of each was submitted; the
-other was not, because it could not have ended within the 3 hours. Its places are empty either way of the two that were
-tried, but the second try was not made.
+**18173 lacks one second try of each reader.** Each first capture of 18173 was to have one. One of each was submitted. The
+other two were not: by the estimate made at 20:03Z they would not both have ended within the 3 hours. Ours alone might have,
+and it was not tried. That was a miss of this run; 18173's places are empty without it.
 
 ### The values only one side gave
 
@@ -176,11 +176,15 @@ Each page was read on one box, so these captures cannot tell a page from its box
 | 18129 | `structure.links` | "content info landmark" said before the footer's logo link | **our reader; not traced** | the link sweeps of all four captures found and stopped alike |
 | 18158 | `transcript` | "clickable" said before the first heading | **our reader; not traced** | ours' first line is the heading without it, in both |
 
+**An empty value only guidepup gave is in neither table**, because the rule leaves null and empty text out on guidepup's
+side. On 18114 guidepup's `routeChange.announced` was empty both times and ours never was: that is guidepup hearing nothing
+where ours said "Loading page", the row below, and not something ours missed.
+
 **Only ours gave.** 33 values.
 
 | page | values | fields | cause | evidence |
 |---|---|---|---|---|
-| 18128, 18141, 18149 | 7, 9, 9 | `interaction.routeChange.*`, `interaction.formChanges` | **the reader: guidepup's time** | the worker logged `routeChange` `skipped: deadline` in every guidepup capture and ran the probe in every one of ours |
+| 18128, 18141, 18149 | 7, 9, 9 | `interaction.routeChange.*`; on 18141 and 18149 also `interaction.formChanges` | **the reader: guidepup's time** | the worker logged `routeChange` `skipped: deadline` in every guidepup capture and ran the probe in every one of ours |
 | 18114 | 2 | `interaction.formChanges`, `routeChange.announced`: "Loading page" | not traced | both readers ran the probe; guidepup's announcement is empty |
 | 18122 | 2 | the same fields, empty | our reader; not traced | the counterpart of the fault above: ours said nothing |
 | 18128 | 2 | `focusReveal.revealedNames`: two suggestion names on their own | not traced | the list ends differently in both captures of ours |
@@ -227,3 +231,15 @@ route-change probe that both readers get to run.
   writes a copy with each url on the served path and nothing else changed, and the judge and `readers` read that copy. The
   captures were submitted by `serve.json`'s own urls, so what was captured did not change.
 
+- **Put back**, from 20:52Z: boxes 6 to 13 deployed without a trial, our NVDA removed, drift recorded. Then one guidepup
+  capture of 18106 on each of boxes 6 to 16 by name, all `done` on worker code `e0750baae1d7c498`
+  (`fj-20261226T205732Z-1d5ca7`, `…205732Z-3acc9e`, `…205733Z-1e0ad2`, `…205733Z-3c25d8`, `…205734Z-1c7ab6`,
+  `…205734Z-3986b3`, `…205735Z-1e3221`, `…205735Z-3ba480`, `…205736Z-1b970f`, `…205736Z-39be48`, `…205737Z-1f6087`), the last
+  ending at 21:02:10Z. `fleet:status` read at 21:05Z, with no trial (2 to 5 stay off):
+
+```text
+fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3.2; Worker code: e0750baae1d7c498; Display: 1920x1080; all 11 boxes that answered
+```
+
+**For A11-933:** the switch is not supported by this run yet: the words read on 33 of these pages do not match, seven values
+guidepup gave both times our reader never gave, and 7 pages were not compared. **The switch is the person's.**

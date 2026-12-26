@@ -33,10 +33,10 @@ KINDS = ("gov", "app-like", "education", "commerce", "news")
 BOX = "a"
 
 
-def mark(void=False, hidden=False):
+def mark(void=False, hidden=False, later_hidden=False):
     document = {"origin": "o", "path": "/", "wait": "still", "hidden": hidden,
                 "parked": {name: 0 for name in judge.PARKED_TYPES}, "changes": {"unprompted": {"count": 0, "first": []}}}
-    return {"event": "timersHeld", "documents": [document], "clock": {"beforeReadingMs": 3000},
+    return {"event": "timersHeld", "documents": [document] + [{**document, "hidden": True}] * later_hidden, "clock": {"beforeReadingMs": 3000},
             "void": void, "voidReasons": ["ceiling"] if void else []}
 
 
@@ -72,7 +72,7 @@ class Run:
                 self.job(page, backend, words)
 
 
-def read(build, pages=("1", "2")):
+def read(build, pages=("1", "2"), kept=None):
     """(readers' output, the judge's) over the captures `build` makes, on a design of one box and 2 captures."""
     with tempfile.TemporaryDirectory() as root:
         jobs = os.path.join(root, "jobs")
@@ -83,7 +83,12 @@ def read(build, pages=("1", "2")):
             json.dump({"pages": [{"url": "http://pages:%s/" % page, "boxes": [BOX], "passes": 2, "kind": "news"}
                                  for page in pages]}, handle)
         judged, _ = own_clock.judge_run(jobs, own_clock.read_design(design), trials=500)
-        return forty.readers(design, [jobs], judged), judged
+        folders = [jobs]
+        if kept:
+            folders.append(os.path.join(root, "kept"))
+            os.mkdir(folders[-1])
+            kept(Run(folders[-1]))
+        return forty.readers(design, folders, judged), judged
 
 
 class Design(unittest.TestCase):
@@ -104,7 +109,8 @@ class Design(unittest.TestCase):
         self.assertEqual(sorted(row["port"] for row in self.pages), [18200 + number for number in range(40)])
         self.assertEqual({row["kind"] for row in self.pages}, set(KINDS))
         self.assertEqual({(row["passes"], len(row["boxes"])) for row in self.pages}, {(2, 1)})
-        self.assertEqual(self.design["body"]["frozenPage"], {"holdTimers": True})
+        with open(os.path.join(os.path.dirname(HELD_PAGES), "results", "held_pages_own_clock_design.json")) as handle:
+            self.assertEqual(self.design["body"], json.load(handle)["body"])
 
     def test_a_page_is_named_as_its_captures_will_be(self):
         urls = {row["port"]: row["url"] for row in self.pages}
@@ -130,7 +136,74 @@ class Design(unittest.TestCase):
         self.assertEqual(forty.estimate(18100, {18100: 100}), 284)
 
 
+class Gate(unittest.TestCase):
+    def test_a_page_weighs_its_median_capture(self):
+        with tempfile.TemporaryDirectory() as root:
+            run = Run(root)
+            for minutes in (1, 2, 9):
+                run.job("18100", "guidepup", seconds=minutes)
+            self.assertEqual(forty.gate_seconds(root), {18100: 120})
+
+
 class Readers(unittest.TestCase):
+    def test_only_the_captured_page_being_hidden_counts(self):
+        found, _ = read(lambda run: (run.page("1"), run.job("2", "guidepup", held=mark(later_hidden=True))))
+        self.assertEqual(found["readers"]["guidepup"]["captures"], [])
+
+    def test_a_capture_kept_from_the_judge_is_counted_and_marked(self):
+        found, _ = read(lambda run: run.page("1"), pages=("1",),
+                        kept=lambda run: run.job("1", "own", failed=True, box="dropped"))
+        row, = found["readers"]["own"]["captures"]
+        self.assertEqual((row["box"], row["judged"], row["secondTry"], row["kinds"]), ("dropped", False, None, ["failed"]))
+
+    def test_a_job_that_never_started_is_listed_for_its_reader(self):
+        def build(run):
+            run.page("1")
+            folder = os.path.join(run.root, "fj-none")
+            os.makedirs(folder)
+            with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
+                json.dump({"job": "fj-none", "submittedAt": "2026-12-26T11:00:00", "body": {"screenReaderBackend": "own"},
+                           "pages": ["http://pages.test:1/"], "captures": []}, handle)
+
+        found, _ = read(build, pages=("1",))
+        self.assertEqual([one["job"] for one in found["readers"]["own"]["unstartedJobs"]], ["fj-none"])
+        self.assertEqual(found["readers"]["guidepup"]["unstartedJobs"], [])
+
+    def test_a_capture_counted_against_ours_is_not_listed_from(self):
+        def build(run):
+            run.job("1", "guidepup", "a")
+            run.job("1", "guidepup", "a")
+            run.job("1", "own", "a o", held=mark(hidden=True))
+            run.job("1", "own", "a o")
+
+        found, _ = read(build, pages=("1",))
+        self.assertEqual(found["oneSided"], [])
+        self.assertEqual(found["valuesGivenByExactlyTwo"], {"count": 0, "pagesCounted": 0})
+
+    def test_a_page_without_4_counted_captures_is_left_out_of_the_count_of_two(self):
+        def build(run):
+            run.job("1", "guidepup", "a g")
+            run.job("1", "guidepup", "a g")
+            run.job("1", "own", "a")
+
+        found, _ = read(build, pages=("1",))
+        self.assertEqual(found["valuesGivenByExactlyTwo"], {"count": 0, "pagesCounted": 0})
+
+    def test_a_page_with_no_capture_at_all_is_named(self):
+        found, _ = read(lambda run: run.page("1"))
+        self.assertEqual(found["pagesAReaderDidNotRead"], [{"page": "2", "counted": {"guidepup": 0, "own": 0}}])
+
+    def test_a_pair_is_the_two_captures_of_one_pass(self):
+        def build(run):
+            run.job("1", "guidepup", seconds=5)
+            run.job("1", "guidepup", seconds=9)
+            run.job("1", "own", failed=True)
+            run.job("1", "own", seconds=2)
+            run.job("1", "own", failed=True)
+
+        found, _ = read(build, pages=("1",))
+        self.assertEqual(found["savingByKind"]["news"], {"pairs": 1, "guidepup": 540.0, "own": 120.0, "saved": 0.7778})
+
     def test_each_kind_of_trouble_is_counted_against_the_reader_it_happened_to(self):
         def build(run):
             run.job("1", "guidepup", failed=True)

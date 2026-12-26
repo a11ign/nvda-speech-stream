@@ -6,9 +6,10 @@
     python3 -I measure/held_pages/forty_pages.py readers --design FILE --jobs DIR [DIR ...] \\
         --judge measure/results/held_pages_forty.json --out FILE
 
-`judge-design` writes what the judge and `readers` read as --design. It has no statistic: the verdict is own_clock.py's, as merged. `readers` takes the judge's folder first and then any folder
-of captures kept from the judge (a dropped box's), which are counted against their reader and judged nowhere. Its --out
-holds no page text: a value is the judge's number for it.
+`judge-design` writes what the judge and `readers` read as --design. No command has a statistic of its own: the verdict is
+own_clock.py's, as merged. `readers` takes the judge's folder first and then any folder of captures kept from the judge (a
+dropped box's), which are counted against their reader and judged nowhere. Its --out holds no page text: a value is the
+judge's number for it.
 """
 
 import argparse
@@ -136,7 +137,9 @@ def troubles(folders, second_tries):
                 kinds += ["noDocument"] * (record.get("fault") == own_clock.NO_DOCUMENT)
                 if kinds:
                     found.append({"job": capture["job"], "page": capture["page"], "box": capture["box"],
-                                  "backend": capture["backend"], "secondTry": capture["job"] in second_tries,
+                                  "backend": capture["backend"],
+                                  # Only the judge numbers the tries: of a capture kept from it, nobody says.
+                                  "secondTry": capture["job"] in second_tries if folder == folders[0] else None,
                                   "judged": folder == folders[0], "kinds": kinds})
     return found
 
@@ -168,11 +171,12 @@ def given_by_two(boxes):
     return found
 
 
-def one_sided_of(judged_pages, boxes_by_page):
+def one_sided_of(judged_pages, boxes_by_page, asked):
     """(the values both captures of one reader gave and neither of the other, the pages where a reader read nothing)."""
     rows, unread = [], []
-    for page in sorted(boxes_by_page):
-        counted = {backend: sum(len(box[side]) for box in boxes_by_page[page]) for side, backend in enumerate(BACKENDS)}
+    for page in sorted(asked):
+        boxes = boxes_by_page.get(page, [])
+        counted = {backend: sum(len(box[side]) for box in boxes) for side, backend in enumerate(BACKENDS)}
         if not all(counted.values()):
             unread.append({"page": page, "counted": counted})
             continue
@@ -199,13 +203,12 @@ def readers(design_path, folders, judged):
     kinds = {timed_comparison.page_of(row["url"]): row["kind"] for row in read_json(design_path)["pages"]}
     second_tries = {row["job"] for row in judged["captures"] if row["secondTry"]}
     boxes = judged_boxes(folders[0], lambda page: asked[page]["passes"])
-    one_sided, unread = one_sided_of(judged["pages"], boxes)
+    one_sided, unread = one_sided_of(judged["pages"], boxes, asked)
     two = {page: given_by_two(boxes.get(page, [])) for page in asked}
     unstarted = [one for folder in folders for one in repeat_comparison.unstarted_jobs(folder)]
     return {"readers": readers_of(troubles(folders, second_tries), unstarted),
             "oneSided": one_sided,
-            "pagesAReaderDidNotRead": unread + [{"page": page, "counted": {backend: 0 for backend in BACKENDS}}
-                                                for page in sorted(set(asked) - set(boxes))],
+            "pagesAReaderDidNotRead": unread,
             "valuesGivenByExactlyTwo": {"count": sum(one for one in two.values() if one is not None),
                                         "pagesCounted": sum(one is not None for one in two.values())},
             "savingByKind": saved_by_kind(judged["captures"], kinds)}
