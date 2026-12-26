@@ -75,3 +75,56 @@ that cannot end within it; what is dropped is an empty place, named. The 8 is no
 | **no match** | a figure is at or below 1 in 60, and stays so with any single capture left out | not yet: the report names each difference and its cause |
 | **open** | the verdict changes with one capture left out, either way; or a place is empty, a page's hash changed, or a capture has no `timersHeld` mark | not yet: the report names what left it open |
 | **stopped** | the smoke or the first pairs failed | not yet: the report says what failed |
+
+## The first smoke, with worker 0.30.19: a fault of the worker
+
+Written after the design above, which is unchanged. **No page was captured and nothing was judged.** This is not the design's
+outcome `stopped` for the question: the ticket's
+[Decision](https://linear.app/a11ign/issue/A11-986/do-our-nvda-and-guidepup-agree-when-the-held-page-runs-on-its-own)
+(under "Decisions (Owner (Claude, delegated by the chairman), 2026-12-26)") says the fault is the worker's, that A11-988
+(screenreader-worker) repairs it, and that the whole smoke is then repeated with that release, by the same rules.
+
+Box 10, 2026-12-26, 04:46:17Z to 05:21:59Z, `@a11ign/screenreader-worker` 0.30.19 on trial (a11ign `0c3aea87`), our NVDA of run
+51856297007. Pages 18100 and 18114.
+
+| job | backend | hold | 18100 | 18114 |
+|---|---|---|---|---|
+| `fj-20261226T044617Z-02dc85` | guidepup | no | done | done |
+| `fj-20261226T044618Z-28e1eb` | ours | no | done | done |
+| `fj-20261226T044620Z-129299` | guidepup | yes | **void, `ceiling`** | done, not void |
+| `fj-20261226T044621Z-377485` | ours | yes | **void, `ceiling`** | done, not void |
+
+- **In all 8 captures:** `done`, no `reportFocus timed out`, no `NVDA read ""`, no `structure-sweeps-skipped`, 50 transcript
+  lines, a focus walk, headings and links.
+- **Held:** `clock.beforeReadingMs` was 3,000 in all four held captures. On 18100 both backends were void. The clock moved
+  116,000 ms for 115 inputs (guidepup) and 117,000 ms for 116 (ours), 2,000 ms less than owed (3,000 + 1,000 an input) in
+  each. No unprompted change is listed for either of 18100's first two documents.
+- **The cause, as the Decision and A11-988 give it:** the route probe pressed a `target="_blank"` link, the captured page was
+  hidden, and the page clock's move waits on real frames that a hidden page does not get. Both held records of 18100 carry
+  `route timed out after 5000ms`, and neither record without the hold does.
+
+`a11ign-gate-report` (`@a11ign/screenreader-fleet` 0.16.7, baseline `fj-20261224T112912Z-1ac520`) printed the same for each of
+the four jobs:
+
+```text
+captures                 2   baseline   128
+failed                   0   baseline     2
+withStructure            2   baseline   128
+allSweepsSkipped         0   baseline     0
+emptyWithStructure       0   baseline     0
+dialogAtStart            1   baseline     8
+walk endings         {"left-page":1,"cap":1}
+baseline endings     {"left-page":74,"stalled":26,"cap":28}
+CORRECTNESS: ok
+```
+
+It does not read the `void` mark.
+
+**Put back.** Box 10 was deployed without a trial and our NVDA removed, and its drift record re-taken at 05:28:12Z.
+`fleet:status` then read, of the 11 boxes that answered (2 to 5 stay off), box 10 `ready` on `e0750baae1d7c498` and no trial:
+
+```text
+fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3.2; Worker code: e0750baae1d7c498; Display: 1920x1080; all 11 boxes that answered
+```
+
+A guidepup capture of 18106 on it afterwards, `fj-20261226T052900Z-3674b4`, was `done` on that code.
