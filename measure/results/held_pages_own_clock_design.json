@@ -1,0 +1,47 @@
+{
+ "ticket": "A11-986",
+ "worker": "0.30.21",
+ "comparedBuild": 51856297007,
+ "guidepup": "0.41.1",
+ "body": {
+  "reuseScreenReader": false,
+  "probeForms": false,
+  "probeFocus": true,
+  "probeNavigation": true,
+  "probeFocusContext": true,
+  "probeFocusReveal": true,
+  "steps": 50,
+  "frozenPage": {
+   "holdTimers": true
+  }
+ },
+ "pages": [
+  {
+   "port": 18107,
+   "kind": "education",
+   "served": "e58f62ded5c2067bfc9ed958174aa9d8bbab5fd74c03ee193056495e7e635113",
+   "url": "http://pages:18107/",
+   "passes": 4,
+   "boxes": ["a11y-worker-8", "a11y-worker-9"],
+   "firstBackend": ["guidepup", "own"]
+  },
+  {
+   "port": 18164,
+   "kind": "education",
+   "served": "82f909862c6f9bd91589ac6773a1aba41649c008233042e43b8f88a4533ff68f",
+   "url": "http://pages:18164/",
+   "passes": 4,
+   "boxes": ["a11y-worker-10", "a11y-worker-12"],
+   "firstBackend": ["own", "guidepup"]
+  },
+  {
+   "port": 18170,
+   "kind": "commerce",
+   "served": "5945fcad60cf75ad9e3eb325d959c3f3df4fc29dcdbe98ea6771d321b38c29e4",
+   "url": "http://pages:18170/",
+   "passes": 4,
+   "boxes": ["a11y-worker-14", "a11y-worker-16"],
+   "firstBackend": ["guidepup", "own"]
+  }
+ ]
+}

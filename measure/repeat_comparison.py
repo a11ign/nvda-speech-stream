@@ -8,6 +8,8 @@ page text: it stays on the machine and is never committed. The rule below was fi
 
 WHICH CAPTURES COUNT
   A capture is void unless every successful `nvdaStart` mark says `reused: false` and there is one: NVDA was started fresh.
+  A capture whose `timersHeld` mark says `void: true` is void too (A11-986): the worker says its held page did not come to
+  rest. A capture without the mark, or whose mark has no such field, is not void for it.
   A void capture, or one that failed, gets one second try on the same box, whichever backend made it. A second try that is
   void or failed leaves the place empty. Captures of one page, box and backend are taken in order of submission: the first
   --passes of them are the passes, and each later one is the second try of the next place that needs one. A bare or empty
@@ -56,6 +58,12 @@ def nvda_started_fresh(diagnostics):
     return bool(starts) and all(mark.get("reused") is False for mark in starts)
 
 
+def hold_void_reasons(diagnostics):
+    """The reasons of every `timersHeld` mark that says the capture is void, or None where none does."""
+    voided = [mark for mark in diagnostics if mark.get("event") == "timersHeld" and mark.get("void") is True]
+    return [reason for mark in voided for reason in mark.get("voidReasons") or []] if voided else None
+
+
 def met_empty_page(diagnostics):
     """A reload that stayed empty (A11-943), or a route-change probe that read the page and found no link."""
     stayed_empty = any((mark.get("reload") or mark).get("stayedEmpty") for mark in diagnostics if mark.get("event") in RELOAD_MARKS)
@@ -72,6 +80,7 @@ def read_capture(job_dir, manifest, entry):
         **timed_comparison.one_capture(job_dir, {**entry, "box": box}, backend),
         "job": manifest["job"], "page": timed_comparison.page_of(entry["page"]), "box": box, "backend": backend,
         "fresh": nvda_started_fresh(diagnostics), "emptyPage": met_empty_page(diagnostics),
+        "holdVoidReasons": hold_void_reasons(diagnostics),
         "workerCode": (record.get("environment") or {}).get("workerCode"),
     }
 
@@ -102,11 +111,13 @@ def unstarted_jobs(jobs_dir):
 def state_of(capture):
     if not capture["finished"]:
         return "failed"
-    return "counted" if capture["fresh"] else "void"
+    return "counted" if capture["fresh"] and capture["holdVoidReasons"] is None else "void"
 
 
 def may_try_again(capture):
     state = state_of(capture)
+    if capture.get("noSecondTry"):
+        return False
     return state == "void" or (state == "failed" and not capture["emptyPage"])
 
 

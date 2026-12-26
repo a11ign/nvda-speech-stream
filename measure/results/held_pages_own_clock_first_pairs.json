@@ -1,0 +1,529 @@
+{
+ "ticket": "A11-986",
+ "outcome": "not judged",
+ "stoppedAt": "first pairs",
+ "why": "ours failed twice on 18164 (own-nvda-no-document)",
+ "judged": false,
+ "worker": "0.30.20",
+ "firstPairs": [
+  {
+   "page": "18107",
+   "compared": true,
+   "transcriptsEqual": true,
+   "lines": {
+    "own": 48,
+    "guidepup": 48
+   }
+  },
+  {
+   "page": "18164",
+   "compared": false,
+   "transcriptsEqual": null,
+   "lines": {
+    "guidepup": 51
+   }
+  },
+  {
+   "page": "18170",
+   "compared": true,
+   "transcriptsEqual": true,
+   "lines": {
+    "guidepup": 51,
+    "own": 51
+   }
+  }
+ ],
+ "firstCaptures": [
+  {
+   "job": "fj-20261226T073623Z-18e5f5",
+   "submittedAt": "2026-12-26T07:36:23.398Z",
+   "page": "18107",
+   "box": "a11y-worker-8",
+   "backend": "guidepup",
+   "held": true,
+   "status": "done",
+   "seconds": 428.7,
+   "void": false,
+   "voidReasons": [],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 173000,
+    "inputs": 170
+   },
+   "documentHidden": false,
+   "transcriptLines": 48
+  },
+  {
+   "job": "fj-20261226T073625Z-08fbd8",
+   "submittedAt": "2026-12-26T07:36:25.143Z",
+   "page": "18107",
+   "box": "a11y-worker-8",
+   "backend": "own",
+   "held": true,
+   "status": "done",
+   "seconds": 247.2,
+   "void": false,
+   "voidReasons": [],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 173000,
+    "inputs": 170
+   },
+   "documentHidden": false,
+   "transcriptLines": 48
+  },
+  {
+   "job": "fj-20261226T073626Z-3202ff",
+   "submittedAt": "2026-12-26T07:36:26.800Z",
+   "page": "18164",
+   "box": "a11y-worker-10",
+   "backend": "own",
+   "held": true,
+   "status": "failed",
+   "seconds": 64.1,
+   "void": false,
+   "voidReasons": [],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 3000,
+    "inputs": 0
+   },
+   "documentHidden": true,
+   "transcriptLines": 0
+  },
+  {
+   "job": "fj-20261226T073628Z-1f6016",
+   "submittedAt": "2026-12-26T07:36:28.502Z",
+   "page": "18164",
+   "box": "a11y-worker-10",
+   "backend": "guidepup",
+   "held": true,
+   "status": "done",
+   "seconds": 317.0,
+   "void": false,
+   "voidReasons": [],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 125000,
+    "inputs": 122
+   },
+   "documentHidden": false,
+   "transcriptLines": 51
+  },
+  {
+   "job": "fj-20261226T073630Z-037417",
+   "submittedAt": "2026-12-26T07:36:30.055Z",
+   "page": "18170",
+   "box": "a11y-worker-14",
+   "backend": "guidepup",
+   "held": true,
+   "status": "done",
+   "seconds": 395.9,
+   "void": false,
+   "voidReasons": [],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 114000,
+    "inputs": 111
+   },
+   "documentHidden": false,
+   "transcriptLines": 51
+  },
+  {
+   "job": "fj-20261226T073631Z-241047",
+   "submittedAt": "2026-12-26T07:36:31.577Z",
+   "page": "18170",
+   "box": "a11y-worker-14",
+   "backend": "own",
+   "held": true,
+   "status": "done",
+   "seconds": 259.1,
+   "void": false,
+   "voidReasons": [],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 113000,
+    "inputs": 110
+   },
+   "documentHidden": false,
+   "transcriptLines": 51
+  },
+  {
+   "job": "fj-20261226T074904Z-26a034",
+   "submittedAt": "2026-12-26T07:49:04.618Z",
+   "page": "18164",
+   "box": "a11y-worker-10",
+   "backend": "own",
+   "held": true,
+   "status": "failed",
+   "seconds": 64.7,
+   "void": false,
+   "voidReasons": [],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 3000,
+    "inputs": 0
+   },
+   "documentHidden": true,
+   "transcriptLines": 0
+  }
+ ],
+ "failedCaptures": [
+  {
+   "job": "fj-20261226T073626Z-3202ff",
+   "page": "18164",
+   "backend": "own",
+   "box": "a11y-worker-10"
+  },
+  {
+   "job": "fj-20261226T074904Z-26a034",
+   "page": "18164",
+   "backend": "own",
+   "box": "a11y-worker-10"
+  }
+ ],
+ "voidCaptures": [
+  {
+   "job": "fj-20261226T044620Z-129299",
+   "submittedAt": "2026-12-26T04:46:20.297Z",
+   "page": "18100",
+   "box": "a11y-worker-10",
+   "backend": "guidepup",
+   "held": true,
+   "status": "done",
+   "seconds": 321.2,
+   "void": true,
+   "voidReasons": [
+    "ceiling"
+   ],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 116000,
+    "inputs": 115
+   },
+   "documentHidden": null,
+   "transcriptLines": 50
+  },
+  {
+   "job": "fj-20261226T044621Z-377485",
+   "submittedAt": "2026-12-26T04:46:21.887Z",
+   "page": "18100",
+   "box": "a11y-worker-10",
+   "backend": "own",
+   "held": true,
+   "status": "done",
+   "seconds": 182.8,
+   "void": true,
+   "voidReasons": [
+    "ceiling"
+   ],
+   "clock": {
+    "perInputMs": 1000,
+    "beforeReadingMs": 3000,
+    "movedMs": 117000,
+    "inputs": 116
+   },
+   "documentHidden": null,
+   "transcriptLines": 50
+  }
+ ],
+ "smoke": {
+  "0.30.19": [
+   {
+    "job": "fj-20261226T044617Z-02dc85",
+    "submittedAt": "2026-12-26T04:46:17.045Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": false,
+    "status": "done",
+    "seconds": 290.5,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T044617Z-02dc85",
+    "submittedAt": "2026-12-26T04:46:17.045Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": false,
+    "status": "done",
+    "seconds": 350.6,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T044618Z-28e1eb",
+    "submittedAt": "2026-12-26T04:46:18.654Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": false,
+    "status": "done",
+    "seconds": 148.2,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T044618Z-28e1eb",
+    "submittedAt": "2026-12-26T04:46:18.654Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": false,
+    "status": "done",
+    "seconds": 191.4,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T044620Z-129299",
+    "submittedAt": "2026-12-26T04:46:20.297Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": true,
+    "status": "done",
+    "seconds": 321.2,
+    "void": true,
+    "voidReasons": [
+     "ceiling"
+    ],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 116000,
+     "inputs": 115
+    },
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T044620Z-129299",
+    "submittedAt": "2026-12-26T04:46:20.297Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": true,
+    "status": "done",
+    "seconds": 405.4,
+    "void": false,
+    "voidReasons": [],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 164000,
+     "inputs": 161
+    },
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T044621Z-377485",
+    "submittedAt": "2026-12-26T04:46:21.887Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": true,
+    "status": "done",
+    "seconds": 182.8,
+    "void": true,
+    "voidReasons": [
+     "ceiling"
+    ],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 117000,
+     "inputs": 116
+    },
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T044621Z-377485",
+    "submittedAt": "2026-12-26T04:46:21.887Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": true,
+    "status": "done",
+    "seconds": 248.5,
+    "void": false,
+    "voidReasons": [],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 164000,
+     "inputs": 161
+    },
+    "documentHidden": null,
+    "transcriptLines": 50
+   }
+  ],
+  "0.30.20": [
+   {
+    "job": "fj-20261226T065411Z-249fe0",
+    "submittedAt": "2026-12-26T06:54:11.585Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": false,
+    "status": "done",
+    "seconds": 287.1,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T065411Z-249fe0",
+    "submittedAt": "2026-12-26T06:54:11.585Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": false,
+    "status": "done",
+    "seconds": 350.1,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T065413Z-0ae85d",
+    "submittedAt": "2026-12-26T06:54:13.174Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": false,
+    "status": "done",
+    "seconds": 148.7,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T065413Z-0ae85d",
+    "submittedAt": "2026-12-26T06:54:13.174Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": false,
+    "status": "done",
+    "seconds": 191.3,
+    "void": null,
+    "voidReasons": null,
+    "clock": null,
+    "documentHidden": null,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T065414Z-32e670",
+    "submittedAt": "2026-12-26T06:54:14.814Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": true,
+    "status": "done",
+    "seconds": 315.9,
+    "void": false,
+    "voidReasons": [],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 118000,
+     "inputs": 115
+    },
+    "documentHidden": false,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T065414Z-32e670",
+    "submittedAt": "2026-12-26T06:54:14.814Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "guidepup",
+    "held": true,
+    "status": "done",
+    "seconds": 403.2,
+    "void": false,
+    "voidReasons": [],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 164000,
+     "inputs": 161
+    },
+    "documentHidden": false,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T065416Z-163994",
+    "submittedAt": "2026-12-26T06:54:16.355Z",
+    "page": "18100",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": true,
+    "status": "done",
+    "seconds": 174.3,
+    "void": false,
+    "voidReasons": [],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 118000,
+     "inputs": 115
+    },
+    "documentHidden": false,
+    "transcriptLines": 50
+   },
+   {
+    "job": "fj-20261226T065416Z-163994",
+    "submittedAt": "2026-12-26T06:54:16.355Z",
+    "page": "18114",
+    "box": "a11y-worker-10",
+    "backend": "own",
+    "held": true,
+    "status": "done",
+    "seconds": 249.4,
+    "void": false,
+    "voidReasons": [],
+    "clock": {
+     "perInputMs": 1000,
+     "beforeReadingMs": 3000,
+     "movedMs": 164000,
+     "inputs": 161
+    },
+    "documentHidden": false,
+    "transcriptLines": 50
+   }
+  ]
+ },
+ "waitingOn": "A11-990"
+}
