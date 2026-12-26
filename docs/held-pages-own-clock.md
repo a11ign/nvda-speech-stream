@@ -128,3 +128,10 @@ fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3
 ```
 
 A guidepup capture of 18106 on it afterwards, `fj-20261226T052900Z-3674b4`, was `done` on that code.
+
+## The version from here on: 0.30.20
+
+Written before the first job with it. A11-988 is released as `@a11ign/screenreader-worker` 0.30.20
+(screenreader-worker #227), and by the Decision above **0.30.20 takes the place of 0.30.19 in the design**, for the smoke and
+for every compared capture; `worker` in the design file says so. Nothing else in the design changes: the pages, the boxes,
+the rule, the smoke's rules and the outcomes are as committed first. The 2 hours of boxes start again with this smoke.
