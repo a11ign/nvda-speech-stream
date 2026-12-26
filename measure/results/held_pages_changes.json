@@ -1,0 +1,333 @@
+{
+ "18106": {
+  "guidepup": {
+   "captures": 4,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 0,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     0,
+     0
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     0,
+     0
+    ]
+   },
+   "withoutTheMark": 0
+  },
+  "own": {
+   "captures": 4,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 0,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     0,
+     0
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     0,
+     0
+    ]
+   },
+   "withoutTheMark": 0
+  }
+ },
+ "18107": {
+  "guidepup": {
+   "captures": 6,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 6,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     21,
+     67
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     0,
+     46
+    ]
+   },
+   "withoutTheMark": 0
+  },
+  "own": {
+   "captures": 6,
+   "capturesByTextElement": {
+    "span.fade-text.visible": 6
+   },
+   "capturesWithAChange": 6,
+   "capturesWithATextChange": 6,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     188,
+     204
+    ],
+    "text": [
+     1,
+     1
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     164,
+     180
+    ]
+   },
+   "withoutTheMark": 0
+  }
+ },
+ "18142": {
+  "guidepup": {
+   "captures": 4,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 4,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     26,
+     26
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     6,
+     6
+    ]
+   },
+   "withoutTheMark": 0
+  },
+  "own": {
+   "captures": 4,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 4,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     41,
+     41
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     21,
+     21
+    ]
+   },
+   "withoutTheMark": 0
+  }
+ },
+ "18153": {
+  "guidepup": {
+   "captures": 6,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 0,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     0,
+     0
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     0,
+     0
+    ]
+   },
+   "withoutTheMark": 0
+  },
+  "own": {
+   "captures": 6,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 6,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     4,
+     28
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     0,
+     4
+    ]
+   },
+   "withoutTheMark": 0
+  }
+ },
+ "18164": {
+  "guidepup": {
+   "captures": 6,
+   "capturesByTextElement": {
+    "span#typedText.typed": 1
+   },
+   "capturesWithAChange": 6,
+   "capturesWithATextChange": 1,
+   "capturesWithATextChangeBeforeReadEnded": 1,
+   "perCapture": {
+    "changes": [
+     45,
+     50
+    ],
+    "text": [
+     0,
+     5
+    ],
+    "textBeforeReadEnded": [
+     0,
+     5
+    ],
+    "unlisted": [
+     25,
+     30
+    ]
+   },
+   "withoutTheMark": 0
+  },
+  "own": {
+   "captures": 6,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 6,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     55,
+     57
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     25,
+     25
+    ]
+   },
+   "withoutTheMark": 0
+  }
+ },
+ "18170": {
+  "guidepup": {
+   "captures": 6,
+   "capturesByTextElement": {
+    "section": 1,
+    "section.flex.flex-wrap.w-60.justify-start.items-start.z-0.mw-calc": 1
+   },
+   "capturesWithAChange": 6,
+   "capturesWithATextChange": 1,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     4,
+     7332
+    ],
+    "text": [
+     0,
+     20
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     0,
+     7308
+    ]
+   },
+   "withoutTheMark": 0
+  },
+  "own": {
+   "captures": 6,
+   "capturesByTextElement": {},
+   "capturesWithAChange": 6,
+   "capturesWithATextChange": 0,
+   "capturesWithATextChangeBeforeReadEnded": 0,
+   "perCapture": {
+    "changes": [
+     61,
+     71
+    ],
+    "text": [
+     0,
+     0
+    ],
+    "textBeforeReadEnded": [
+     0,
+     0
+    ],
+    "unlisted": [
+     41,
+     41
+    ]
+   },
+   "withoutTheMark": 0
+  }
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "ticket": "A11-974",
+ "worker": "0.30.17",
+ "comparedBuild": 51856297007,
+ "guidepup": "0.41.1",
+ "body": {
+  "reuseScreenReader": false,
+  "probeForms": false,
+  "probeFocus": true,
+  "probeNavigation": true,
+  "probeFocusContext": true,
+  "probeFocusReveal": true,
+  "steps": 50,
+  "frozenPage": {
+   "holdTimers": true
+  }
+ },
+ "pages": [
+  {
+   "port": 18164,
+   "group": "moving",
+   "kind": "education",
+   "served": "82f909862c6f9bd91589ac6773a1aba41649c008233042e43b8f88a4533ff68f",
+   "url": "http://pages:18164/",
+   "passes": 6,
+   "box": "a11y-worker-10",
+   "firstBackend": "guidepup"
+  },
+  {
+   "port": 18107,
+   "group": "moving",
+   "kind": "education",
+   "served": "e58f62ded5c2067bfc9ed958174aa9d8bbab5fd74c03ee193056495e7e635113",
+   "url": "http://pages:18107/",
+   "passes": 6,
+   "box": "a11y-worker-8",
+   "firstBackend": "own"
+  },
+  {
+   "port": 18153,
+   "group": "moving",
+   "kind": "gov",
+   "served": "0d659f261d180211ed4dca067c1ae8dc060324061962e31ccf9434aae8191e23",
+   "url": "http://pages:18153/",
+   "passes": 6,
+   "box": "a11y-worker-9",
+   "firstBackend": "guidepup"
+  },
+  {
+   "port": 18170,
+   "group": "moving",
+   "kind": "commerce",
+   "served": "5945fcad60cf75ad9e3eb325d959c3f3df4fc29dcdbe98ea6771d321b38c29e4",
+   "url": "http://pages:18170/",
+   "passes": 6,
+   "box": "a11y-worker-14",
+   "firstBackend": "own"
+  },
+  {
+   "port": 18106,
+   "group": "guard",
+   "kind": "education",
+   "served": "c187f6e865aeb94325926acedfea3aa899b8873a26a68e0cd6f1a4a83fd5a58b",
+   "url": "http://pages:18106/",
+   "passes": 4,
+   "box": "a11y-worker-16",
+   "firstBackend": "guidepup"
+  },
+  {
+   "port": 18142,
+   "group": "guard",
+   "kind": "commerce",
+   "served": "1cda8dbb84ca33dcaea006eafae1ebc9a774b87a26840df2115785d3fce7b2b6",
+   "url": "http://pages:18142/",
+   "passes": 4,
+   "box": "a11y-worker-12",
+   "firstBackend": "own"
+  }
+ ]
+}
