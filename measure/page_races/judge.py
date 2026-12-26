@@ -25,16 +25,7 @@ SAVING_AIM = 0.40
 NEXT_FOCUS, HEADING = "interaction.routeChange.nextFocusAfter", "interaction.routeChange.headingAfter"
 SKIP_LINK, DOCUMENT_NAME_END, CAROUSEL = "Skip to main content", "document, read only", "Front page carousel"
 NO_DOCUMENT_FAULT = "NVDA has no document"
-
-
-def mark_of(diagnostics, event):
-    return next((mark for mark in diagnostics if mark.get("event") == event), None)
-
-
-def captures_of(jobs_dir):
-    """[(capture, its diagnostics)], in order of submission."""
-    return [(repeat_comparison.read_capture(job_dir, manifest, entry), timed_comparison.record_of(job_dir, entry).get("diagnostics") or [])
-            for manifest, job_dir in repeat_comparison.manifests_of(jobs_dir) for entry in manifest["captures"]]
+MOVES_FOCUS = ("tab", "shift+tab", "enter", "space", "escape")
 
 
 def has_skip_or_document(capture):
@@ -48,45 +39,54 @@ def has_carousel(capture):
 
 def document_explained(capture, diagnostics):
     """A ready buffer as the quiet wait ended, or a mark or fault that says why there is none."""
-    if (mark_of(diagnostics, "bufferQuiet") or {}).get("buffer") == "ready":
+    if (causes.mark_of(diagnostics, "bufferQuiet") or {}).get("buffer") == "ready":
         return True
-    if (mark_of(diagnostics, "documentFocus") or {}).get("ended") in ("none", "none, in the page"):
+    if (causes.mark_of(diagnostics, "documentFocus") or {}).get("ended") in ("none", "none, in the page"):
         return True
     return NO_DOCUMENT_FAULT in str(capture["failure"])
 
 
 def new_document_before_tab(diagnostics):
     """The worker saw the page replaced and its new document ready before it sent the Tab, and NVDA's record agrees."""
-    route = mark_of(diagnostics, "routeDocument") or {}
-    record = mark_of(diagnostics, "ownNvdaRecord")
+    route = causes.mark_of(diagnostics, "routeDocument") or {}
+    record = causes.mark_of(diagnostics, "ownNvdaRecord")
     heard = causes.route_of(record) if record else None
     return bool(route.get("replaced") and route.get("endedBy") in ("complete", "ready") and heard and heard["documentBeforeTabRan"])
 
 
 def late_escape_focuses(record):
-    """How many times a focus that followed an Escape of ours was run after the Control+Home that came next."""
+    """How many times a focus that followed an Escape of ours was run after the Control+Home that came next: in that key's
+    step, or in the step of the key after it where that key moves no focus of its own."""
     steps = record["steps"]
     found = 0
     for index in range(len(steps) - 1):
         if (steps[index]["key"].lower(), steps[index + 1]["key"].lower()) != ("escape", "control+home"):
             continue
-        after = steps[index + 1]["utterances"] + causes.late_after(record, index + 1)
+        after = []
+        for later in range(index + 1, min(index + 3, len(steps))):
+            if later > index + 1 and steps[later]["key"].lower() in MOVES_FOCUS:
+                break
+            after += steps[later]["utterances"] + causes.late_after(record, later)
         found += any(causes.is_focus(one) for one in after)
     return found
 
 
-def no_focus_after_control_home(diagnostics):
-    record = mark_of(diagnostics, "ownNvdaRecord")
-    return bool(record) and late_escape_focuses(record) == 0
+def focus_ran_before_control_home(diagnostics):
+    """The route probe's Escape was answered by a focus, NVDA ran it before the Control+Home, and no later one came."""
+    record = causes.mark_of(diagnostics, "ownNvdaRecord")
+    answered = causes.escape_of(record) if record else None
+    return bool(answered and answered["focusBeforeControlHomeRan"]) and late_escape_focuses(record) == 0
 
 
-def mechanism(ours, wanted, bad_value, held):
-    """Gone: none of our counted captures holds the value, every one shows the order that prevents it, and none is missing."""
+def mechanism(ours, wanted, field, bad_value, held):
+    """Gone: none of our counted captures holds the value, every one has the field and shows the order that prevents it, and
+    none is missing."""
     counted = [(capture, diagnostics) for capture, diagnostics in ours if repeat_comparison.state_of(capture) == "counted"]
     holding = sum(bad_value(capture) for capture, _ in counted)
     in_order = sum(held(diagnostics) for _, diagnostics in counted)
+    with_field = sum(capture["parts"].get(field) is not None for capture, _ in counted)
     return {"captures": len(counted), "holdingTheValue": holding, "mechanismHeld": in_order,
-            "gone": len(counted) >= wanted and holding == 0 and in_order == len(counted)}
+            "gone": len(counted) >= wanted and holding == 0 and in_order == with_field == len(counted)}
 
 
 def document_mechanism(ours):
@@ -95,11 +95,21 @@ def document_mechanism(ours):
     return {"captures": len(ours), "unexplained": unexplained, "gone": bool(ours) and not unexplained}
 
 
+def mechanisms(ours, of_page, wanted):
+    """Whether each of the three differences is gone, by the design's table."""
+    return {
+        "noDocument": document_mechanism(ours),
+        "18102": mechanism(of_page.get("18102", []), wanted.get("18102", 0), NEXT_FOCUS, has_skip_or_document, new_document_before_tab),
+        "18104": mechanism(of_page.get("18104", []), wanted.get("18104", 0), HEADING, has_carousel,
+                           focus_ran_before_control_home),
+    }
+
+
 def asked_again(ours):
     """What NVDA answered each time it was asked for its focus again: no object's name, which can be page text."""
     found = []
     for capture, diagnostics in ours:
-        mark = mark_of(diagnostics, "documentFocus")
+        mark = causes.mark_of(diagnostics, "documentFocus")
         if not mark or not mark.get("asked"):
             continue
         answers = [{"inDocument": one.get("inDocument"), "role": (one.get("source") or {}).get("role"),
@@ -120,8 +130,8 @@ def escape_spans(record):
 def wait_cost(ours):
     """What the wait for the new document and the Escapes' waits cost one page, over our counted captures of it."""
     counted = [diagnostics for capture, diagnostics in ours if repeat_comparison.state_of(capture) == "counted"]
-    routes = [mark for mark in (mark_of(one, "routeDocument") for one in counted) if mark]
-    escapes = [escape_spans(record) for record in (mark_of(one, "ownNvdaRecord") for one in counted) if record]
+    routes = [mark for mark in (causes.mark_of(one, "routeDocument") for one in counted) if mark]
+    escapes = [escape_spans(record) for record in (causes.mark_of(one, "ownNvdaRecord") for one in counted) if record]
     ends = [mark.get("endedBy") or "noWait" for mark in routes]
     return {
         "captures": len(counted),
@@ -137,7 +147,7 @@ def judge(jobs_dir, design_path, trials=together.TRIALS):
     with open(design_path, encoding="utf-8") as handle:
         design = json.load(handle)
     wanted = together.design_passes(design_path)
-    found = captures_of(jobs_dir)
+    found = causes.captures_of([jobs_dir])
     captures = [capture for capture, _ in found]
     result, _, boxes = together.judge(captures, 2, lambda page: wanted[page] // 2)
     tables = {page: together.tables_of(boxes[page]) for page in result["pages"]}
@@ -154,11 +164,7 @@ def judge(jobs_dir, design_path, trials=together.TRIALS):
         "saving": saving,
         "savingAim": SAVING_AIM,
         "savingMet": saving["overall"] is not None and saving["overall"] >= SAVING_AIM,
-        "mechanisms": {
-            "noDocument": document_mechanism(ours),
-            "18102": mechanism(of_page.get("18102", []), wanted.get("18102", 0), has_skip_or_document, new_document_before_tab),
-            "18104": mechanism(of_page.get("18104", []), wanted.get("18104", 0), has_carousel, no_focus_after_control_home),
-        },
+        "mechanisms": mechanisms(ours, of_page, wanted),
         "askedAgain": asked_again(ours),
         "waitCost": {page: wait_cost(rows) for page, rows in sorted(of_page.items())},
         "captures": result["captures"],
