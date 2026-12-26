@@ -1,0 +1,700 @@
+{
+ "body": {
+  "frozenPage": {
+   "holdTimers": true
+  },
+  "probeFocus": true,
+  "probeFocusContext": true,
+  "probeFocusReveal": true,
+  "probeForms": false,
+  "probeNavigation": true,
+  "reuseScreenReader": false,
+  "steps": 50
+ },
+ "comparedBuild": 51856297007,
+ "guidepup": "0.41.1",
+ "pages": [
+  {
+   "boxes": [
+    "a11y-worker-6"
+   ],
+   "estimatedSeconds": 3120,
+   "kind": "news",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18116,
+   "served": "06831594a605fe2f28513e775360d69d23f495123e6bdb0abea19dd9f3e33e80",
+   "url": "http://pages:18116/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-6"
+   ],
+   "estimatedSeconds": 908,
+   "kind": "education",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18108,
+   "served": "33a0b857d39ac837c1a719f3045b646034e9b913d153f7307398ee4cf6c70471",
+   "url": "http://pages:18108/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-6"
+   ],
+   "estimatedSeconds": 783,
+   "kind": "news",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18118,
+   "served": "58245bc9073a80d0c683cd8bbffa5af69be77482b7d3032ee28c6bdf4ce9436f",
+   "url": "http://pages:18118/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-6"
+   ],
+   "estimatedSeconds": 563,
+   "kind": "app-like",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18181,
+   "served": "fac8d502093a810c94ad26e3e133e9073e6f4a300bbab70382df08268f7327c9",
+   "url": "http://pages:18181/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-7"
+   ],
+   "estimatedSeconds": 1414,
+   "kind": "commerce",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18166,
+   "served": "72dad12bf74ad5b47ce5b3e12ab4e40f791845e27f967f0f9dd5855fb84237bc",
+   "url": "http://pages:18166/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-7"
+   ],
+   "estimatedSeconds": 1173,
+   "kind": "app-like",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18123,
+   "served": "f9b16833abcc4c0696b7fe72f25bc1d7d977f895e27b6c6f5cd7d31fc5c96fee",
+   "url": "http://pages:18123/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-7"
+   ],
+   "estimatedSeconds": 1076,
+   "kind": "education",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18109,
+   "served": "f5a1d51879698526b4d139ebc65b79bbba34cca5ea1bfecaa3ebce6740842074",
+   "url": "http://pages:18109/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-7"
+   ],
+   "estimatedSeconds": 810,
+   "kind": "app-like",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18120,
+   "served": "f9fa494f088fb1c114fc84476611a025837454780acfdf20e4717ba0175691bd",
+   "url": "http://pages:18120/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-7"
+   ],
+   "estimatedSeconds": 693,
+   "kind": "commerce",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18140,
+   "served": "e7da55b7ed4e9b9480396ea99aac866b036b6b811901d482c920d75068851551",
+   "url": "http://pages:18140/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-8"
+   ],
+   "estimatedSeconds": 1398,
+   "kind": "news",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18176,
+   "served": "a85c6b9565cf4c4b843ba0ef3b396b4d136b262f4ffe78ff31d528d5ba1df6df",
+   "url": "http://pages:18176/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-8"
+   ],
+   "estimatedSeconds": 1222,
+   "kind": "news",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18115,
+   "served": "42a008bba25b690f5b03b569a9d344bef7f89ea117c9b7f6d041fd64ce5cca51",
+   "url": "http://pages:18115/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-8"
+   ],
+   "estimatedSeconds": 935,
+   "kind": "gov",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18101,
+   "served": "45c783e3db0f8e50e059aee4a376d018be8ad3f2755a3f28367756b3f4abce14",
+   "url": "http://pages:18101/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-8"
+   ],
+   "estimatedSeconds": 847,
+   "kind": "gov",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18125,
+   "served": "3879e33ab87fd85fe1a326a9c2db6968bc2c76bb4b567afc3821b664ac916b83",
+   "url": "http://pages:18125/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-8"
+   ],
+   "estimatedSeconds": 764,
+   "kind": "app-like",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18180,
+   "served": "c4e151217a28050aed54d021ba99f4db6297cd14bf57612c4650cc0256707b09",
+   "url": "http://pages:18180/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-9"
+   ],
+   "estimatedSeconds": 1395,
+   "kind": "gov",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18128,
+   "served": "b7e3f9dec906c1d3bfa4ea547fc9de91c5d984e258554b0bd36f4590dcadf862",
+   "url": "http://pages:18128/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-9"
+   ],
+   "estimatedSeconds": 1230,
+   "kind": "commerce",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18141,
+   "served": "194d43f5c9bae20c6b19665a70fc2a96442ac91f0c400734030ab03c05fb34a9",
+   "url": "http://pages:18141/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-9"
+   ],
+   "estimatedSeconds": 909,
+   "kind": "education",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18133,
+   "served": "06f317f4b936864056ec3a5b9d92e59d3e77a85974ef99b658b4997482930afc",
+   "url": "http://pages:18133/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-9"
+   ],
+   "estimatedSeconds": 856,
+   "kind": "education",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18110,
+   "served": "5bbcb1c8d1ef9cbc028f1bf0034dab7b0ab190afd4eae37e9cd651ce5591bebf",
+   "url": "http://pages:18110/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-9"
+   ],
+   "estimatedSeconds": 773,
+   "kind": "gov",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18158,
+   "served": "38c4f250cda999a5f70417d190212bb92c9b205277266c447414dd545b5d864c",
+   "url": "http://pages:18158/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-9"
+   ],
+   "estimatedSeconds": 501,
+   "kind": "gov",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18105,
+   "served": "719a620c3933d15b15c62f0ec6aeac40aacddf92b063f9cfce0f514b21ac3b16",
+   "url": "http://pages:18105/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-10"
+   ],
+   "estimatedSeconds": 1365,
+   "kind": "app-like",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18149,
+   "served": "a76e771728f5c25a4bf5208373ea976483bea25967f63442802ec9027713de21",
+   "url": "http://pages:18149/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-10"
+   ],
+   "estimatedSeconds": 1235,
+   "kind": "app-like",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18148,
+   "served": "ed36474d226635710e7cc68e664af276c2029e189c29cc02588491a46c1aa026",
+   "url": "http://pages:18148/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-10"
+   ],
+   "estimatedSeconds": 1018,
+   "kind": "app-like",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18122,
+   "served": "b6f0fc08268746bc12790ba1931dd4dd5f1a6e7d98bf98ef3b53b4f7a6298530",
+   "url": "http://pages:18122/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-10"
+   ],
+   "estimatedSeconds": 815,
+   "kind": "app-like",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18124,
+   "served": "df55aa9ba08755bcdc5e2558bb7da21a3675303e2721d6f68d24538bfc9715dc",
+   "url": "http://pages:18124/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-10"
+   ],
+   "estimatedSeconds": 758,
+   "kind": "education",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18134,
+   "served": "7c2bb627331b794e36ff5313b55e725ea6a5c2cfc724e196b02d1ec3a98958ba",
+   "url": "http://pages:18134/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-11"
+   ],
+   "estimatedSeconds": 1358,
+   "kind": "commerce",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18112,
+   "served": "4bd22b1af843668c0df019fa1f45c0b182ca479ca58c1228cb6492d26c25b2cc",
+   "url": "http://pages:18112/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-11"
+   ],
+   "estimatedSeconds": 1255,
+   "kind": "news",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18173,
+   "served": "4555d80a0f19fb391deefafd379092ac5c5942b2eb133defbb3fb3945ce13bb6",
+   "url": "http://pages:18173/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-11"
+   ],
+   "estimatedSeconds": 988,
+   "kind": "gov",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18130,
+   "served": "19c2d1a3161fcbde9cae727937444848e21c43b48cd68b73cae1c2bec8ad33d0",
+   "url": "http://pages:18130/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-11"
+   ],
+   "estimatedSeconds": 830,
+   "kind": "gov",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18100,
+   "served": "d7648829ea89528c8794adbdf75444e685119765c69078fb7524e14962955f83",
+   "url": "http://pages:18100/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-11"
+   ],
+   "estimatedSeconds": 759,
+   "kind": "app-like",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18121,
+   "served": "8a83c03acc0a539a92833721007d8df3912e5e5d4d67547b5b60caf81582b4e6",
+   "url": "http://pages:18121/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-12"
+   ],
+   "estimatedSeconds": 1327,
+   "kind": "education",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18160,
+   "served": "7faf914ad6a62d246765752a44e32e1e86f702c94d505fad11b16059f6651229",
+   "url": "http://pages:18160/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-12"
+   ],
+   "estimatedSeconds": 1261,
+   "kind": "commerce",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18114,
+   "served": "65f9d73fa7606239dd35d8f26bc3f3e86b6521962f4d2a8d0c5d94b39ad8660b",
+   "url": "http://pages:18114/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-12"
+   ],
+   "estimatedSeconds": 1027,
+   "kind": "gov",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18129,
+   "served": "4ecd17898aa455798e290bee72949d38b64bb790b4ee33b2694b44440f74d6ec",
+   "url": "http://pages:18129/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-12"
+   ],
+   "estimatedSeconds": 822,
+   "kind": "education",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18111,
+   "served": "ef4fe56e4402de4df3632456245599eebd8b6825a2f8f9c26743dcf0f4bce4d1",
+   "url": "http://pages:18111/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-12"
+   ],
+   "estimatedSeconds": 756,
+   "kind": "gov",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18157,
+   "served": "d8c997c63cb517ac057f81396b7d06e0bc3621177a0ca53931565e4b0714ecfa",
+   "url": "http://pages:18157/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-13"
+   ],
+   "estimatedSeconds": 1309,
+   "kind": "commerce",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18139,
+   "served": "62f5373f0979ed32a37ca89e45bde0f329e7eb42b06ce618cbc85372f25ab69a",
+   "url": "http://pages:18139/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-13"
+   ],
+   "estimatedSeconds": 1273,
+   "kind": "gov",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18156,
+   "served": "bd8a9bb4ed58ccc4442494cc7de52ac4faf284815e2d70ecf56efc481a362eb3",
+   "url": "http://pages:18156/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-13"
+   ],
+   "estimatedSeconds": 1168,
+   "kind": "gov",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18132,
+   "served": "078ed7a9eccda29fb272bca11f4ab73de82f5721a57c989109c79663c6e9129d",
+   "url": "http://pages:18132/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-13"
+   ],
+   "estimatedSeconds": 807,
+   "kind": "gov",
+   "order": [
+    "own",
+    "guidepup",
+    "guidepup",
+    "own"
+   ],
+   "passes": 2,
+   "port": 18131,
+   "served": "d68e63e98a769d740db80951b57d5a06cb4479597db57769a1541ee9ced02088",
+   "url": "http://pages:18131/"
+  },
+  {
+   "boxes": [
+    "a11y-worker-13"
+   ],
+   "estimatedSeconds": 681,
+   "kind": "app-like",
+   "order": [
+    "guidepup",
+    "own",
+    "own",
+    "guidepup"
+   ],
+   "passes": 2,
+   "port": 18179,
+   "served": "cc3730973000159d1262bac031f1f2d596bc2792e9ee0581cced6dd2e56ca0e6",
+   "url": "http://pages:18179/"
+  }
+ ],
+ "ticket": "A11-1005",
+ "worker": "0.30.21"
+}
