@@ -126,6 +126,8 @@ export type Trigger =
 
 /** The mode NVDA is in, read from its state. `null` where the focus has no ready document. */
 export type NvdaMode = "browse" | "focus" | null;
+/** What NVDA reads the focused document through (A11-1046). `null` where there is no document or it is neither. */
+export type DocumentApi = "virtualBuffer" | "uia" | null;
 
 export interface SpeechCommand {
   command: string;
@@ -155,7 +157,7 @@ export type StreamEvent =
   /** NVDA has run one of its events (`gainFocus`, `valueChange`, ...) on the object. */
   | (Base & { type: "event"; name: string; source: SourceObject })
   /** The focused document's buffer changed. `ready` is NVDA's `isReady and not isLoading`; `document` numbers each document. */
-  | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null; mode: NvdaMode })
+  | (Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null; mode: NvdaMode; api?: DocumentApi })
   /**
    * NVDA updated a buffer, the text changed or not; `count` is its updates so far. Updates under 20 ms apart are one event.
    * `ms` is what reading the newest one took, and `null` with `bufferRecording` off, when nothing of it is read.
@@ -172,7 +174,7 @@ export type StreamEvent =
   /** The synthesiser was handed an utterance that ends at these indexes, and later said it reached one. */
   | (Base & { type: "synthSpeak"; indexes: number[] })
   | (Base & { type: "index"; index: number })
-  | (Base & { type: "pong"; id: number; mode: NvdaMode })
+  | (Base & { type: "pong"; id: number; mode: NvdaMode; api?: DocumentApi })
   | (Base & { type: "settled"; after: number | null })
   | (Base & { type: "idle"; after: number | null; commandId: number | null; settleMs: number })
   | (Base & { type: "audioDone" })
