@@ -1,0 +1,307 @@
+{
+ "body": {
+  "frozenPage": {
+   "holdTimers": true
+  },
+  "probeFocus": true,
+  "probeFocusContext": true,
+  "probeFocusReveal": true,
+  "probeForms": false,
+  "probeNavigation": true,
+  "reuseScreenReader": false,
+  "steps": 50
+ },
+ "boxes": [
+  "a11y-worker-6",
+  "a11y-worker-8",
+  "a11y-worker-9",
+  "a11y-worker-10",
+  "a11y-worker-11",
+  "a11y-worker-12",
+  "a11y-worker-13",
+  "a11y-worker-14",
+  "a11y-worker-15",
+  "a11y-worker-16"
+ ],
+ "comparedBuild": 51856297007,
+ "pages": [
+  {
+   "port": 18114,
+   "served": "65f9d73fa7606239dd35d8f26bc3f3e86b6521962f4d2a8d0c5d94b39ad8660b",
+   "url": "http://pages:18114/"
+  },
+  {
+   "port": 18122,
+   "served": "b6f0fc08268746bc12790ba1931dd4dd5f1a6e7d98bf98ef3b53b4f7a6298530",
+   "url": "http://pages:18122/"
+  },
+  {
+   "port": 18123,
+   "served": "f9b16833abcc4c0696b7fe72f25bc1d7d977f895e27b6c6f5cd7d31fc5c96fee",
+   "url": "http://pages:18123/"
+  },
+  {
+   "port": 18157,
+   "served": "d8c997c63cb517ac057f81396b7d06e0bc3621177a0ca53931565e4b0714ecfa",
+   "url": "http://pages:18157/"
+  },
+  {
+   "port": 18176,
+   "served": "a85c6b9565cf4c4b843ba0ef3b396b4d136b262f4ffe78ff31d528d5ba1df6df",
+   "url": "http://pages:18176/"
+  }
+ ],
+ "pairs": [
+  {
+   "box": "a11y-worker-6",
+   "first": "guidepup",
+   "port": 18114,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-8",
+   "first": "guidepup",
+   "port": 18122,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-9",
+   "first": "guidepup",
+   "port": 18123,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-10",
+   "first": "guidepup",
+   "port": 18176,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-11",
+   "first": "guidepup",
+   "port": 18176,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-12",
+   "first": "guidepup",
+   "port": 18114,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-13",
+   "first": "own",
+   "port": 18123,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-14",
+   "first": "guidepup",
+   "port": 18123,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-15",
+   "first": "guidepup",
+   "port": 18157,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-16",
+   "first": "guidepup",
+   "port": 18176,
+   "turn": 1
+  },
+  {
+   "box": "a11y-worker-6",
+   "first": "own",
+   "port": 18122,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-8",
+   "first": "own",
+   "port": 18123,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-9",
+   "first": "own",
+   "port": 18176,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-10",
+   "first": "own",
+   "port": 18114,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-11",
+   "first": "own",
+   "port": 18114,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-12",
+   "first": "own",
+   "port": 18122,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-13",
+   "first": "guidepup",
+   "port": 18157,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-14",
+   "first": "own",
+   "port": 18157,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-15",
+   "first": "own",
+   "port": 18176,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-16",
+   "first": "own",
+   "port": 18122,
+   "turn": 2
+  },
+  {
+   "box": "a11y-worker-6",
+   "first": "guidepup",
+   "port": 18123,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-8",
+   "first": "guidepup",
+   "port": 18157,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-9",
+   "first": "guidepup",
+   "port": 18114,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-10",
+   "first": "guidepup",
+   "port": 18122,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-11",
+   "first": "guidepup",
+   "port": 18122,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-12",
+   "first": "guidepup",
+   "port": 18157,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-13",
+   "first": "own",
+   "port": 18176,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-14",
+   "first": "guidepup",
+   "port": 18176,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-15",
+   "first": "guidepup",
+   "port": 18122,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-16",
+   "first": "guidepup",
+   "port": 18123,
+   "turn": 3
+  },
+  {
+   "box": "a11y-worker-6",
+   "first": "own",
+   "port": 18157,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-8",
+   "first": "own",
+   "port": 18114,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-9",
+   "first": "own",
+   "port": 18122,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-10",
+   "first": "own",
+   "port": 18123,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-11",
+   "first": "own",
+   "port": 18157,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-12",
+   "first": "own",
+   "port": 18176,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-13",
+   "first": "guidepup",
+   "port": 18114,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-14",
+   "first": "own",
+   "port": 18114,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-15",
+   "first": "own",
+   "port": 18123,
+   "turn": 4
+  },
+  {
+   "box": "a11y-worker-16",
+   "first": "own",
+   "port": 18157,
+   "turn": 4
+  }
+ ],
+ "rule": [
+  "The value is the recorded `announced`, cut to its first 60 characters. An empty string is a value. A capture with no `announced` (probe skipped or in error), or one that failed or was void, gives no value.",
+  "Page test: Fisher's exact test, two-sided, on the table reader by value with as many columns as there are values. p is the sum of the probabilities of every table with the same margins that is no more probable than the observed one.",
+  "Pooled test: the statistic is the sum over pages and values of (guidepup's count - ours)^2 / (both counts). The two readers are swapped within each pair, so within page and box. All swaps are counted exactly, page by page, and the five distributions combined. A pair with one value missing is left out of this test and stays in the page test.",
+  "Answer: `same draw` when the pooled p is above 0.05 and no page's p is below 0.01. Otherwise `differs`, naming each page below 0.01. If there is none, say `no single page below 0.01` and name the page that adds most to the statistic.",
+  "Too few: a page with fewer than 6 values from either reader is named as `too few` beside the answer.",
+  "Fixed second reading: the same two tests with timed-out activations taken out as no value. It does not change the answer. If it would give another one, the answer line says so."
+ ],
+ "ticket": "A11-1035",
+ "trialCore": "bec407aaf5a0923bccb845ffa3b05acccd55d080",
+ "worker": "0.30.25"
+}
