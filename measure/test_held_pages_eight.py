@@ -24,7 +24,7 @@ class Run:
         os.makedirs(root)
 
     def job(self, port, backend, announced="x", box="real-box", seconds=None, names=(), links=(), first="a",
-            replaced=False, failed=False, name=None):
+            replaced=False, failed=False, name=None, worker=eight.WORKER, extra=None):
         self.number += 1
         name = name or "fj-%s-%03d" % (os.path.basename(self.root), self.number)
         folder = os.path.join(self.root, name)
@@ -42,12 +42,13 @@ class Run:
                  "finishedAt": "2026-12-26T10:%02d:00.000Z" % (seconds or (10 if backend == "guidepup" else 6))}
         with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
             json.dump({"job": name, "submittedAt": "2026-12-26T10:00:00.%06d" % self.number, "pages": [url],
-                       "boxes": [{"name": box}], "body": {"screenReaderBackend": backend}, "captures": [entry]}, handle)
+                       "boxes": [{"name": box}], "body": {"screenReaderBackend": backend, **(extra or {})},
+                       "trial": {"version": worker}, "captures": [entry]}, handle)
         return name
 
 
 def design_of(theirs):
-    return {"pages": [{"port": port, "kind": "gov", "url": "http://pages:%d/" % port, "passes": 2, "boxes": ["joined"],
+    return {"worker": eight.WORKER, "body": {}, "pages": [{"port": port, "kind": "gov", "url": "http://pages:%d/" % port, "passes": 2, "boxes": ["joined"],
                        "guidepupJobs": theirs.get(port, [])} for port in PORTS]}
 
 
@@ -132,6 +133,21 @@ class Join(unittest.TestCase):
         self.sources.append(more.root)
         self.refuses("more captures", self.ours + jobs)
 
+    def refuses_ours(self, words, port=18114, **job):
+        extra = Run(os.path.join(self.root, "extra"))
+        added = extra.job(port, "own", **job)
+        self.sources.append(extra.root)
+        self.refuses(words, self.ours + [added])
+
+    def test_refuses_ours_from_another_release(self):
+        self.refuses_ours("not captured on worker", box="our-box", worker="0.30.21")
+
+    def test_refuses_ours_with_another_body(self):
+        self.refuses_ours("design's body", box="our-box", extra={"steps": 1})
+
+    def test_refuses_a_page_of_ours_on_two_boxes(self):
+        self.refuses_ours("more than one box", box="other-box")
+
     def test_refuses_a_job_named_twice_or_not_fetched(self):
         self.refuses("named twice", self.ours + self.ours[:1])
         self.refuses("not fetched", self.ours + ["fj-none"])
@@ -159,7 +175,9 @@ class Answers(unittest.TestCase):
         self.assertFalse(result["A11-1012#1"]["passes"])
 
     def test_a_value_where_guidepup_gave_one_skipped_probe_and_one_value(self):
-        self.assertEqual("differs", eight.announced_of(["x", "x"], [None]))
+        self.assertEqual("ours gave none", eight.announced_of(["x", "x"], [None, None]))
+        self.assertEqual("same", eight.announced_of(["x", "x"], ["x", None]))
+        self.assertEqual("ours gave none", eight.announced_of([None, "x"], [None]))
         self.assertEqual("same", eight.announced_of([None, "x"], ["x"]))
         self.assertEqual("no capture of ours", eight.announced_of(["x"], []))
 
@@ -201,6 +219,24 @@ class Answers(unittest.TestCase):
 
     def test_clickable_after_the_first_line_is_not_the_first_line(self):
         self.assertFalse(eight.named_value(18158, {"parts": {"transcript": ["heading", "clickable"]}}, {}))
+
+    def test_a_page_with_one_counted_capture_of_ours_holds_neither_line(self):
+        good = {"p18128": {"names": ["5 suggestions available"]}, "p18129": {"links": ["content info landmark"]},
+                "p18158": {"first": "clickable"}}
+        design, sources, ours = run(self.root, **good)
+        out = os.path.join(self.root, "joined")
+        eight.join(design, sources, ours, out)
+        dropped = {ours[0], ours[2 * PORTS.index(18128)]}
+        rows = [{"job": job, "state": "failed" if job in dropped else "counted", "page": str(port), "backend": backend,
+                 "box": "joined", "pass": number, "seconds": 1}
+                for index, port in enumerate(PORTS)
+                for backend, jobs in (("guidepup", design["pages"][index]["guidepupJobs"]), ("own", ours[2 * index:][:2]))
+                for number, job in enumerate(jobs, 1)]
+        result, _ = eight.answers(design, out, {"captures": rows, "pages": {}})
+        self.assertEqual("same", result["pages"][18114]["announced"])
+        self.assertEqual(1, result["pages"][18114]["countedOfOurs"])
+        self.assertFalse(result["A11-1012#1"]["passes"])
+        self.assertFalse(result["A11-1013#1"]["passes"])
 
     def test_a_capture_that_failed_is_not_read(self):
         design, sources, ours = run(self.root)

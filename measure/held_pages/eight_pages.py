@@ -67,6 +67,23 @@ def joined_manifest(manifest):
     return {**manifest, "captures": captures, "boxes": boxes}
 
 
+def refusal_of_ours(chosen, design_file):
+    """Why captures of ours are not the design's: another release or body, or a page spread over two boxes."""
+    asked = {**design_file["body"], "screenReaderBackend": "own"}
+    boxes = collections.defaultdict(set)
+    for manifest in chosen:
+        if manifest["body"].get("screenReaderBackend") != "own":
+            continue
+        if (manifest.get("trial") or {}).get("version") != design_file["worker"]:
+            return "%s was not captured on worker %s" % (manifest["job"], design_file["worker"])
+        if manifest["body"] != asked:
+            return "%s did not send the design's body" % manifest["job"]
+        for entry in manifest["captures"]:
+            boxes[timed_comparison.page_of(entry["page"])].add(entry.get("box") or manifest["boxes"][0]["name"])
+    spread = sorted(page for page, found in boxes.items() if len(found) > 1)
+    return "pages of ours on more than one box: %s" % spread if spread else None
+
+
 def refusal(chosen, design_file):
     """Why these manifests may not be joined, or None."""
     pages = {timed_comparison.page_of(row["url"]): row for row in design_file["pages"]}
@@ -84,7 +101,9 @@ def refusal(chosen, design_file):
             places[(timed_comparison.page_of(entry["page"]), backend)] += 1
     # Each place takes one capture and at most one second try.
     over = sorted(key for key, count in places.items() if count > 2 * pages[key[0]]["passes"])
-    return "more captures than the places and their second tries: %s" % over if over else None
+    if over:
+        return "more captures than the places and their second tries: %s" % over
+    return refusal_of_ours(chosen, design_file)
 
 
 def join(design_file, sources, ours, out):
@@ -111,7 +130,10 @@ def announced_of(theirs, ours):
         return "guidepup gave none"
     if not ours:
         return "no capture of ours"
-    return "same" if all(value in theirs for value in ours) else "differs"
+    given = [value for value in ours if value is not None]
+    if not given:
+        return "ours gave none"
+    return "same" if all(value in theirs for value in given) else "differs"
 
 
 def named_value(port, capture, record):
@@ -166,7 +188,7 @@ def answers(design_file, jobs_dir, judged):
         theirs, ours = ([one[0]["parts"].get(ANNOUNCED) for one in captures[(page, backend)]] for backend in BACKENDS)
         differing = [one["value"] for one in judged["pages"].get(page, {}).get("oneSided", []) if one["field"] == ANNOUNCED]
         answer = {"announced": announced_of(theirs, ours), "guidepupOwnDiffer": len(set(map(repr, theirs))) > 1,
-                  "valuesThatDiffer": differing,
+                  "valuesThatDiffer": differing, "countedOfOurs": len(ours),
                   "jobs": {backend: [one[0]["job"] for one in captures[(page, backend)]] for backend in BACKENDS}}
         detail[port] = {"announced": {"guidepup": theirs, "own": ours}}
         if port in NAMED_PAGES:
@@ -176,16 +198,17 @@ def answers(design_file, jobs_dir, judged):
             answer["reloaded"] = {backend: [reloaded(one[1]) for one in captures[(page, backend)]] for backend in BACKENDS}
         pages[port] = answer
     every = tuple(ports_by_page.values())
+    # A line about "each capture of ours" does not hold on a page where one was not counted (failed, hidden, void).
+    whole = {port: pages[port]["countedOfOurs"] == PASSES for port in every}
     five = seconds_of(judged["captures"], ports_by_page, ROUTE_CHANGE_PAGES)
     saved = five["pairTotals"]["saved"]
     return {
         "pages": pages,
-        "A11-1012#1": {"passes": all(pages[port]["announced"] == "same" for port in ROUTE_CHANGE_PAGES),
+        "A11-1012#1": {"passes": all(pages[port]["announced"] == "same" and whole[port] for port in ROUTE_CHANGE_PAGES),
                        "pages": {port: pages[port]["announced"] for port in ROUTE_CHANGE_PAGES}},
         "A11-1012#2": {"passes": saved is not None and saved > SAVING_ABOVE, "saved": saved},
         # Every capture of ours of each page: a page with none does not hold it.
-        "A11-1013#1": {"passes": all(all(pages[p]["namedValue"]["own"]) and bool(pages[p]["namedValue"]["own"])
-                                     for p in NAMED_PAGES),
+        "A11-1013#1": {"passes": all(all(pages[p]["namedValue"]["own"]) and whole[p] for p in NAMED_PAGES),
                        "pages": {p: pages[p]["namedValue"]["own"] for p in NAMED_PAGES}},
         "seconds": {"eightPages": seconds_of(judged["captures"], ports_by_page, every), "A11-1012Pages": five},
     }, detail
