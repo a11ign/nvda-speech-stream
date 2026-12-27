@@ -1,0 +1,141 @@
+{
+ "body": {
+  "frozenPage": {
+   "holdTimers": true
+  },
+  "probeFocus": true,
+  "probeFocusContext": true,
+  "probeFocusReveal": true,
+  "probeForms": false,
+  "probeNavigation": true,
+  "reuseScreenReader": false,
+  "steps": 50
+ },
+ "comparedBuild": 51856297007,
+ "guidepup": "0.41.1",
+ "pages": [
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T175923Z-10874b",
+    "fj-20261226T182028Z-09d66f"
+   ],
+   "kind": "gov",
+   "ourBox": "a11y-worker-14",
+   "passes": 2,
+   "port": 18128,
+   "served": "b7e3f9dec906c1d3bfa4ea547fc9de91c5d984e258554b0bd36f4590dcadf862",
+   "url": "http://pages:18128/forms-instructions-and-publications"
+  },
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T181914Z-11733b",
+    "fj-20261226T182130Z-0cb358"
+   ],
+   "kind": "gov",
+   "ourBox": "a11y-worker-14",
+   "passes": 2,
+   "port": 18129,
+   "served": "4ecd17898aa455798e290bee72949d38b64bb790b4ee33b2694b44440f74d6ec",
+   "url": "http://pages:18129/safety/recalls-market-withdrawals-safety-alerts"
+  },
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T181847Z-290d9b",
+    "fj-20261226T182055Z-13fafe"
+   ],
+   "kind": "app-like",
+   "ourBox": "a11y-worker-14",
+   "passes": 2,
+   "port": 18122,
+   "served": "b6f0fc08268746bc12790ba1931dd4dd5f1a6e7d98bf98ef3b53b4f7a6298530",
+   "url": "http://pages:18122/"
+  },
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T181920Z-3e1943",
+    "fj-20261226T182137Z-34909c"
+   ],
+   "kind": "gov",
+   "ourBox": "a11y-worker-14",
+   "passes": 2,
+   "port": 18157,
+   "served": "d8c997c63cb517ac057f81396b7d06e0bc3621177a0ca53931565e4b0714ecfa",
+   "url": "http://pages:18157/"
+  },
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T175919Z-3bb82e",
+    "fj-20261226T182011Z-1d4c7a"
+   ],
+   "kind": "news",
+   "ourBox": "a11y-worker-16",
+   "passes": 2,
+   "port": 18176,
+   "served": "a85c6b9565cf4c4b843ba0ef3b396b4d136b262f4ffe78ff31d528d5ba1df6df",
+   "url": "http://pages:18176/"
+  },
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T181912Z-2a8cf1",
+    "fj-20261226T182125Z-1124bf"
+   ],
+   "kind": "commerce",
+   "ourBox": "a11y-worker-16",
+   "passes": 2,
+   "port": 18114,
+   "served": "65f9d73fa7606239dd35d8f26bc3f3e86b6521962f4d2a8d0c5d94b39ad8660b",
+   "url": "http://pages:18114/"
+  },
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T181801Z-341ab9",
+    "fj-20261226T181954Z-06161e"
+   ],
+   "kind": "app-like",
+   "ourBox": "a11y-worker-16",
+   "passes": 2,
+   "port": 18123,
+   "served": "f9b16833abcc4c0696b7fe72f25bc1d7d977f895e27b6c6f5cd7d31fc5c96fee",
+   "url": "http://pages:18123/"
+  },
+  {
+   "boxes": [
+    "joined"
+   ],
+   "guidepupJobs": [
+    "fj-20261226T181837Z-2cd342",
+    "fj-20261226T182042Z-04c89c",
+    "fj-20261226T200348Z-37a0d3"
+   ],
+   "kind": "gov",
+   "ourBox": "a11y-worker-16",
+   "passes": 2,
+   "port": 18158,
+   "served": "38c4f250cda999a5f70417d190212bb92c9b205277266c447414dd545b5d864c",
+   "url": "http://pages:18158/"
+  }
+ ],
+ "ticket": "A11-1033",
+ "worker": "0.30.25"
+}
