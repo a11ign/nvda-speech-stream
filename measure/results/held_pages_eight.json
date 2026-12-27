@@ -1,0 +1,2705 @@
+{
+ "captures": [
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": true,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T181912Z-2a8cf1",
+   "nvdaFresh": true,
+   "page": "18114",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 405.356,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": true,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T182125Z-1124bf",
+   "nvdaFresh": true,
+   "page": "18114",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 405.743,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": true,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030745Z-0904f8",
+   "nvdaFresh": true,
+   "page": "18114",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 248.999,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": true,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030758Z-1eb606",
+   "nvdaFresh": true,
+   "page": "18114",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 248.42,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "lists"
+   ],
+   "job": "fj-20261226T181847Z-290d9b",
+   "nvdaFresh": true,
+   "page": "18122",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 352.976,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "lists"
+   ],
+   "job": "fj-20261226T182055Z-13fafe",
+   "nvdaFresh": true,
+   "page": "18122",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 353.193,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "lists"
+   ],
+   "job": "fj-20261227T030741Z-37e1a0",
+   "nvdaFresh": true,
+   "page": "18122",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 230.798,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "lists"
+   ],
+   "job": "fj-20261227T030753Z-2ad01b",
+   "nvdaFresh": true,
+   "page": "18122",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 226.913,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "links"
+   ],
+   "job": "fj-20261226T181801Z-341ab9",
+   "nvdaFresh": true,
+   "page": "18123",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 395.59,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "links"
+   ],
+   "job": "fj-20261226T181954Z-06161e",
+   "nvdaFresh": true,
+   "page": "18123",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 388.36,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "links"
+   ],
+   "job": "fj-20261227T030746Z-2aca00",
+   "nvdaFresh": true,
+   "page": "18123",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 224.723,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "formFields",
+    "headings",
+    "links"
+   ],
+   "job": "fj-20261227T030800Z-167177",
+   "nvdaFresh": true,
+   "page": "18123",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 224.875,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T175923Z-10874b",
+   "nvdaFresh": true,
+   "page": "18128/forms-instructions-and-publications",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 480.583,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T182028Z-09d66f",
+   "nvdaFresh": true,
+   "page": "18128/forms-instructions-and-publications",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 468.036,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": true,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030051Z-24bc68",
+   "nvdaFresh": true,
+   "page": "18128/forms-instructions-and-publications",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 360.16,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": true,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030749Z-314bf6",
+   "nvdaFresh": true,
+   "page": "18128/forms-instructions-and-publications",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 361.142,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T181914Z-11733b",
+   "nvdaFresh": true,
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 389.793,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T182130Z-0cb358",
+   "nvdaFresh": true,
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 388.098,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030740Z-13dee5",
+   "nvdaFresh": true,
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 239.085,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030751Z-1b09db",
+   "nvdaFresh": true,
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 239.241,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261226T181920Z-3e1943",
+   "nvdaFresh": true,
+   "page": "18157",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 292.404,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261226T182137Z-34909c",
+   "nvdaFresh": true,
+   "page": "18157",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 288.958,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261227T030743Z-257ee2",
+   "nvdaFresh": true,
+   "page": "18157",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 164.481,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "landmarks",
+    "links"
+   ],
+   "job": "fj-20261227T030755Z-0cc003",
+   "nvdaFresh": true,
+   "page": "18157",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 164.857,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T181837Z-2cd342",
+   "nvdaFresh": true,
+   "page": "18158",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 303.256,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T182042Z-04c89c",
+   "nvdaFresh": true,
+   "page": "18158",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 297.538,
+   "state": "void",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T200348Z-37a0d3",
+   "nvdaFresh": true,
+   "page": "18158",
+   "pass": 2,
+   "secondTry": true,
+   "seconds": 301.561,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030748Z-0f77f8",
+   "nvdaFresh": true,
+   "page": "18158",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 177.142,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030802Z-0679a0",
+   "nvdaFresh": true,
+   "page": "18158",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 176.611,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "graphics",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T175919Z-3bb82e",
+   "nvdaFresh": true,
+   "page": "18176",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 462.444,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "guidepup",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "graphics",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261226T182011Z-1d4c7a",
+   "nvdaFresh": true,
+   "page": "18176",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 462.656,
+   "state": "counted",
+   "workerCode": "60c1d3bf694c0dc5"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "graphics",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030053Z-15323f",
+   "nvdaFresh": true,
+   "page": "18176",
+   "pass": 1,
+   "secondTry": false,
+   "seconds": 307.558,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  },
+  {
+   "backend": "own",
+   "box": "joined",
+   "emptyPage": false,
+   "incomplete": [
+    "graphics",
+    "links",
+    "lists"
+   ],
+   "job": "fj-20261227T030756Z-3acb24",
+   "nvdaFresh": true,
+   "page": "18176",
+   "pass": 2,
+   "secondTry": false,
+   "seconds": 309.422,
+   "state": "counted",
+   "workerCode": "46067681ca92f9ea"
+  }
+ ],
+ "changedPages": [],
+ "changes": {
+  "18114": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      64,
+      64
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      44,
+      44
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      64,
+      64
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      44,
+      44
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  },
+  "18122": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      17,
+      17
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      0,
+      0
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      14,
+      16
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      0,
+      0
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  },
+  "18123": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      3,
+      3
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      0,
+      0
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      3,
+      3
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      0,
+      0
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  },
+  "18128/forms-instructions-and-publications": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {
+     "div#sticky-nav-more-panel.sticky-nav-more-panel": 2,
+     "div.row": 2,
+     "div.row.align-items-center.py-3": 2,
+     "div.sticky-nav-omnibar": 2,
+     "div.sticky-nav-signin": 2
+    },
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 2,
+    "capturesWithATextChangeBeforeReadEnded": 2,
+    "perCapture": {
+     "changes": [
+      224,
+      224
+     ],
+     "text": [
+      53,
+      53
+     ],
+     "textBeforeReadEnded": [
+      7,
+      7
+     ],
+     "unlisted": [
+      142,
+      142
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {
+     "div#sticky-nav-more-panel.sticky-nav-more-panel": 2,
+     "div.row": 2,
+     "div.row.align-items-center.py-3": 2,
+     "div.sticky-nav-omnibar": 2,
+     "div.sticky-nav-signin": 2
+    },
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 2,
+    "capturesWithATextChangeBeforeReadEnded": 2,
+    "perCapture": {
+     "changes": [
+      195,
+      195
+     ],
+     "text": [
+      68,
+      68
+     ],
+     "textBeforeReadEnded": [
+      15,
+      15
+     ],
+     "unlisted": [
+      97,
+      98
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  },
+  "18129/safety/recalls-market-withdrawals-safety-alerts": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {
+     "button.link.tableresponsive-toggle": 2
+    },
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 2,
+    "capturesWithATextChangeBeforeReadEnded": 2,
+    "perCapture": {
+     "changes": [
+      23,
+      24
+     ],
+     "text": [
+      2,
+      2
+     ],
+     "textBeforeReadEnded": [
+      2,
+      2
+     ],
+     "unlisted": [
+      2,
+      2
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {
+     "button.link.tableresponsive-toggle": 2
+    },
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 2,
+    "capturesWithATextChangeBeforeReadEnded": 2,
+    "perCapture": {
+     "changes": [
+      19,
+      19
+     ],
+     "text": [
+      2,
+      2
+     ],
+     "textBeforeReadEnded": [
+      2,
+      2
+     ],
+     "unlisted": [
+      0,
+      0
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  },
+  "18157": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      2,
+      2
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      0,
+      0
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      2,
+      2
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      0,
+      0
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  },
+  "18158": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      258,
+      258
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      190,
+      190
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      254,
+      254
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      194,
+      194
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  },
+  "18176": {
+   "guidepup": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      316,
+      316
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      276,
+      276
+     ]
+    },
+    "withoutTheMark": 0
+   },
+   "own": {
+    "captures": 2,
+    "capturesByTextElement": {},
+    "capturesWithAChange": 2,
+    "capturesWithATextChange": 0,
+    "capturesWithATextChangeBeforeReadEnded": 0,
+    "perCapture": {
+     "changes": [
+      316,
+      356
+     ],
+     "text": [
+      0,
+      0
+     ],
+     "textBeforeReadEnded": [
+      0,
+      0
+     ],
+     "unlisted": [
+      276,
+      296
+     ]
+    },
+    "withoutTheMark": 0
+   }
+  }
+ },
+ "clocks": {
+  "fj-20261226T175919Z-3bb82e": {
+   "beforeReadingMs": 6000,
+   "inputs": 168,
+   "movedMs": 174000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T175923Z-10874b": {
+   "beforeReadingMs": 3000,
+   "inputs": 157,
+   "movedMs": 160000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T181801Z-341ab9": {
+   "beforeReadingMs": 3100,
+   "inputs": 183,
+   "movedMs": 186100,
+   "perInputMs": 1000
+  },
+  "fj-20261226T181837Z-2cd342": {
+   "beforeReadingMs": 3000,
+   "inputs": 118,
+   "movedMs": 121000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T181847Z-290d9b": {
+   "beforeReadingMs": 3000,
+   "inputs": 101,
+   "movedMs": 104000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T181912Z-2a8cf1": {
+   "beforeReadingMs": 3000,
+   "inputs": 161,
+   "movedMs": 164000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T181914Z-11733b": {
+   "beforeReadingMs": 3000,
+   "inputs": 137,
+   "movedMs": 140000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T181920Z-3e1943": {
+   "beforeReadingMs": 3000,
+   "inputs": 108,
+   "movedMs": 111000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T181954Z-06161e": {
+   "beforeReadingMs": 3100,
+   "inputs": 183,
+   "movedMs": 186100,
+   "perInputMs": 1000
+  },
+  "fj-20261226T182011Z-1d4c7a": {
+   "beforeReadingMs": 6000,
+   "inputs": 170,
+   "movedMs": 176000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T182028Z-09d66f": {
+   "beforeReadingMs": 3000,
+   "inputs": 156,
+   "movedMs": 159000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T182055Z-13fafe": {
+   "beforeReadingMs": 3000,
+   "inputs": 101,
+   "movedMs": 104000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T182125Z-1124bf": {
+   "beforeReadingMs": 3000,
+   "inputs": 161,
+   "movedMs": 164000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T182130Z-0cb358": {
+   "beforeReadingMs": 3000,
+   "inputs": 137,
+   "movedMs": 140000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T182137Z-34909c": {
+   "beforeReadingMs": 3000,
+   "inputs": 108,
+   "movedMs": 111000,
+   "perInputMs": 1000
+  },
+  "fj-20261226T200348Z-37a0d3": {
+   "beforeReadingMs": 3000,
+   "inputs": 118,
+   "movedMs": 121000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030051Z-24bc68": {
+   "beforeReadingMs": 3000,
+   "inputs": 161,
+   "movedMs": 164000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030053Z-15323f": {
+   "beforeReadingMs": 6000,
+   "inputs": 170,
+   "movedMs": 176000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030740Z-13dee5": {
+   "beforeReadingMs": 3000,
+   "inputs": 138,
+   "movedMs": 141000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030741Z-37e1a0": {
+   "beforeReadingMs": 3000,
+   "inputs": 102,
+   "movedMs": 105000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030743Z-257ee2": {
+   "beforeReadingMs": 3000,
+   "inputs": 109,
+   "movedMs": 112000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030745Z-0904f8": {
+   "beforeReadingMs": 3000,
+   "inputs": 161,
+   "movedMs": 164000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030746Z-2aca00": {
+   "beforeReadingMs": 3100,
+   "inputs": 183,
+   "movedMs": 186100,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030748Z-0f77f8": {
+   "beforeReadingMs": 3000,
+   "inputs": 117,
+   "movedMs": 120000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030749Z-314bf6": {
+   "beforeReadingMs": 3000,
+   "inputs": 161,
+   "movedMs": 164000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030751Z-1b09db": {
+   "beforeReadingMs": 3000,
+   "inputs": 139,
+   "movedMs": 142000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030753Z-2ad01b": {
+   "beforeReadingMs": 3000,
+   "inputs": 102,
+   "movedMs": 105000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030755Z-0cc003": {
+   "beforeReadingMs": 3000,
+   "inputs": 108,
+   "movedMs": 111000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030756Z-3acb24": {
+   "beforeReadingMs": 6000,
+   "inputs": 169,
+   "movedMs": 175000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030758Z-1eb606": {
+   "beforeReadingMs": 3000,
+   "inputs": 161,
+   "movedMs": 164000,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030800Z-167177": {
+   "beforeReadingMs": 3100,
+   "inputs": 183,
+   "movedMs": 186100,
+   "perInputMs": 1000
+  },
+  "fj-20261227T030802Z-0679a0": {
+   "beforeReadingMs": 3000,
+   "inputs": 117,
+   "movedMs": 120000,
+   "perInputMs": 1000
+  }
+ },
+ "countedAgainstOurs": [],
+ "decidedBy": [
+  "moreDifferent",
+  "onlyOwn"
+ ],
+ "emptyPlaces": [],
+ "failedByReader": {
+  "guidepup": 0,
+  "own": 0
+ },
+ "failedCaptures": [],
+ "leftOut": [
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T181912Z-2a8cf1",
+   "page": "18114",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.01793
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.42203
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01463
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T182125Z-1124bf",
+   "page": "18114",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.01793
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.42203
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01463
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030745Z-0904f8",
+   "page": "18114",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00577
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.63781
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00961
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030758Z-1eb606",
+   "page": "18114",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00577
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.63781
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00961
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T181847Z-290d9b",
+   "page": "18122",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.0,
+     "p": 0.00953
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.44231
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01404
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T182055Z-13fafe",
+   "page": "18122",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.0,
+     "p": 0.00953
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.44231
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01404
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030741Z-37e1a0",
+   "page": "18122",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.0,
+     "p": 0.00953
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.37831
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 16,
+     "p": 0.01404
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030753Z-2ad01b",
+   "page": "18122",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 5.0,
+     "p": 0.0031
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 7,
+     "p": 0.31496
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00521
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T181801Z-341ab9",
+   "page": "18123",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.0,
+     "p": 0.00913
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.42085
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.0139
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T181954Z-06161e",
+   "page": "18123",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.0,
+     "p": 0.00913
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.42085
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.0139
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030746Z-2aca00",
+   "page": "18123",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 5.0,
+     "p": 0.0031
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 6,
+     "p": 0.39787
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00517
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030800Z-167177",
+   "page": "18123",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.0,
+     "p": 0.00913
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.31383
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 16,
+     "p": 0.0139
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T175923Z-10874b",
+   "page": "18128/forms-instructions-and-publications",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.01825
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.36948
+    },
+    "onlyOwn": {
+     "noMatch": false,
+     "observed": 18,
+     "p": 0.01758
+    }
+   },
+   "verdict": "match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T182028Z-09d66f",
+   "page": "18128/forms-instructions-and-publications",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.01825
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.36948
+    },
+    "onlyOwn": {
+     "noMatch": false,
+     "observed": 18,
+     "p": 0.01758
+    }
+   },
+   "verdict": "match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030051Z-24bc68",
+   "page": "18128/forms-instructions-and-publications",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00597
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.78971
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01147
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030749Z-314bf6",
+   "page": "18128/forms-instructions-and-publications",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00597
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.78971
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01147
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T181914Z-11733b",
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00616
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47416
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00736
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T182130Z-0cb358",
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00616
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47416
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00736
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030740Z-13dee5",
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00616
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47416
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00736
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030751Z-1b09db",
+   "page": "18129/safety/recalls-market-withdrawals-safety-alerts",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00616
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47416
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00736
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T181920Z-3e1943",
+   "page": "18157",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.0178
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47481
+    },
+    "onlyOwn": {
+     "noMatch": false,
+     "observed": 18,
+     "p": 0.01939
+    }
+   },
+   "verdict": "match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T182137Z-34909c",
+   "page": "18157",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.0178
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47481
+    },
+    "onlyOwn": {
+     "noMatch": false,
+     "observed": 18,
+     "p": 0.01939
+    }
+   },
+   "verdict": "match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030743Z-257ee2",
+   "page": "18157",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00611
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.69889
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00753
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030755Z-0cc003",
+   "page": "18157",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00611
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.69889
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00753
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T181837Z-2cd342",
+   "page": "18158",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.01864
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47453
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01559
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T200348Z-37a0d3",
+   "page": "18158",
+   "together": {
+    "moreDifferent": {
+     "noMatch": false,
+     "observed": 3.5,
+     "p": 0.01864
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.47453
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.01559
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030748Z-0f77f8",
+   "page": "18158",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00637
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.5712
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00747
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030802Z-0679a0",
+   "page": "18158",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.00637
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.5712
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00747
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T175919Z-3bb82e",
+   "page": "18176",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 5.0,
+     "p": 0.00329
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.4208
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 20,
+     "p": 0.00065
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T182011Z-1d4c7a",
+   "page": "18176",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 5.0,
+     "p": 0.00329
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 3,
+     "p": 0.63749
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00065
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030053Z-15323f",
+   "page": "18176",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.01338
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.57229
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00521
+    }
+   },
+   "verdict": "no match"
+  },
+  {
+   "backend": "own",
+   "job": "fj-20261227T030756Z-3acb24",
+   "page": "18176",
+   "together": {
+    "moreDifferent": {
+     "noMatch": true,
+     "observed": 4.5,
+     "p": 0.01338
+    },
+    "onlyGuidepup": {
+     "noMatch": false,
+     "observed": 5,
+     "p": 0.57229
+    },
+    "onlyOwn": {
+     "noMatch": true,
+     "observed": 18,
+     "p": 0.00521
+    }
+   },
+   "verdict": "no match"
+  }
+ ],
+ "leftOutChanging": [
+  "fj-20261226T175923Z-10874b",
+  "fj-20261226T182028Z-09d66f",
+  "fj-20261226T181920Z-3e1943",
+  "fj-20261226T182137Z-34909c"
+ ],
+ "outcome": "open",
+ "pages": {
+  "18114": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {
+    "interaction.formChanges": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.announced": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 29,
+   "incomplete": false,
+   "oneSided": [
+    {
+     "captures": 2,
+     "field": "interaction.formChanges",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 1
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.announced",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 2
+    }
+   ],
+   "result": "no match",
+   "secondsACapture": {
+    "guidepup": 405.5,
+    "own": 248.7
+   }
+  },
+  "18122": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {
+    "interaction.formChanges": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      2,
+      4
+     ],
+     "p": 0.5,
+     "result": "no match"
+    },
+    "interaction.routeChange.announced": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      2,
+      4
+     ],
+     "p": 0.5,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 32,
+   "incomplete": false,
+   "oneSided": [
+    {
+     "captures": 1,
+     "field": "interaction.formChanges",
+     "most": false,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 1
+    },
+    {
+     "captures": 1,
+     "field": "interaction.routeChange.announced",
+     "most": false,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 2
+    }
+   ],
+   "result": "no match",
+   "secondsACapture": {
+    "guidepup": 353.1,
+    "own": 228.9
+   }
+  },
+  "18123": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {
+    "interaction.formChanges": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      2,
+      4
+     ],
+     "p": 0.5,
+     "result": "no match"
+    },
+    "interaction.routeChange.announced": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      2,
+      4
+     ],
+     "p": 0.5,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 32,
+   "incomplete": false,
+   "oneSided": [
+    {
+     "captures": 1,
+     "field": "interaction.formChanges",
+     "most": false,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 1
+    },
+    {
+     "captures": 1,
+     "field": "interaction.routeChange.announced",
+     "most": false,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 2
+    }
+   ],
+   "result": "no match",
+   "secondsACapture": {
+    "guidepup": 392.0,
+    "own": 224.8
+   }
+  },
+  "18128/forms-instructions-and-publications": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {
+    "interaction.formChanges": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.announced": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.control": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.headingAfter": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.headingBefore": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.navigated": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.nextFocusAfter": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.titleAfter": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.titleBefore": {
+     "decidedBy": [
+      "new"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 0,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 30,
+   "incomplete": false,
+   "oneSided": [
+    {
+     "captures": 2,
+     "field": "interaction.formChanges",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 1
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.announced",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 2
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.control",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 3
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.headingAfter",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 4
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.headingBefore",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 5
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.navigated",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 6
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.nextFocusAfter",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 7
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.titleAfter",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 8
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.titleBefore",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 9
+    }
+   ],
+   "result": "no match",
+   "secondsACapture": {
+    "guidepup": 474.3,
+    "own": 360.7
+   }
+  },
+  "18129/safety/recalls-market-withdrawals-safety-alerts": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {},
+   "fieldsAlike": 34,
+   "incomplete": false,
+   "oneSided": [],
+   "result": "match",
+   "secondsACapture": {
+    "guidepup": 388.9,
+    "own": 239.2
+   }
+  },
+  "18157": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {
+    "interaction.formChanges": {
+     "decidedBy": [
+      "new",
+      "missing"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 1,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    },
+    "interaction.routeChange.announced": {
+     "decidedBy": [
+      "new",
+      "missing"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 1,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 32,
+   "incomplete": false,
+   "oneSided": [
+    {
+     "captures": 2,
+     "field": "interaction.formChanges",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 1
+    },
+    {
+     "captures": 2,
+     "field": "interaction.formChanges",
+     "most": true,
+     "of": 2,
+     "onlyOn": "guidepup",
+     "value": 2
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.announced",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 3
+    },
+    {
+     "captures": 2,
+     "field": "interaction.routeChange.announced",
+     "most": true,
+     "of": 2,
+     "onlyOn": "guidepup",
+     "value": 4
+    }
+   ],
+   "result": "no match",
+   "secondsACapture": {
+    "guidepup": 290.7,
+    "own": 164.7
+   }
+  },
+  "18158": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {
+    "transcript": {
+     "decidedBy": [
+      "new",
+      "missing"
+     ],
+     "guidepupPairs": [
+      0,
+      1
+     ],
+     "missing": 1,
+     "new": 1,
+     "ownPairs": [
+      4,
+      4
+     ],
+     "p": 0.3333,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 33,
+   "incomplete": false,
+   "oneSided": [
+    {
+     "captures": 2,
+     "field": "transcript",
+     "most": true,
+     "of": 2,
+     "onlyOn": "own",
+     "value": 1
+    },
+    {
+     "captures": 2,
+     "field": "transcript",
+     "most": true,
+     "of": 2,
+     "onlyOn": "guidepup",
+     "value": 2
+    }
+   ],
+   "result": "no match",
+   "secondsACapture": {
+    "guidepup": 302.4,
+    "own": 176.9
+   }
+  },
+  "18176": {
+   "boxes": [
+    "joined"
+   ],
+   "fields": {
+    "interaction.formChanges": {
+     "decidedBy": [
+      "missing"
+     ],
+     "guidepupPairs": [
+      1,
+      1
+     ],
+     "missing": 1,
+     "new": 0,
+     "ownPairs": [
+      2,
+      4
+     ],
+     "p": 1.0,
+     "result": "no match"
+    },
+    "interaction.routeChange.announced": {
+     "decidedBy": [
+      "missing"
+     ],
+     "guidepupPairs": [
+      1,
+      1
+     ],
+     "missing": 1,
+     "new": 0,
+     "ownPairs": [
+      2,
+      4
+     ],
+     "p": 1.0,
+     "result": "no match"
+    }
+   },
+   "fieldsAlike": 32,
+   "incomplete": false,
+   "oneSided": [
+    {
+     "captures": 1,
+     "field": "interaction.formChanges",
+     "most": false,
+     "of": 2,
+     "onlyOn": "guidepup",
+     "value": 1
+    },
+    {
+     "captures": 1,
+     "field": "interaction.routeChange.announced",
+     "most": false,
+     "of": 2,
+     "onlyOn": "guidepup",
+     "value": 2
+    }
+   ],
+   "result": "no match",
+   "secondsACapture": {
+    "guidepup": 462.6,
+    "own": 308.5
+   }
+  }
+ },
+ "saving": {
+  "overall": 0.364,
+  "pairs": 16,
+  "perBox": {
+   "joined": 0.364
+  },
+  "perPage": {
+   "18114": 0.3867,
+   "18122": 0.3518,
+   "18123": 0.4265,
+   "18128/forms-instructions-and-publications": 0.2396,
+   "18129/safety/recalls-market-withdrawals-safety-alerts": 0.3851,
+   "18157": 0.4335,
+   "18158": 0.4151,
+   "18176": 0.3331
+  },
+  "seconds": {
+   "guidepup": 6139.0,
+   "own": 3904.4
+  }
+ },
+ "secondsACapture": {
+  "guidepup": 389.1,
+  "own": 234.9
+ },
+ "seed": 966,
+ "together": {
+  "moreDifferent": {
+   "noMatch": true,
+   "observed": 4.5,
+   "p": 0.00616
+  },
+  "onlyGuidepup": {
+   "noMatch": false,
+   "observed": 5,
+   "p": 0.47416
+  },
+  "onlyOwn": {
+   "noMatch": true,
+   "observed": 18,
+   "p": 0.00736
+  }
+ },
+ "trials": 100000,
+ "unstartedJobs": [],
+ "verdict": "no match",
+ "verdictOnWords": "no match",
+ "voidCaptures": [
+  {
+   "backend": "guidepup",
+   "job": "fj-20261226T182042Z-04c89c",
+   "page": "18158",
+   "pass": 2,
+   "secondTry": false,
+   "voidReasons": [
+    "ceiling"
+   ]
+  }
+ ],
+ "withoutTheMark": []
+}

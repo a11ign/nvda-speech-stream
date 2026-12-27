@@ -1,0 +1,239 @@
+{
+ "oneSided": [
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "own",
+   "page": "18114",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "own",
+   "page": "18114",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.control",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 3
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingAfter",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 4
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.headingBefore",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 5
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.navigated",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 6
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.nextFocusAfter",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 7
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleAfter",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 8
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.titleBefore",
+   "onlyOn": "own",
+   "page": "18128/forms-instructions-and-publications",
+   "value": 9
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "own",
+   "page": "18157",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.formChanges",
+   "onlyOn": "guidepup",
+   "page": "18157",
+   "value": 2
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "own",
+   "page": "18157",
+   "value": 3
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "interaction.routeChange.announced",
+   "onlyOn": "guidepup",
+   "page": "18157",
+   "value": 4
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "transcript",
+   "onlyOn": "own",
+   "page": "18158",
+   "value": 1
+  },
+  {
+   "counted": {
+    "guidepup": 2,
+    "own": 2
+   },
+   "field": "transcript",
+   "onlyOn": "guidepup",
+   "page": "18158",
+   "value": 2
+  }
+ ],
+ "pagesAReaderDidNotRead": [],
+ "readers": {
+  "guidepup": {
+   "captures": [
+    {
+     "backend": "guidepup",
+     "box": "joined",
+     "job": "fj-20261226T182042Z-04c89c",
+     "judged": true,
+     "kinds": [
+      "void"
+     ],
+     "page": "18158",
+     "secondTry": false
+    }
+   ],
+   "counts": {
+    "failed": 0,
+    "hidden": 0,
+    "noDocument": 0,
+    "void": 1
+   },
+   "unstartedJobs": []
+  },
+  "own": {
+   "captures": [],
+   "counts": {
+    "failed": 0,
+    "hidden": 0,
+    "noDocument": 0,
+    "void": 0
+   },
+   "unstartedJobs": []
+  }
+ },
+ "savingByKind": {
+  "app-like": {
+   "guidepup": 1490.1,
+   "own": 907.3,
+   "pairs": 4,
+   "saved": 0.3911
+  },
+  "commerce": {
+   "guidepup": 811.1,
+   "own": 497.4,
+   "pairs": 2,
+   "saved": 0.3867
+  },
+  "gov": {
+   "guidepup": 2912.7,
+   "own": 1882.7,
+   "pairs": 8,
+   "saved": 0.3536
+  },
+  "news": {
+   "guidepup": 925.1,
+   "own": 617.0,
+   "pairs": 2,
+   "saved": 0.3331
+  }
+ },
+ "valuesGivenByExactlyTwo": {
+  "count": 26,
+  "pagesCounted": 8
+ }
+}
