@@ -273,6 +273,32 @@ class Events(PluginCase):
         self.assertEqual([(e["state"], e["document"]) for e in self.queued("buffer")], [("ready", 1), ("none", None)])
 
 
+class DocumentApi(PluginCase):
+    """A11-1046: what NVDA reads the focused document through, on `buffer` and on `pong`."""
+
+    def pinged(self):
+        self.plugin._queue_ping(1)
+        self.nvda.run_queue()
+        return self.queued("pong")[-1]["api"]
+
+    def focus_document(self, interceptor):
+        self.nvda.focus.treeInterceptor = interceptor
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+
+    def test_a_virtual_buffer_and_a_uia_document_are_told_apart(self):
+        self.focus_document(self.nvda.modules["virtualBuffers"].VirtualBuffer())
+        self.pump_until("buffer")
+        self.assertEqual((self.queued("buffer")[-1]["api"], self.pinged()), ("virtualBuffer", "virtualBuffer"))
+        self.focus_document(self.nvda.modules["UIAHandler.browseMode"].UIABrowseModeDocument())
+        self.pump_until("buffer", 2)
+        self.assertEqual((self.queued("buffer")[-1]["api"], self.pinged()), ("uia", "uia"))
+
+    def test_no_document_and_a_document_that_is_neither_say_none(self):
+        self.assertIsNone(self.pinged())
+        self.focus_document(type("Other", (), {"isReady": True})())
+        self.assertIsNone(self.pinged())
+
+
 class Telemetry(PluginCase):
     def test_a_mode_sound_is_an_event_and_still_plays(self):
         decider = self.nvda.modules["nvwave"].decide_playWaveFile
@@ -730,6 +756,7 @@ class AskedForTheFocus(PluginCase):
 
     def test_hello_says_the_question_is_taken(self):
         self.assertIs(self.plugin._streamer.hello["focusCommand"], True)
+        self.assertIs(self.plugin._streamer.hello["documentApi"], True)
 
 
 class AskedForTheFocusWithCommandsOff(PluginCase):

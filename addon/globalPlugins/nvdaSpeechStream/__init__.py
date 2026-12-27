@@ -35,6 +35,7 @@ NVDA_NAMES = {
     "queueHandler.py": ["eventQueue", "isPendingItems", "queueFunction"],
     "api.py": ["getFocusObject", "getCaretObject", "setFocusObject", "getDesktopObject"],
     "browseMode.py": ["BrowseModeTreeInterceptor"],  # the documents that have a browse and a focus mode
+    "UIAHandler/browseMode.py": ["UIABrowseModeDocument"],  # a web document NVDA reads through UIA: see `_read_api`
     "treeInterceptorHandler.py": ["_get_passThrough"],  # the source of `passThrough`, which says which of the two
     # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
     "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate"],
@@ -118,6 +119,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
         self._streamer.hello["focusCommand"] = True  # a client may ask for the focus again (A11-973)
+        self._streamer.hello["documentApi"] = True  # `buffer` and `pong` say which API the document is read through (A11-1046)
         try:
             self._streamer.start()
             self._register()  # last: nothing else is hooked into NVDA unless everything before it worked
@@ -585,9 +587,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             buffer = (document_state(interceptor), number)
         if buffer != self._buffer:
             self._buffer = buffer
-            self._streamer.emit("buffer", state=buffer[0], document=buffer[1], mode=self._mode())
+            self._streamer.emit("buffer", state=buffer[0], document=buffer[1], mode=self._mode(), api=self._api())
             self._tracker.note("buffer")
         return buffer[0]
+
+    def _api(self):
+        """Run on the main thread. What NVDA reads the focused document through, `virtualBuffer` (IAccessible2) or `uia`, and
+        None where there is no document or it is neither."""
+        return self._guard("api", self._read_api)
+
+    def _read_api(self):
+        import api
+        import virtualBuffers
+        from UIAHandler.browseMode import UIABrowseModeDocument
+
+        interceptor = getattr(api.getFocusObject(), "treeInterceptor", None)
+        if isinstance(interceptor, virtualBuffers.VirtualBuffer):
+            return "virtualBuffer"
+        return "uia" if isinstance(interceptor, UIABrowseModeDocument) else None
 
     def _mode(self):
         """Run on the main thread. The mode NVDA is in, `browse` or `focus`, or None where the focus has no ready document."""
@@ -610,7 +627,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._queue("ping", self._pong, ping_id)
 
     def _pong(self, ping_id):
-        self._streamer.emit("pong", id=ping_id, mode=self._mode())
+        self._streamer.emit("pong", id=ping_id, mode=self._mode(), api=self._api())
 
     def _queue_command(self, message):
         if message.get("type") == "focus":  # presses nothing and is not held to once, unlike the add-on's own repair

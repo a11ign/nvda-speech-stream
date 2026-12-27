@@ -39,6 +39,12 @@ class BrowseModeTreeInterceptor:
     """NVDA's base of the documents that have a browse and a focus mode."""
 
 
+class UIABrowseModeDocument(BrowseModeTreeInterceptor):
+    """NVDA's web document read through UIA."""
+    isReady = True
+    passThrough = False
+
+
 class TextInfo:
     """What the add-on reads of an NVDA offsets TextInfo."""
 
@@ -134,10 +140,13 @@ class Nvda:
         synth = module("synthDriverHandler", synthDoneSpeaking=Action(), synthIndexReached=Action(), pre_synthSpeak=Action())
         nvwave = module("nvwave", decide_playWaveFile=Decider())
         offsets = module("textInfos.offsets", Offsets=Offsets)
+        uia_browse_mode = module("UIAHandler.browseMode", UIABrowseModeDocument=UIABrowseModeDocument)
+        uia_handler = types.ModuleType("UIAHandler")
+        uia_handler.browseMode = uia_browse_mode
         speech = types.ModuleType("speech")
         speech.extensions = extensions
         return {
-            "speech": speech, "speech.extensions": extensions, "inputCore": input_core, "keyboardHandler": keyboard,
+            "speech": speech, "speech.extensions": extensions, "UIAHandler": uia_handler, "UIAHandler.browseMode": uia_browse_mode, "inputCore": input_core, "keyboardHandler": keyboard,
             "queueHandler": queue, "eventHandler": event_handler, "api": api, "globalPluginHandler": plugin,
             "synthDriverHandler": synth, "nvwave": nvwave,
             "exceptions": module("exceptions", CallCancelled=CallCancelled),

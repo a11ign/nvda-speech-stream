@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
 import { afterEach, describe, test } from "node:test";
 import { SpeechStreamClient } from "./client.ts";
-import { EVENT_FIELDS, LineSplitter, parseEvent } from "./protocol.ts";
+import { EVENT_FIELDS, type EventOf, LineSplitter, parseEvent } from "./protocol.ts";
 
 const fixtureLines = readFileSync(new URL("../test/fixtures/session.jsonl", import.meta.url), "utf8").trim().split("\n");
 
@@ -558,4 +558,11 @@ describe("waits that end on events", () => {
     await client.ping(1000);
     await assert.rejects(client.ping(100), /main thread to answer ping 2/);
   });
+});
+
+// Read through the event's type, so typecheck fails if a field the add-on sends is not declared (A11-1046).
+test("the types say the document's API and the hello that announces it", () => {
+  const hello = parseEvent(line("hello", { nvda: "2026.3.2", wallClock: 1, commands: true, settleMs: 150, documentApi: true })) as EventOf<"hello">;
+  const pong = parseEvent(line("pong", { id: 1, mode: null, api: "uia" })) as EventOf<"pong">;
+  assert.deepEqual([hello.documentApi, pong.api], [true, "uia"]);
 });
