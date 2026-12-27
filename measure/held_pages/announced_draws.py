@@ -291,7 +291,7 @@ def page_reading(values, port):
     columns = sorted(set(given["guidepup"]) | set(given["own"]))
     table = {reader: {value: given[reader].count(value) for value in columns} for reader in READERS}
     page = {"table": table,
-            "p": float(fisher(*(list(table[reader].values()) for reader in READERS))),
+            "p": fisher(*(list(table[reader].values()) for reader in READERS)),
             "selfDisagreement": {reader: own_disagreement(given[reader]) for reader in READERS},
             "tooFew": min(len(found) for found in given.values()) < FEWEST_VALUES}
     pairs = [(values[(port, box, "guidepup")], values[(port, box, "own")]) for box in boxes
@@ -307,6 +307,9 @@ def reading(rows, without_timeouts=False):
         pages[port], pairs[port] = page_reading(values, port)
     observed, p = pooled(pairs)
     below = [port for port in PORTS if pages[port]["p"] < PAGE_BELOW]
+    # Compared as fractions, written as numbers.
+    for page in pages.values():
+        page["p"] = float(page["p"])
     found = {"pages": pages, "pooled": {"p": float(p), "statistic": float(observed),
                                         "pairs": sum(len(one) for one in pairs.values())},
              "answer": "same draw" if p > POOLED_ABOVE and not below else "differs", "named": below,

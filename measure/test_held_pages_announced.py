@@ -220,6 +220,11 @@ class Reading(unittest.TestCase):
         self.assertEqual(answer(Fraction(5, 100), Fraction(1, 1)), "differs")
         self.assertEqual(answer(Fraction(1, 1), Fraction(99, 10000)), "differs")
 
+    def test_the_line_says_when_the_second_reading_names_other_pages(self):
+        first = {"answer": "differs", "named": [18114], "tooFew": []}
+        self.assertEqual(draws.answer_line(first, {**first, "named": [18122]}),
+                         "`differs` on 18114, and `differs` on 18122 without the timed-out activations")
+
     def test_a_missing_value_leaves_its_pair_out_of_the_pooled_test_only(self):
         def values(port, reader):
             return [None] + ["a"] * 7 if (port, reader) == (18114, OWN) else ["a"] * 8
@@ -263,7 +268,7 @@ class Judge(unittest.TestCase):
                        "pages": held()["pages"]}
 
     def job(self, reader, announced, box="a11y-worker-6", port=18114, worker="0.30.25", body=None, status="done",
-            path="", code="c"):
+            path="", code="c", pages=1):
         self.number += 1
         name = "fj-%03d" % self.number
         folder = os.path.join(self.root, name)
@@ -277,7 +282,7 @@ class Judge(unittest.TestCase):
         entry = {"page": url, "box": box, "file": "p.json", "status": status, "httpStatus": 200, "error": None,
                  "startedAt": "2026-12-27T10:00:00.000Z", "finishedAt": "2026-12-27T10:05:00.000Z"}
         with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
-            json.dump({"job": name, "submittedAt": "2026-12-27T10:00:%02d" % self.number, "pages": [url],
+            json.dump({"job": name, "submittedAt": "2026-12-27T10:00:%02d" % self.number, "pages": [url] * pages,
                        "boxes": [{"name": box}], "body": body or {"steps": 50, "screenReaderBackend": reader},
                        "trial": {"version": worker}, "captures": [entry]}, handle)
         return name
@@ -300,6 +305,12 @@ class Judge(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "too many"):
             draws.read_rows(self.design, self.root)
 
+    def test_no_second_try_after_a_value(self):
+        self.job(GP, "a")
+        self.job(GP, "a")
+        with self.assertRaisesRegex(ValueError, "too many"):
+            draws.read_rows(self.design, self.root)
+
     def test_no_third_try(self):
         for _ in range(3):
             self.job(GP, "a", status="failed")
@@ -318,6 +329,8 @@ class Judge(unittest.TestCase):
         self.refused("box is not", GP, "a", box="a11y-worker-7")
         self.refused("page is not", GP, "a", port=18128)
         self.refused("page is not", GP, "a", path="other")
+        self.refused("body", "other", "a")
+        self.refused("one capture", GP, "a", pages=2)
 
     def test_one_worker_code_and_eight_boxes_a_page(self):
         self.job(GP, "a")
