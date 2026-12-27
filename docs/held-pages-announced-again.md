@@ -112,4 +112,13 @@ on 8 captures of each reader. 18114 is this run, the other four are A11-1035's (
 
 ## Put back
 
-PUTBACK
+The eight boxes (8 to 14 and 16) were deployed with no trial (the play read all eight back on the manifest and cleared
+their trial records), and only then was our NVDA removed. The first put-back deploy was refused before touching a box:
+it still named `a11y-worker-15` as offline, which had come back. `fleet:status` at 08:14Z:
+
+```
+fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3.2; Worker code: e0750baae1d7c498; Display: 1920x1080; all 11 boxes that answered
+fleet UNKNOWN — the 11 compared agree, and 4 of 15 could not be compared.
+```
+
+The 11 are boxes 6 to 16. The 4 are boxes 2 to 5, parked by the chairman's choice.
