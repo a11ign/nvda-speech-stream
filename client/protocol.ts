@@ -137,9 +137,10 @@ export interface SpeechCommand {
 export type StreamEvent =
   /**
    * `bufferChanges` says the add-on reports every change of a buffer: an older build lacks it, and its silence says nothing
-   * (A11-969). `focusCommand` says it takes `{"type":"focus"}` (A11-973).
+   * (A11-969). `focusCommand` says it takes `{"type":"focus"}` (A11-973). `documentApi` says `buffer` and `pong` carry `api`
+   * (A11-1046): an older build lacks all three.
    */
-  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true })
+  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true; documentApi?: true })
   | (Base & { type: "gesture"; key: string; isModifier: boolean; commandId: number | null })
   | (Base & {
       type: "speech";
