@@ -88,3 +88,19 @@ Job ids of ours, two a page: 18114 `030745Z-0904f8`, `030758Z-1eb606`; 18122 `03
 Reader, release, box and day move together: ours is 0.30.25 on 14 and 16, guidepup's is 0.30.21 on other boxes a day
 earlier. 0.30.22 changed the first buffer refresh for both readers, so a difference in a sweep or the transcript may be the
 release's. These eight pages were chosen because they differed, so they say nothing new about other pages.
+
+## Put back
+
+14 and 16 were deployed with no trial (the play read both back on the manifest and cleared their trial records), and only
+then was our NVDA removed. One guidepup capture of 18106 on each then finished on worker code `e0750baae1d7c498`:
+`fj-20261227T034051Z-11190f` (14) and `fj-20261227T034051Z-2eff06` (16). `fleet:status` at 03:47Z:
+
+```
+fleet on the manifest — Windows: 26300.9711; Edge: 156.0.4314.42; NVDA: 2026.3.2; Worker code: e0750baae1d7c498; Display: 1920x1080; all 11 boxes that answered
+fleet UNKNOWN — the 11 compared agree, and 4 of 15 could not be compared.
+```
+
+The 4 are `a11y-worker-2` to `5`, parked by the chairman's choice. No lease was held.
+
+**For A11-933:** with both fixes our NVDA still gives an `announced` guidepup did not on four of the five route-change
+pages, and saves 36% of the capture time on these eight. The switch is the person's.
