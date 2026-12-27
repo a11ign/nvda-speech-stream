@@ -1,0 +1,244 @@
+{
+ "A11-1012#1": {
+  "pages": {
+   "18114": "differs",
+   "18122": "differs",
+   "18123": "differs",
+   "18157": "differs",
+   "18176": "same"
+  },
+  "passes": false
+ },
+ "A11-1012#2": {
+  "passes": true,
+  "saved": 0.3826
+ },
+ "A11-1013#1": {
+  "pages": {
+   "18128": [
+    true,
+    true
+   ],
+   "18129": [
+    true,
+    true
+   ],
+   "18158": [
+    false,
+    false
+   ]
+  },
+  "passes": false
+ },
+ "pages": {
+  "18114": {
+   "announced": "differs",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": false,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T181912Z-2a8cf1",
+     "fj-20261226T182125Z-1124bf"
+    ],
+    "own": [
+     "fj-20261227T030745Z-0904f8",
+     "fj-20261227T030758Z-1eb606"
+    ]
+   },
+   "valuesThatDiffer": [
+    2
+   ]
+  },
+  "18122": {
+   "announced": "differs",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": false,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T181847Z-290d9b",
+     "fj-20261226T182055Z-13fafe"
+    ],
+    "own": [
+     "fj-20261227T030741Z-37e1a0",
+     "fj-20261227T030753Z-2ad01b"
+    ]
+   },
+   "valuesThatDiffer": [
+    2
+   ]
+  },
+  "18123": {
+   "announced": "differs",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": false,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T181801Z-341ab9",
+     "fj-20261226T181954Z-06161e"
+    ],
+    "own": [
+     "fj-20261227T030746Z-2aca00",
+     "fj-20261227T030800Z-167177"
+    ]
+   },
+   "valuesThatDiffer": [
+    2
+   ]
+  },
+  "18128": {
+   "announced": "guidepup gave none",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": false,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T175923Z-10874b",
+     "fj-20261226T182028Z-09d66f"
+    ],
+    "own": [
+     "fj-20261227T030051Z-24bc68",
+     "fj-20261227T030749Z-314bf6"
+    ]
+   },
+   "namedValue": {
+    "guidepup": [
+     true,
+     true
+    ],
+    "own": [
+     true,
+     true
+    ]
+   },
+   "valuesThatDiffer": [
+    2
+   ]
+  },
+  "18129": {
+   "announced": "same",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": false,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T181914Z-11733b",
+     "fj-20261226T182130Z-0cb358"
+    ],
+    "own": [
+     "fj-20261227T030740Z-13dee5",
+     "fj-20261227T030751Z-1b09db"
+    ]
+   },
+   "namedValue": {
+    "guidepup": [
+     true,
+     true
+    ],
+    "own": [
+     true,
+     true
+    ]
+   },
+   "valuesThatDiffer": []
+  },
+  "18157": {
+   "announced": "differs",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": false,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T181920Z-3e1943",
+     "fj-20261226T182137Z-34909c"
+    ],
+    "own": [
+     "fj-20261227T030743Z-257ee2",
+     "fj-20261227T030755Z-0cc003"
+    ]
+   },
+   "valuesThatDiffer": [
+    3,
+    4
+   ]
+  },
+  "18158": {
+   "announced": "same",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": false,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T181837Z-2cd342",
+     "fj-20261226T200348Z-37a0d3"
+    ],
+    "own": [
+     "fj-20261227T030748Z-0f77f8",
+     "fj-20261227T030802Z-0679a0"
+    ]
+   },
+   "namedValue": {
+    "guidepup": [
+     true,
+     true
+    ],
+    "own": [
+     false,
+     false
+    ]
+   },
+   "reloaded": {
+    "guidepup": [
+     true,
+     true
+    ],
+    "own": [
+     false,
+     false
+    ]
+   },
+   "valuesThatDiffer": []
+  },
+  "18176": {
+   "announced": "same",
+   "countedOfOurs": 2,
+   "guidepupOwnDiffer": true,
+   "jobs": {
+    "guidepup": [
+     "fj-20261226T175919Z-3bb82e",
+     "fj-20261226T182011Z-1d4c7a"
+    ],
+    "own": [
+     "fj-20261227T030053Z-15323f",
+     "fj-20261227T030756Z-3acb24"
+    ]
+   },
+   "valuesThatDiffer": [
+    2
+   ]
+  }
+ },
+ "seconds": {
+  "A11-1012Pages": {
+   "median": {
+    "guidepup": 392.0,
+    "own": 228.9
+   },
+   "pairTotals": {
+    "guidepup": 3807.7,
+    "own": 2351.0,
+    "pairs": 10,
+    "saved": 0.3826
+   },
+   "savedByMedian": 0.4161
+  },
+  "eightPages": {
+   "median": {
+    "guidepup": 389.1,
+    "own": 234.9
+   },
+   "pairTotals": {
+    "guidepup": 6139.0,
+    "own": 3904.4,
+    "pairs": 16,
+    "saved": 0.364
+   },
+   "savedByMedian": 0.3963
+  }
+ }
+}
