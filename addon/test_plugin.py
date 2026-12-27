@@ -756,6 +756,7 @@ class AskedForTheFocus(PluginCase):
 
     def test_hello_says_the_question_is_taken(self):
         self.assertIs(self.plugin._streamer.hello["focusCommand"], True)
+        self.assertIs(self.plugin._streamer.hello["documentApi"], True)
 
 
 class AskedForTheFocusWithCommandsOff(PluginCase):
