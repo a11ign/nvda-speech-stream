@@ -140,6 +140,12 @@ class Rows(unittest.TestCase):
         row = self.row(OWN, "", log=[TIMED_OUT], steps=[step(("collapsed", 1))])
         self.assertEqual((row["value"], row["first"], row["endingEvent"]), ("", "not given", "not given"))
 
+    def test_no_times_of_ours_where_the_route_was_not_measured(self):
+        earlier = [step(("collapsed", 1))]
+        for row in (self.row(OWN, "x", finished=False, steps=earlier), self.row(OWN, None, log=[], steps=earlier),
+                    self.row(OWN, "", log=["route ERROR no NVDA"], steps=earlier)):
+            self.assertEqual((row["first"], row["second"]), ("not given", "not given"))
+
     def test_no_value_from_a_void_or_failed_capture_or_a_skipped_probe(self):
         for row in (self.row(GP, "x", finished=False), self.row(GP, None, log=[])):
             self.assertIsNone(row["value"])
@@ -240,7 +246,11 @@ class Reading(unittest.TestCase):
         main_reading, second = draws.reading(rows), draws.reading(rows, without_timeouts=True)
         self.assertEqual((main_reading["named"], second["named"]), ([18114], []))
         self.assertEqual(draws.answer_line(main_reading, second),
-                         "`differs` on 18114, and `same draw` without guidepup's timeouts")
+                         "`differs` on 18114, and `same draw` without the timed-out activations (too few then on 18114)")
+        all_out = rows_of(lambda port, reader: [""] * 8 if (port, reader) == (18114, GP) else ["a"] * 8,
+                          {(18114, GP, number): "timeout" for number in range(8)})
+        self.assertIn("(too few then on 18114)",
+                      draws.answer_line(draws.reading(all_out), draws.reading(all_out, without_timeouts=True)))
         own = rows_of(values, {(18114, GP, number): "left out" for number in range(6)})
         self.assertEqual(draws.reading(own, without_timeouts=True), draws.reading(own))
 
@@ -249,19 +259,21 @@ class Judge(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.number = 0
-        self.design = {"ticket": "A11-1035", "worker": "0.30.25", "body": {"steps": 50}}
+        self.design = {"ticket": "A11-1035", "worker": "0.30.25", "body": {"steps": 50}, "boxes": BOXES,
+                       "pages": held()["pages"]}
 
-    def job(self, reader, announced, box="a11y-worker-6", port=18114, worker="0.30.25", body=None, status="done"):
+    def job(self, reader, announced, box="a11y-worker-6", port=18114, worker="0.30.25", body=None, status="done",
+            path="", code="c"):
         self.number += 1
         name = "fj-%03d" % self.number
         folder = os.path.join(self.root, name)
         os.makedirs(folder)
         _, record = capture(reader, announced, steps=[step((announced, 2))])
-        record["environment"] = {"screenReaderBackend": reader}
+        record["environment"] = {"screenReaderBackend": reader, "workerCode": code}
         record["diagnostics"].append({"event": "nvdaStart", "ok": True, "reused": False})
         with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
             json.dump({"capture": record}, handle)
-        url = "http://pages.test:%d/" % port
+        url = "http://pages.test:%d/%s" % (port, path)
         entry = {"page": url, "box": box, "file": "p.json", "status": status, "httpStatus": 200, "error": None,
                  "startedAt": "2026-12-27T10:00:00.000Z", "finishedAt": "2026-12-27T10:05:00.000Z"}
         with open(os.path.join(folder, "manifest.json"), "w", encoding="utf-8") as handle:
@@ -303,8 +315,22 @@ class Judge(unittest.TestCase):
     def test_refusals(self):
         self.refused("body", GP, "a", body={"steps": 1, "screenReaderBackend": GP})
         self.refused("worker", GP, "a", worker="0.30.26")
-        self.refused("design's", GP, "a", box="a11y-worker-2")
-        self.refused("design's", GP, "a", port=18128)
+        self.refused("box is not", GP, "a", box="a11y-worker-7")
+        self.refused("page is not", GP, "a", port=18128)
+        self.refused("page is not", GP, "a", path="other")
+
+    def test_one_worker_code_and_eight_boxes_a_page(self):
+        self.job(GP, "a")
+        self.job(OWN, "a", code="d")
+        with self.assertRaisesRegex(ValueError, "worker code"):
+            draws.read_rows(self.design, self.root)
+        self.root = tempfile.mkdtemp()
+        for box in BOXES[:8]:
+            self.job(GP, "a", box=box)
+        self.assertEqual(len(draws.read_rows(self.design, self.root)[0]), 8)
+        self.job(GP, "a", box=BOXES[8])
+        with self.assertRaisesRegex(ValueError, "9 boxes"):
+            draws.read_rows(self.design, self.root)
 
 
 if __name__ == "__main__":

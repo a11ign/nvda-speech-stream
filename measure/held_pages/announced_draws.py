@@ -154,10 +154,10 @@ class Labels:
         return names[cut]
 
 
-def own_record(record, port, labels, timed_out):
-    """Our reader's first two phrases of the route activation, with their times. A timed-out activation left no step of
-    its own, so the last step there is another activation's."""
-    step = None if timed_out else route_step(record)
+def own_record(record, port, labels, measured):
+    """Our reader's first two phrases of the route activation, with their times. Where the route was not measured (no
+    value, a timeout or another error) the last activation there can be another one's."""
+    step = route_step(record) if measured else None
     if step is None:
         return {"first": NOT_GIVEN, "second": NOT_GIVEN, "cancels": NOT_GIVEN, "endingEvent": NOT_GIVEN}
     said = [{"value": labels.of(port, one["phrase"]), "length": len(one["phrase"]), "ms": one.get("ms"),
@@ -175,11 +175,11 @@ def row_of(capture, record, labels):
         announced = None
     row = {"port": port, "box": capture["box"], "reader": capture["backend"], "job": capture["job"], "state": state,
            "workerCode": capture["workerCode"], "value": None, "length": None, "cause": None}
+    cause = route_cause(record)
     if announced is not None:
-        row.update(value=labels.of(port, announced), length=len(announced),
-                   cause=route_cause(record) if announced == "" else None)
+        row.update(value=labels.of(port, announced), length=len(announced), cause=cause if announced == "" else None)
     if capture["backend"] == "own":
-        row.update(own_record(record, port, labels, timed_out=route_cause(record) == "timeout"))
+        row.update(own_record(record, port, labels, measured=announced is not None and cause not in ("timeout", "error")))
     else:
         first = None if row["value"] is None else {"value": row["value"], "ms": NOT_GIVEN, "how": NOT_GIVEN}
         row.update(first=first, second=NOT_GIVEN, cancels=NOT_GIVEN, endingEvent=NOT_GIVEN)
@@ -195,6 +195,11 @@ def refusal(manifest, design_file):
         return "%s was not captured on worker %s" % (manifest["job"], design_file["worker"])
     if len(manifest["pages"]) != 1 or len(manifest["captures"]) > 1:
         return "%s is not a job of one capture" % manifest["job"]
+    asked = {timed_comparison.page_of(row["url"]) for row in design_file["pages"]}
+    if timed_comparison.page_of(manifest["pages"][0]) not in asked:
+        return "%s: the page is not the design's" % manifest["job"]
+    if any((entry.get("box") or manifest["boxes"][0]["name"]) not in design_file["boxes"] for entry in manifest["captures"]):
+        return "%s: the box is not the design's" % manifest["job"]
     return None
 
 
@@ -209,13 +214,18 @@ def read_rows(design_file, jobs_dir):
         for entry in manifest["captures"]:
             capture = repeat_comparison.read_capture(job_dir, manifest, entry)
             row = row_of(capture, timed_comparison.record_of(job_dir, entry), labels)
-            if row["port"] not in PORTS or row["box"] in NEVER:
-                raise ValueError("%s: page %d on %s is not the design's" % (row["job"], row["port"], row["box"]))
             earlier = tries[(row["port"], row["box"], row["reader"])]
             if len(earlier) > 1 or any(one["value"] is not None for one in earlier):
                 raise ValueError("%s: a capture too many of page %d on %s" % (row["job"], row["port"], row["box"]))
             earlier.append(row)
             rows.append({**row, "pass": len(earlier)})
+    codes = sorted({row["workerCode"] for row in rows if row["workerCode"]})
+    if len(codes) > 1:
+        raise ValueError("more than one worker code: %s" % ", ".join(codes))
+    for port in PORTS:
+        boxes = {row["box"] for row in rows if row["port"] == port}
+        if len(boxes) > PAIRS_A_PAGE:
+            raise ValueError("page %d has pairs on %d boxes, more than %d" % (port, len(boxes), PAIRS_A_PAGE))
     return rows, labels
 
 
@@ -318,7 +328,9 @@ def answer_line(main_reading, second):
         line += "; too few on %s" % ", ".join(map(str, main_reading["tooFew"]))
     if (second["answer"], second["named"]) != (main_reading["answer"], main_reading["named"]):
         named = " on %s" % ", ".join(map(str, second["named"])) if second["named"] else ""
-        line += ", and `%s`%s without guidepup's timeouts" % (second["answer"], named)
+        line += ", and `%s`%s without the timed-out activations" % (second["answer"], named)
+        if second["tooFew"]:
+            line += " (too few then on %s)" % ", ".join(map(str, second["tooFew"]))
     return line
 
 
