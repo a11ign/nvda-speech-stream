@@ -11,12 +11,12 @@ This part is not edited after the first job. The design file is
 - **Release: 0.30.28, exactly,** on trial core `bc6c8d5aa1926a003b0aae10c6ef3d568b2d0ec9`. **Our NVDA:** the build of run
   51856297007. **Bodies:** A11-1035's, which differ only in `screenReaderBackend`. **Page:** 18114, served as A11-1035's
   design had it, with held timers.
-- **Boxes:** `a11y-worker-8` to `15`. `16` is the spare. Never 2 to 5.
+- **Boxes:** `a11y-worker-8` to `14` and `16`. `15` did not answer `fleet:status` before the deploy. Never 2 to 5.
 - **Layout: 8 pairs.** A pair is one capture by each reader on one box, back to back. One pair a box. Each reader goes
   first in 4 pairs. One job a capture, all submitted in the design's order.
 - **A second try:** as in A11-1035. A capture that failed, was void or gave no `announced` gets one, on the same box, the
   same for both readers. A timed-out activation with a recorded empty string is a value and gets none. A box that fails for
-  a reason that is not the page's is put back, and its unfinished pair moves to the spare, if the time allows.
+  a reason that is not the page's is put back, and its unfinished pair moves to a free box of 8 to 16 that has not had one, if the time allows.
 - **Time:** 60 minutes with box time. No early stop on the result.
 - **The rule is A11-1035's, unchanged** (its wording speaks of five pages; here there is one, so the pooled test is that
   page's own permutation test): `same draw` when the pooled p is above 0.05 and no page's Fisher p is below 0.01, otherwise
