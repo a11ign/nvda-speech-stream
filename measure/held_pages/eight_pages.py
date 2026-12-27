@@ -35,6 +35,8 @@ ROUTE_CHANGE_PAGES = (18114, 18122, 18123, 18157, 18176)
 SAVING_ABOVE = 0.35
 ANNOUNCED = "interaction.routeChange.announced"
 SUGGESTION_COUNT = re.compile(r"\b\d+ suggestions? available\b")
+# The pages A11-1013 names a value for.
+NAMED_PAGES = (18128, 18129, 18158)
 
 
 def design(judge_design, jobs_tsv):
@@ -146,9 +148,6 @@ def named_value(port, capture, record):
     return any("clickable" in str(line) for line in (capture["parts"].get("transcript") or [])[:1])
 
 
-NAMED_PAGES = (18128, 18129, 18158)
-
-
 def reloaded(record):
     """The page was reloaded under NVDA: a mark of the capture says `documentReplaced`."""
     return any(mark.get("documentReplaced") for mark in record.get("diagnostics") or [])
@@ -167,7 +166,7 @@ def seconds_of(rows, ports_by_page, ports):
 
 
 def captures_of(jobs_dir, judged):
-    """{(page, backend): [(capture, its record, its job)]} of the captures the judge counted."""
+    """{(page, backend): [(capture, its record)]} of the captures the judge counted."""
     counted = {row["job"] for row in judged["captures"] if row["state"] == "counted"}
     found = collections.defaultdict(list)
     for manifest, job_dir in repeat_comparison.manifests_of(jobs_dir):

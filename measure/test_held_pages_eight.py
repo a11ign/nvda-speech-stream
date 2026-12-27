@@ -52,12 +52,12 @@ def design_of(theirs):
                        "guidepupJobs": theirs.get(port, [])} for port in PORTS]}
 
 
-def run(root, theirs_of=lambda port: ("x", "x"), ours_of=lambda port: ("x", "x"), ours_seconds=6, **ours_extra):
+def run(root, theirs_of=lambda port: ("x", "x"), ours_of=lambda port: ("x", "x"), ours_seconds=6, theirs_minutes=None, **ours_extra):
     """(design, the two source folders, our job ids) with two captures of each reader on every page."""
     theirs, mine = Run(os.path.join(root, "theirs")), Run(os.path.join(root, "mine"))
     named, ours = {}, []
     for port in PORTS:
-        named[port] = [theirs.job(port, "guidepup", value, box="their-box") for value in theirs_of(port)]
+        named[port] = [theirs.job(port, "guidepup", value, box="their-box", seconds=theirs_minutes) for value in theirs_of(port)]
         ours += [mine.job(port, "own", value, box="our-box", seconds=ours_seconds, **ours_extra.get("p%d" % port, {}))
                  for value in ours_of(port)]
     return design_of(named), [theirs.root, mine.root], ours
@@ -190,10 +190,16 @@ class Answers(unittest.TestCase):
         self.assertEqual({"passes": False, "saved": 0.3}, self.saving(7))
 
     def test_a_saving_of_exactly_35_percent_does_not_pass(self):
-        rows = [{"page": "18114", "box": "joined", "pass": 1, "backend": backend, "state": "counted", "seconds": s}
-                for backend, s in (("guidepup", 100), ("own", 65))]
-        self.assertEqual(0.35, eight.seconds_of(rows, {"18114": 18114}, (18114,))["pairTotals"]["saved"])
-        self.assertFalse(0.35 > eight.SAVING_ABOVE)
+        (result, _), _ = answered(self.root, theirs_minutes=20, ours_seconds=13)
+        self.assertEqual({"passes": False, "saved": 0.35}, result["A11-1012#2"])
+
+    def test_one_different_value_of_two_is_differs(self):
+        self.assertEqual("differs", eight.announced_of(["x", "x"], ["x", "y"]))
+
+    def test_a_row_that_did_not_count_has_no_time(self):
+        rows = [{"page": "18114", "box": "joined", "pass": number, "backend": "own", "state": state, "seconds": seconds}
+                for number, state, seconds in ((1, "counted", 10), (2, "void", 90))]
+        self.assertEqual(10, eight.seconds_of(rows, {"18114": 18114}, (18114,))["median"]["own"])
 
     def test_medians_are_over_the_pages_asked(self):
         (result, _), _ = answered(self.root)
