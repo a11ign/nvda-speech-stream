@@ -1,10 +1,12 @@
 """Do our NVDA and guidepup draw `routeChange.announced` alike on five pages? (A11-1035)
 
     python3 -I measure/held_pages/announced_draws.py design --boxes NAME [NAME ...] --serve serve.json --out FILE
+        [--ticket KEY] [--worker VERSION] [--trial-core SHA] [--ports PORT [PORT ...]]
     python3 -I measure/held_pages/announced_draws.py judge --design FILE --jobs DIR --out FILE [--detail FILE]
 
-`design` lays out one pair (a capture by each reader, back to back) for each page on each of 8 boxes. `judge` reads the
-fetched jobs, one capture each, and applies RULE. --out holds no page text: a value that is not one of KEPT is written as
+`design` lays out one pair (a capture by each reader, back to back) for each page on each of 8 boxes. The ticket, release,
+trial core and pages default to A11-1035's; A11-1041 names its own. `judge` reads the fetched jobs, one capture each, takes
+the pages from the design, and applies RULE. --out holds no page text: a value that is not one of KEPT is written as
 `text A`, `text B` and so on, per page. --detail holds the words and is never committed.
 """
 
@@ -56,43 +58,43 @@ RULE = [
 ]
 
 
-def turns_of(queues):
+def turns_of(queues, ports=PORTS):
     """{box: the reader that goes first in each of its pairs}. Each page has guidepup first in half of its pairs, and the
     first reader changes from pair to pair down a box's queue, broken as few times as that balance allows."""
     half = PAIRS_A_PAGE // 2
     # {(guidepup's first turns of each page, the box's last first reader): (breaks, the first readers so far)}
-    best = {((0,) * len(PORTS), None): (0, ())}
+    best = {((0,) * len(ports), None): (0, ())}
     for queue in queues.values():
         for turn, port in enumerate(queue):
             found = {}
             for ((firsts, last), (breaks, chosen)), reader in itertools.product(best.items(), READERS):
                 counts = list(firsts)
-                counts[PORTS.index(port)] += reader == READERS[0]
+                counts[ports.index(port)] += reader == READERS[0]
                 key, cost = (tuple(counts), reader), breaks + (turn > 0 and reader == last)
                 if max(counts) <= half and (key not in found or cost < found[key][0]):
                     found[key] = (cost, chosen + (reader,))
             best = found
-    ends = [end for (firsts, _), end in best.items() if firsts == (half,) * len(PORTS)]
+    ends = [end for (firsts, _), end in best.items() if firsts == (half,) * len(ports)]
     if not ends:
         raise ValueError("no turns give every page %d first turns of each reader" % half)
     chosen = iter(min(ends)[1])
     return {box: [next(chosen) for _ in queue] for box, queue in queues.items()}
 
 
-def layout(boxes):
-    """The 40 pairs in the order they are submitted: every box's first pair, then every box's second, and so on."""
+def layout(boxes, ports=PORTS):
+    """The pairs, 8 a page, in the order they are submitted: every box's first pair, then every box's second, and so on."""
     if len(set(boxes)) != len(boxes) or not FEWEST_BOXES <= len(boxes) <= MOST_BOXES:
         raise ValueError("%d to %d different boxes, not %s" % (FEWEST_BOXES, MOST_BOXES, boxes))
     if set(boxes) & set(NEVER):
         raise ValueError("never %s" % ", ".join(sorted(set(boxes) & set(NEVER))))
     pages_of = collections.defaultdict(set)
     # Each page takes the next 8 boxes round the list, so no box has it twice and the boxes' loads differ by one at most.
-    for place in range(len(PORTS) * PAIRS_A_PAGE):
-        pages_of[boxes[place % len(boxes)]].add(PORTS[place // PAIRS_A_PAGE])
+    for place in range(len(ports) * PAIRS_A_PAGE):
+        pages_of[boxes[place % len(boxes)]].add(ports[place // PAIRS_A_PAGE])
     # The page order is rotated from box to box.
-    queues = {box: sorted(pages_of[box], key=lambda port: (PORTS.index(port) - number) % len(PORTS))
+    queues = {box: sorted(pages_of[box], key=lambda port: (ports.index(port) - number) % len(ports))
               for number, box in enumerate(boxes)}
-    firsts = turns_of(queues)
+    firsts = turns_of(queues, ports)
     pairs = []
     for turn in range(max(len(queue) for queue in queues.values())):
         for box in boxes:
@@ -101,20 +103,24 @@ def layout(boxes):
     return pairs
 
 
-def design(boxes, serve, held):
+def design(boxes, serve, held, ticket=TICKET, worker=WORKER, trial_core=TRIAL_CORE, ports=PORTS):
     """The design file. It refuses a page served otherwise than A11-1033's design had it."""
     served = {row["port"]: row for row in serve["pages"]}
     known = {row["port"]: row for row in held["pages"]}
-    for port in PORTS:
+    for port in ports:
         if served[port]["served"] != known[port]["served"]:
             raise ValueError("page %d is not served as A11-1033's design had it" % port)
-    return {"ticket": TICKET, "worker": WORKER, "trialCore": TRIAL_CORE, "comparedBuild": held["comparedBuild"],
-            "body": held["body"], "pages": [{name: known[port][name] for name in ("port", "served", "url")} for port in PORTS],
-            "boxes": list(boxes), "pairs": layout(boxes), "rule": RULE}
+    return {"ticket": ticket, "worker": worker, "trialCore": trial_core, "comparedBuild": held["comparedBuild"],
+            "body": held["body"], "pages": [{name: known[port][name] for name in ("port", "served", "url")} for port in ports],
+            "boxes": list(boxes), "pairs": layout(boxes, ports), "rule": RULE}
 
 
 def port_of(page):
     return int(page.split("/")[0])
+
+
+def ports_of(design_file):
+    return tuple(row["port"] for row in design_file["pages"])
 
 
 def route_cause(record):
@@ -222,7 +228,7 @@ def read_rows(design_file, jobs_dir):
     codes = sorted({row["workerCode"] for row in rows if row["workerCode"]})
     if len(codes) > 1:
         raise ValueError("more than one worker code: %s" % ", ".join(codes))
-    for port in PORTS:
+    for port in ports_of(design_file):
         boxes = {row["box"] for row in rows if row["port"] == port}
         if len(boxes) > PAIRS_A_PAGE:
             raise ValueError("page %d has pairs on %d boxes, more than %d" % (port, len(boxes), PAIRS_A_PAGE))
@@ -299,23 +305,23 @@ def page_reading(values, port):
     return page, pairs
 
 
-def reading(rows, without_timeouts=False):
+def reading(rows, without_timeouts=False, ports=PORTS):
     """Both tests and the answer over the rows."""
     values = values_of(rows, without_timeouts)
     pages, pairs = {}, {}
-    for port in PORTS:
+    for port in ports:
         pages[port], pairs[port] = page_reading(values, port)
     observed, p = pooled(pairs)
-    below = [port for port in PORTS if pages[port]["p"] < PAGE_BELOW]
+    below = [port for port in ports if pages[port]["p"] < PAGE_BELOW]
     # Compared as fractions, written as numbers.
     for page in pages.values():
         page["p"] = float(page["p"])
     found = {"pages": pages, "pooled": {"p": float(p), "statistic": float(observed),
                                         "pairs": sum(len(one) for one in pairs.values())},
              "answer": "same draw" if p > POOLED_ABOVE and not below else "differs", "named": below,
-             "tooFew": [port for port in PORTS if pages[port]["tooFew"]]}
+             "tooFew": [port for port in ports if pages[port]["tooFew"]]}
     if found["answer"] == "differs" and not below:
-        found["addsMost"] = max(PORTS, key=lambda port: statistic(pairs[port]))
+        found["addsMost"] = max(ports, key=lambda port: statistic(pairs[port]))
     return found
 
 
@@ -340,7 +346,8 @@ def answer_line(main_reading, second):
 def judge(design_file, jobs_dir):
     """(the result, with no page text; the detail, with it)."""
     rows, labels = read_rows(design_file, jobs_dir)
-    main_reading, second = reading(rows), reading(rows, without_timeouts=True)
+    ports = ports_of(design_file)
+    main_reading, second = reading(rows, ports=ports), reading(rows, without_timeouts=True, ports=ports)
     result = {"ticket": design_file["ticket"], "answer": answer_line(main_reading, second), "reading": main_reading,
               "withoutTimeouts": second, "captures": rows}
     detail = {port: {name: text for text, name in names.items()} for port, names in labels.words.items()}
@@ -354,13 +361,18 @@ def main(argv):
     one.add_argument("--boxes", nargs="+", required=True)
     one.add_argument("--serve", required=True)
     one.add_argument("--out", required=True)
+    one.add_argument("--ticket", default=TICKET)
+    one.add_argument("--worker", default=WORKER)
+    one.add_argument("--trial-core", default=TRIAL_CORE)
+    one.add_argument("--ports", nargs="+", type=int, default=PORTS)
     two = commands.add_parser("judge")
     for name in ("design", "jobs", "out"):
         two.add_argument("--" + name, required=True)
     two.add_argument("--detail")
     args = parser.parse_args(argv)
     if args.command == "design":
-        result = design(args.boxes, forty_pages.read_json(args.serve), forty_pages.read_json(EIGHT_DESIGN))
+        result = design(args.boxes, forty_pages.read_json(args.serve), forty_pages.read_json(EIGHT_DESIGN),
+                        ticket=args.ticket, worker=args.worker, trial_core=args.trial_core, ports=tuple(args.ports))
         timed_comparison.write_json(args.out, result)
     else:
         result, detail = judge(forty_pages.read_json(args.design), args.jobs)

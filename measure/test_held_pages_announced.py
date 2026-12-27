@@ -260,7 +260,9 @@ class Reading(unittest.TestCase):
         self.assertEqual(draws.reading(own, without_timeouts=True), draws.reading(own))
 
 
-class Judge(unittest.TestCase):
+class JobFolder(unittest.TestCase):
+    """A folder of fetched jobs, and the design they are judged by. No tests of its own."""
+
     def setUp(self):
         self.root = tempfile.mkdtemp()
         self.number = 0
@@ -287,6 +289,71 @@ class Judge(unittest.TestCase):
                        "trial": {"version": worker}, "captures": [entry]}, handle)
         return name
 
+class OnePage(JobFolder):
+    """A11-1041: the same design and rule on 18114 alone."""
+
+    EIGHT = BOXES[1:9]
+
+    def one_page(self):
+        return draws.design(self.EIGHT, SERVE, held(), ticket="A11-1041", worker="0.30.28", trial_core="core",
+                            ports=(18114,))
+
+    def test_eight_pairs_on_eight_boxes_each_reader_first_in_four(self):
+        found = self.one_page()
+        self.assertEqual((found["ticket"], found["worker"], found["trialCore"]), ("A11-1041", "0.30.28", "core"))
+        self.assertEqual([row["port"] for row in found["pages"]], [18114])
+        self.assertEqual({pair["box"] for pair in found["pairs"]}, set(self.EIGHT))
+        self.assertEqual([pair["port"] for pair in found["pairs"]], [18114] * 8)
+        self.assertEqual(sorted(pair["first"] for pair in found["pairs"]), [GP] * 4 + [OWN] * 4)
+        self.assertEqual(found["rule"], draws.RULE)
+
+    def test_a_page_the_run_does_not_take_is_not_checked(self):
+        serve = {"pages": [{"port": port, "served": "h" if port == 18114 else "other"} for port in draws.PORTS]}
+        self.assertEqual(len(draws.design(self.EIGHT, serve, held(), ports=(18114,))["pairs"]), 8)
+
+    def test_the_command_takes_the_runs_values(self):
+        with forty_test.unittest.mock.patch.object(draws, "design", return_value={}) as made, \
+                forty_test.unittest.mock.patch.object(draws.forty_pages, "read_json", return_value={}), \
+                forty_test.unittest.mock.patch.object(draws.timed_comparison, "write_json"):
+            draws.main(["design", "--boxes", "b", "--serve", "s", "--out", "o", "--ticket", "A11-1041", "--worker",
+                        "0.30.28", "--trial-core", "core", "--ports", "18114"])
+        self.assertEqual(made.call_args.kwargs,
+                         {"ticket": "A11-1041", "worker": "0.30.28", "trial_core": "core", "ports": (18114,)})
+        self.assertEqual(made.call_args.args[0], ["b"])
+
+    def test_the_judge_reads_the_designs_pages_only(self):
+        self.design = self.one_page()
+        for box in self.EIGHT:
+            for reader in draws.READERS:
+                self.job(reader, "Loading page", box=box, worker="0.30.28", body={"steps": 50, "screenReaderBackend": reader})
+        result, _ = draws.judge(self.design, self.root)
+        self.assertEqual((result["ticket"], result["answer"]), ("A11-1041", "`same draw`"))
+        self.assertEqual(list(result["reading"]["pages"]), [18114])
+        self.assertEqual((result["reading"]["pooled"]["pairs"], result["withoutTimeouts"]["tooFew"]), (8, []))
+
+    def test_a_page_that_is_not_the_first_of_the_five(self):
+        self.assertEqual(len(draws.layout(self.EIGHT, (18176,))), 8)
+
+    def test_the_boxes_of_a_page_outside_the_five_are_counted_too(self):
+        self.design = {**self.one_page(), "boxes": BOXES, "pages": [{"port": 18128, "url": "http://pages:18128/"}]}
+        for box in BOXES[:9]:
+            self.job(GP, "a", box=box, port=18128, worker="0.30.28")
+        with self.assertRaisesRegex(ValueError, "9 boxes"):
+            draws.read_rows(self.design, self.root)
+
+    def test_only_the_pooled_test_on_one_page(self):
+        rows = [row for row in rows_of(lambda port, reader: ["a"] * 8) if row["port"] == 18114]
+        with forty_test.unittest.mock.patch.object(draws, "pooled", return_value=(Fraction(0), Fraction(1, 100))):
+            self.assertEqual(draws.reading(rows, ports=(18114,))["addsMost"], 18114)
+
+    def test_one_page_below_is_named(self):
+        rows = [row for row in rows_of(lambda port, reader: ["a"] * 8 if reader == GP else ["b"] * 6 + ["a"] * 2)
+                if row["port"] == 18114]
+        found = draws.reading(rows, ports=(18114,))
+        self.assertEqual((found["answer"], found["named"]), ("differs", [18114]))
+
+
+class Judge(JobFolder):
     def test_rows_and_detail(self):
         self.job(GP, "page words")
         self.job(OWN, "Loading page")

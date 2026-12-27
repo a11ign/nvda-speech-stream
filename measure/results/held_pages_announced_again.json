@@ -1,0 +1,470 @@
+{
+ "answer": "`same draw`",
+ "captures": [
+  {
+   "box": "a11y-worker-8",
+   "cancels": "not given",
+   "cause": null,
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075334Z-0e0fac",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-8",
+   "cancels": 3,
+   "cause": null,
+   "endingEvent": {
+    "ms": 300,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "focus",
+    "length": 12,
+    "ms": 274,
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075335Z-29e708",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "focus",
+    "length": 16,
+    "ms": 276,
+    "value": "Loading complete"
+   },
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-9",
+   "cancels": "not given",
+   "cause": "left out",
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": ""
+   },
+   "job": "fj-20261227T075337Z-2e131d",
+   "length": 0,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-9",
+   "cancels": 3,
+   "cause": null,
+   "endingEvent": {
+    "ms": 311,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "focus",
+    "length": 12,
+    "ms": 284,
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075339Z-126889",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "focus",
+    "length": 16,
+    "ms": 285,
+    "value": "Loading complete"
+   },
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-10",
+   "cancels": "not given",
+   "cause": "left out",
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": ""
+   },
+   "job": "fj-20261227T075340Z-3a8fda",
+   "length": 0,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-10",
+   "cancels": 1,
+   "cause": null,
+   "endingEvent": {
+    "ms": 418,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "focus",
+    "length": 12,
+    "ms": 261,
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075342Z-1f0945",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "focus",
+    "length": 16,
+    "ms": 263,
+    "value": "Loading complete"
+   },
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-11",
+   "cancels": "not given",
+   "cause": "left out",
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": ""
+   },
+   "job": "fj-20261227T075343Z-3ab6cb",
+   "length": 0,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-11",
+   "cancels": 3,
+   "cause": null,
+   "endingEvent": {
+    "ms": 292,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "focus",
+    "length": 12,
+    "ms": 267,
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075345Z-1abac1",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "focus",
+    "length": 16,
+    "ms": 268,
+    "value": "Loading complete"
+   },
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-12",
+   "cancels": 3,
+   "cause": "left out",
+   "endingEvent": {
+    "ms": 376,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "event",
+    "length": 12,
+    "ms": 361,
+    "value": "text A"
+   },
+   "job": "fj-20261227T075347Z-1b5753",
+   "length": 0,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "event",
+    "length": 20,
+    "ms": 365,
+    "value": "text B"
+   },
+   "state": "counted",
+   "value": "",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-12",
+   "cancels": "not given",
+   "cause": null,
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075349Z-03fc49",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-13",
+   "cancels": 3,
+   "cause": "left out",
+   "endingEvent": {
+    "ms": 391,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "event",
+    "length": 8,
+    "ms": 371,
+    "value": "text C"
+   },
+   "job": "fj-20261227T075350Z-2d9d30",
+   "length": 0,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "event",
+    "length": 12,
+    "ms": 376,
+    "value": "text A"
+   },
+   "state": "counted",
+   "value": "",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-13",
+   "cancels": "not given",
+   "cause": null,
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075352Z-0ecc45",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-14",
+   "cancels": 3,
+   "cause": "left out",
+   "endingEvent": {
+    "ms": 382,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "event",
+    "length": 12,
+    "ms": 369,
+    "value": "text A"
+   },
+   "job": "fj-20261227T075353Z-32fe9c",
+   "length": 0,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "event",
+    "length": 20,
+    "ms": 373,
+    "value": "text B"
+   },
+   "state": "counted",
+   "value": "",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-14",
+   "cancels": "not given",
+   "cause": null,
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075355Z-114b70",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-16",
+   "cancels": 1,
+   "cause": null,
+   "endingEvent": {
+    "ms": 419,
+    "name": "gainFocus"
+   },
+   "first": {
+    "how": "focus",
+    "length": 12,
+    "ms": 438,
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075356Z-3aa18f",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "own",
+   "second": {
+    "how": "focus",
+    "length": 16,
+    "ms": 439,
+    "value": "Loading complete"
+   },
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  },
+  {
+   "box": "a11y-worker-16",
+   "cancels": "not given",
+   "cause": null,
+   "endingEvent": "not given",
+   "first": {
+    "how": "not given",
+    "ms": "not given",
+    "value": "Loading page"
+   },
+   "job": "fj-20261227T075358Z-3225b4",
+   "length": 12,
+   "pass": 1,
+   "port": 18114,
+   "reader": "guidepup",
+   "second": "not given",
+   "state": "counted",
+   "value": "Loading page",
+   "workerCode": "c57f598fa06029ab"
+  }
+ ],
+ "reading": {
+  "answer": "same draw",
+  "named": [],
+  "pages": {
+   "18114": {
+    "p": 1.0,
+    "selfDisagreement": {
+     "guidepup": {
+      "differ": 15,
+      "of": 28
+     },
+     "own": {
+      "differ": 15,
+      "of": 28
+     }
+    },
+    "table": {
+     "guidepup": {
+      "": 3,
+      "Loading page": 5
+     },
+     "own": {
+      "": 3,
+      "Loading page": 5
+     }
+    },
+    "tooFew": false
+   }
+  },
+  "pooled": {
+   "p": 1.0,
+   "pairs": 8,
+   "statistic": 0.0
+  },
+  "tooFew": []
+ },
+ "ticket": "A11-1041",
+ "withoutTimeouts": {
+  "answer": "same draw",
+  "named": [],
+  "pages": {
+   "18114": {
+    "p": 1.0,
+    "selfDisagreement": {
+     "guidepup": {
+      "differ": 15,
+      "of": 28
+     },
+     "own": {
+      "differ": 15,
+      "of": 28
+     }
+    },
+    "table": {
+     "guidepup": {
+      "": 3,
+      "Loading page": 5
+     },
+     "own": {
+      "": 3,
+      "Loading page": 5
+     }
+    },
+    "tooFew": false
+   }
+  },
+  "pooled": {
+   "p": 1.0,
+   "pairs": 8,
+   "statistic": 0.0
+  },
+  "tooFew": []
+ }
+}
