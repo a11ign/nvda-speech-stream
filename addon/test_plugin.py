@@ -846,6 +846,11 @@ class AskedWhatIsNear(PluginCase):
         self.buffer.document_node = 1
         self.assertIs(self.ask()["wholeDocument"], True)
 
+    def test_a_carets_line_held_by_the_document_alone_is_said_too(self):
+        self.buffer.places = [(0, 28, Rect(100, 50, 800, 600)), NEAR_PLACES[2]]
+        self.buffer.document_node = 0
+        self.assertIs(self.ask()["wholeDocument"], True)
+
     def test_lines_in_elements_of_their_own_do_not_say_the_document(self):
         self.assertNotIn("wholeDocument", self.ask())
 
