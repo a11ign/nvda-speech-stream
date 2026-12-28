@@ -7,7 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
-from nvda_stubs import Gesture, Named, Nvda, Obj, VirtualBuffer
+from nvda_stubs import Gesture, Named, Nvda, Obj, Rect, VirtualBuffer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "globalPlugins"))
 
@@ -783,6 +783,130 @@ class AskedForTheFocus(PluginCase):
         self.assertIs(self.plugin._streamer.hello["focusCommand"], True)
         self.assertIs(self.plugin._streamer.hello["documentApi"], True)
         self.assertIs(self.plugin._streamer.hello["scriptSpeech"], True)
+
+
+# Four lines of one page: a link ends at offset 10, a heading starts there, and a picture stands between them on screen.
+NEAR_ITEMS = ("First\n", "Last\n", "Looking after\n", "End")
+NEAR_PLACES = (
+    (0, 6, Rect(110, 60, 200, 20)),  # "First"
+    (6, 11, Rect(130, 90, 40, 20)),  # the link "Last"
+    (11, 25, Rect(110, 220, 300, 30)),  # the heading
+    (25, 28, Rect(110, 260, 50, 20)),  # "End"
+)
+
+
+class AskedWhatIsNear(PluginCase):
+    settings = '{"commands": true}'
+
+    def setUp(self):
+        super().setUp()
+        self.buffer = VirtualBuffer(NEAR_ITEMS, caret=6, places=NEAR_PLACES)
+        self.nvda.focus = Obj("Page", "DOCUMENT", ("FOCUSED", "FOCUSABLE"), location=Rect(100, 50, 800, 600))
+        self.nvda.focus.treeInterceptor = self.buffer
+
+    def ask(self, question_id=5):
+        self.plugin._streamer.on_command({"type": "near", "id": question_id})
+        self.pump_until("near")
+        return self.queued("near")[-1]
+
+    def test_the_rectangle_holds_the_carets_line_and_the_next_in_the_windows_own_pixels(self):
+        answer = self.ask()
+        # from the link's top left (30, 40) to the heading's bottom right (310, 200): what appears between them is inside
+        self.assertEqual(answer["rect"], {"left": 10, "top": 40, "width": 300, "height": 160})
+        self.assertEqual((answer["id"], answer["text"], answer["document"]), (5, "Looking after\n", 1))
+        self.assertNotIn("reason", answer)
+        self.assertIsInstance(answer["ms"], float)
+
+    def test_the_rectangle_is_relative_to_the_window_that_holds_the_document(self):
+        self.buffer.rootDocHandle = 2
+        answer = self.ask()
+        self.assertEqual(answer["rect"], {"left": -190, "top": -110, "width": 300, "height": 160})
+        self.assertEqual(answer["focus"]["rect"], {"left": -200, "top": -150, "width": 800, "height": 600})
+
+    def test_a_line_of_several_elements_holds_both_its_ends(self):
+        # "Looking " and "after\n" are two elements, the second further down than the first
+        self.buffer.places = [(11, 19, Rect(110, 220, 100, 30)), (19, 25, Rect(250, 300, 100, 30))] + list(NEAR_PLACES[:2])
+        self.assertEqual(self.ask()["rect"], {"left": 10, "top": 40, "width": 240, "height": 240})
+
+    def test_an_element_with_no_size_does_not_stretch_the_rectangle(self):
+        for empty in (Rect(0, 0, 0, 20), Rect(0, 0, 20, 0)):
+            self.buffer.places = [NEAR_PLACES[1], (11, 25, empty)]
+            self.assertEqual(self.ask()["rect"], {"left": 30, "top": 40, "width": 40, "height": 20})
+
+    def test_lines_with_no_place_at_all_say_so(self):
+        self.buffer.places = [(6, 11, Rect(0, 0, 0, 0)), (11, 25, Rect(0, 0, 0, 0))]
+        answer = self.ask()
+        self.assertEqual((answer["rect"], answer["text"]), (None, "Looking after\n"))
+        self.assertIn("no node of these lines has a place", answer["reason"])
+
+    def test_the_last_line_of_the_page_is_its_own_rectangle_and_has_no_next_text(self):
+        self.buffer.caret = 25
+        answer = self.ask()
+        self.assertEqual((answer["rect"], answer["text"]), ({"left": 10, "top": 210, "width": 50, "height": 20}, None))
+
+    def test_the_focus_is_given_with_its_states_as_they_are_now_and_its_place(self):
+        self.nvda.focus.states = [Named("OFFSCREEN"), Named("FOCUSED")]
+        self.assertEqual(self.ask()["focus"], {"states": ["FOCUSED", "OFFSCREEN"], "rect": {"left": 0, "top": 0, "width": 800, "height": 600}})
+
+    def test_a_focus_with_no_place_has_a_null_one(self):
+        self.nvda.focus.location = None
+        self.assertIsNone(self.ask()["focus"]["rect"])
+
+    def test_no_document_still_answers_with_the_focus_and_says_why_there_is_no_rectangle(self):
+        self.nvda.focus = Obj("editor", "EDITABLETEXT", location=Rect(310, 220, 10, 10), windowHandle=2)
+        answer = self.ask()
+        self.assertEqual((answer["rect"], answer["text"], answer["document"]), (None, None, None))
+        self.assertEqual(answer["reason"], "the focus has no ready virtual buffer")
+        self.assertEqual(answer["focus"]["rect"], {"left": 10, "top": 20, "width": 10, "height": 10})
+
+    def test_a_document_still_loading_is_not_read(self):
+        self.buffer.isLoading = True
+        self.assertEqual(self.ask()["reason"], "the focus has no ready virtual buffer")
+
+    def test_a_read_that_fails_is_answered_with_the_reason_and_reaches_nobody_else(self):
+        self.buffer.places = []
+        answer = self.ask()
+        self.assertEqual((answer["rect"], answer["document"]), (None, 1))
+        self.assertIn("no node at offset 6", answer["reason"])
+        self.assertEqual(self.queued("error"), [])
+
+    def test_a_focus_that_dies_mid_read_keeps_the_line(self):
+        class Dying(Obj):
+            @property
+            def states(self):
+                raise OSError("gone")
+
+            @states.setter
+            def states(self, value):
+                pass
+
+        self.nvda.focus = Dying("Page")
+        self.nvda.focus.treeInterceptor = self.buffer
+        answer = self.ask()
+        self.assertEqual(answer["rect"]["height"], 160)
+        self.assertIn("gone", answer["focus"]["error"])
+
+    def test_asking_moves_nothing_and_says_nothing(self):
+        self.ask()
+        self.assertEqual(self.buffer.caret, 6)
+        self.assertEqual(self.nvda.emulated, [])
+        self.assertEqual(self.queued("speech") + self.queued("gesture"), [])
+
+    def test_two_questions_each_get_their_own_answer(self):
+        self.ask(5)
+        self.plugin._streamer.on_command({"type": "near", "id": 6})
+        self.pump_until("near", 2)
+        self.assertEqual([answer["id"] for answer in self.queued("near")], [5, 6])
+
+    def test_hello_says_the_question_is_taken(self):
+        self.assertIs(self.plugin._streamer.hello["nearLine"], True)
+
+    def test_a_question_with_no_whole_number_as_its_id_is_refused(self):
+        for line in (b'{"type":"near"}', b'{"type":"near","id":"4"}'):
+            self.plugin._streamer._command(line)
+        self.nvda.run_queue()
+        self.assertEqual([e["message"].split(",")[0] for e in self.queued("error")], ["a near question's id is a whole number"] * 2)
+        self.assertEqual(self.queued("near"), [])
 
 
 class AskedForTheFocusWithCommandsOff(PluginCase):

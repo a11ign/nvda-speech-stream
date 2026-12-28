@@ -40,6 +40,7 @@ EVENT_FIELDS = {
     "buffer": ["state", "document", "mode"],
     "bufferChange": ["document", "count", "ms"],
     "focusRetaken": ["reason"],
+    "near": ["id", "document", "rect", "text", "focus", "ms"],
     "sound": ["file"],
     "synthSpeak": ["indexes"],
     "index": ["index"],
@@ -305,8 +306,8 @@ class Streamer:
                 raise PermissionError("commands are off in the add-on's settings")
             if "settleMs" in message and not valid_settle(message["settleMs"]):
                 raise ValueError("settleMs is a whole number from 0 to %d, got %r" % (SETTLE_MS_MAX, message["settleMs"]))
-            if message.get("type") == "focus" and type(command_id) is not int:
-                raise ValueError("a focus question's id is a whole number, got %r" % (command_id,))  # `null` is the add-on's own
+            if message.get("type") in ("focus", "near") and type(command_id) is not int:  # `null` is the add-on's own repair
+                raise ValueError("a %s question's id is a whole number, got %r" % (message["type"], command_id))
             if self.on_command:
                 self.on_command(message)
         except PermissionError as error:

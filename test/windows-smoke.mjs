@@ -9,6 +9,7 @@ import { TcpHelper } from "../measure/drive/helper.ts";
 import { JsonlLog } from "../measure/drive/log.ts";
 import { FaultProxy } from "../measure/drive/proxy.ts";
 import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
+import { checkNearLine } from "./near-line.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -28,8 +29,11 @@ try {
   const dflt = await client.press("NVDA+f12");
   assert.equal(dflt.idle.settleMs, client.hello.settleMs, "a key without a window must use the setting");
   console.log("per-key window ok: 250 then", dflt.idle.settleMs);
+  const seen = [];
+  client.onEvent((event) => event.type !== "heartbeat" && seen.push(event));
+  await checkNearLine(client, seen);
   client.close();
-  console.log("smoke ok: hello, one speech, one idle");
+  console.log("smoke ok: hello, one speech, one idle, what is near the next line");
   await rehearseFaults();
 } finally {
   await nvda.stop();
