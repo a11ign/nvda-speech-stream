@@ -12,7 +12,7 @@ const DEVTOOLS_LIMIT_MS = 10_000;
 const PAGE = `<!doctype html><html lang="en"><title>Near page</title>
 <style>body { margin: 0 } p { width: 300px; height: 20px; margin: 0 0 0 16px }</style>
 <div style="height: 160px"></div><p id="first">First near line.</p><div style="height: 60px"></div><p id="second">Second near line.</p>
-<p>Third near line.</p><div style="height: 3000px"></div></html>`;
+<p>Third near line.</p>Loose near line.<br>Another loose line.<div style="height: 3000px"></div></html>`;
 /** The box around both paragraphs as the page measures it, in the physical pixels of its viewport. */
 const BOTH_LINES = `(() => {
   const [a, b] = ["first", "second"].map((id) => document.getElementById(id).getBoundingClientRect());
@@ -53,6 +53,18 @@ async function agreesWithThePage(client, when) {
   return answer;
 }
 
+/** Lines that no element of their own holds: the rectangle is the document's, and the answer says so. Starts on line two. */
+async function looseLines(client) {
+  await client.pressScript("downArrow");
+  const onto = await client.pressScript("downArrow");
+  assert.match(client.phraseLog(onto).join(" "), /Loose near line/, "the caret is not on the loose text");
+  await sleep(MOVED_MS);
+  const answer = await client.askNear();
+  console.log("near, text directly in the body:", JSON.stringify(answer));
+  assert.equal(answer.wholeDocument, true, "the answer does not say its rectangle is the document's");
+  assert.deepEqual(answer.rect, answer.focus.rect, "the rectangle is not the document's, which has the focus");
+}
+
 /** The whole check, in an Edge of its own. `seen` is every event the client has had, and grows as it has more. */
 export async function checkNearLine(client, seen) {
   assert.equal(client.hello.nearLine, true, "hello does not say the question is taken");
@@ -64,6 +76,7 @@ export async function checkNearLine(client, seen) {
     await sleep(MOVED_MS);
     const asked = seen.at(-1).seq; // what asking made NVDA say would be sent before its answer, so it is looked for from here
     const still = await agreesWithThePage(client, "at the top");
+    assert.equal(still.wholeDocument, undefined, "paragraphs of their own are not the document");
     await client.ping(); // behind the question on NVDA's main thread: speech still queued there has been sent by now
     assert.deepEqual(seen.filter((event) => event.seq > asked && event.type === "speech"), [], "asking said something");
     await inPage(`scrollTo(0, ${SCROLL})`);
@@ -76,6 +89,7 @@ export async function checkNearLine(client, seen) {
     console.log("near, both lines out of sight:", JSON.stringify(await client.askNear()), "the page:", JSON.stringify(await inPage(BOTH_LINES)));
     const next = await client.pressScript("downArrow");
     assert.match(client.phraseLog(next).join(" "), /Second near line/, "asking moved the caret");
+    await looseLines(client);
   } finally {
     closeEdge(edge);
   }

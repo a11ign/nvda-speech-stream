@@ -48,7 +48,7 @@ connection is run.
 | `dropped` | `count`, `fromSeq`, `toSeq` | The sender's buffer was full and the oldest events were lost. Its own `seq` is `toSeq`, a number the lost events no longer use. |
 | `heartbeat` | none | Nothing else was sent for `heartbeatMs`. The client treats a longer silence as a half-open socket. It comes from a thread of its own, so it does **not** show that NVDA is alive: `ping` does. |
 | `focusRetaken` | `reason`, `id`, `source`, `inDocument` | The add-on asked Windows where the focus is and queued that as a `gainFocus`. By itself (`id` `null`): NVDA's watchdog cancelled a COM call while NVDA was taking the focus, or after a freeze the foreground window had no focus object; once, until a focus is taken. Or because a client asked (`focus` below), with the question's `id` and `reason` `a client asked`, as often as it asks. `source` is the object found (as on `speech`, `how` is `focus`), `null` when there is none, and then nothing is queued. `inDocument` says whether that object is a web document or inside one (it or an ancestor has the role `DOCUMENT`); `false` also when there is no object or it could not be walked, which an `error` event then says. An older build sends `reason` alone, and nothing when there is no object. |
-| `near` | `id`, `document`, `rect`, `text`, `focus`, `ms`, `reason` | The answer to `near` below, read on NVDA's main thread; see [What is near](#what-is-near). |
+| `near` | `id`, `document`, `rect`, `text`, `focus`, `ms`, `reason`, `wholeDocument` | The answer to `near` below, read on NVDA's main thread; see [What is near](#what-is-near). |
 | `error` | `where`, `message`, `commandId` | A handler in the add-on failed (speech is never affected), or a command or a connection was refused. |
 
 ### `mode`
@@ -145,9 +145,12 @@ asks the page what changed, and asks here where its next key reads. `near` moves
 | `focus` | The focus object's `states` and `rect`, asked of the browser at the time of the question, so neither waits for the buffer. `rect` is relative to the same window (the focus object's own with no document), `null` when it has no place; `error` says why it could not be read. |
 | `ms` | What answering took on NVDA's main thread. |
 | `reason` | Only with `rect: null`. |
+| `wholeDocument` | Only when `true`: `rect` is the whole document's. |
 
-The line's places are those of the elements NVDA's buffer holds at those offsets. Text that stands directly in the page's body is
-held by the document itself, whose place is the whole document.
+The lines' places are those of the elements NVDA's buffer holds at those offsets, so an element that holds more than the line
+(a paragraph of several lines, a `main`) gives its whole box. Text that stands directly in the page's body is held by the
+document itself: `rect` is then the whole document's, and the answer says `wholeDocument: true`. A client that waits on it waits
+for a change anywhere on the page, which errs to the safe side.
 
 ## Settings
 

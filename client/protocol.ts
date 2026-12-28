@@ -196,6 +196,8 @@ export type StreamEvent =
       focus: { states: string[]; rect: Rect | null; error?: string } | null;
       ms: number;
       reason?: string;
+      /** `rect` is the whole document's: text of these lines stands directly in the body, in no element of its own. */
+      wholeDocument?: true;
     })
   /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
   | (Base & { type: "sound"; file: string })

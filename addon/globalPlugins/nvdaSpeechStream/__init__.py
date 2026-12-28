@@ -38,7 +38,7 @@ NVDA_NAMES = {
     "UIAHandler/browseMode.py": ["UIABrowseModeDocument"],  # a web document NVDA reads through UIA: see `_read_api`
     "treeInterceptorHandler.py": ["_get_passThrough"],  # the source of `passThrough`, which says which of the two
     # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
-    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate"],
+    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate", "_getFieldIdentifierFromOffset"],
     # where a node of an IAccessible2 buffer is on the screen (`near`, A11-1091)
     "virtualBuffers/gecko_ia2.py": ["Gecko_ia2_TextInfo", "_get_location"],
     "locationHelper.py": ["RectLTWH", "toClient"],
@@ -671,7 +671,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         answer["document"] = self._focused_document(buffer).number
         line, following = self._lines_ahead(buffer)
         answer["text"] = None if following is None else following.text  # first: kept when a place cannot be asked for
-        answer["rect"] = self._place_of(buffer, [line] if following is None else [line, following])
+        lines = [line] if following is None else [line, following]
+        answer["rect"], whole_document = self._place_of(buffer, lines)
+        if whole_document:
+            answer["wholeDocument"] = True
         if answer["rect"] is None:
             answer["reason"] = "no node of these lines has a place on screen"
 
@@ -690,14 +693,21 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _place_of(self, buffer, lines):
         """The rectangle around the nodes at both ends of each line, in the client pixels of the document's window, or None
-        when none of them has a size. A node is the element NVDA's buffer holds there (`_get_location` in `gecko_ia2.py`
-        asks the browser for it, so it is where the element is now), and what stands between two lines is inside."""
+        when none of them has a size; and whether one of those nodes is the document. A node is the element NVDA's buffer
+        holds there (`_get_location` in `gecko_ia2.py` asks the browser for it, so it is where the element is now), and what
+        stands between two lines is inside. Text standing directly in the body is held by the document, so its rectangle is
+        the whole document's: a client then waits for a change anywhere on the page, and never reads too early."""
         import textInfos.offsets
 
         ends = [offset for line in lines for offset in (line._startOffset, max(line._startOffset, line._endOffset - 1))]
-        places = [buffer.makeTextInfo(textInfos.offsets.Offsets(offset, offset)).location for offset in dict.fromkeys(ends)]
-        sized = [place.toClient(buffer.rootDocHandle) for place in places if place.width > 0 and place.height > 0]
-        return union(sized) if sized else None
+        infos = [buffer.makeTextInfo(textInfos.offsets.Offsets(offset, offset)) for offset in dict.fromkeys(ends)]
+        held = [(info, info.location) for info in infos]
+        sized = [(info, place) for info, place in held if place.width > 0 and place.height > 0]
+        if not sized:
+            return None, False
+        document = (buffer.rootDocHandle, buffer.rootID)
+        whole = any(info._getFieldIdentifierFromOffset(info._startOffset) == document for info, _ in sized)
+        return union([place.toClient(buffer.rootDocHandle) for _, place in sized]), whole
 
     def _focus_now(self, buffer):
         """The focus object's states and place: a browser is asked for both now, so neither waits for the buffer."""

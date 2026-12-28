@@ -834,6 +834,21 @@ class AskedWhatIsNear(PluginCase):
         self.buffer.places = [(11, 19, Rect(110, 220, 100, 30)), (19, 25, Rect(400, 220, 100, 30)), NEAR_PLACES[3]]
         self.assertEqual(self.ask()["rect"], {"left": 10, "top": 170, "width": 390, "height": 60})
 
+    def test_text_standing_directly_in_the_body_gets_the_documents_rectangle_and_says_so(self):
+        self.buffer.places = [(0, 28, Rect(100, 50, 800, 600))]  # no element of its own holds any of the four lines
+        self.buffer.document_node = 0
+        answer = self.ask()
+        self.assertEqual(answer["rect"], {"left": 0, "top": 0, "width": 800, "height": 600})
+        self.assertIs(answer["wholeDocument"], True)
+
+    def test_a_next_line_held_by_the_document_alone_is_said_too(self):
+        self.buffer.places = [NEAR_PLACES[1], (11, 28, Rect(100, 50, 800, 600))]
+        self.buffer.document_node = 1
+        self.assertIs(self.ask()["wholeDocument"], True)
+
+    def test_lines_in_elements_of_their_own_do_not_say_the_document(self):
+        self.assertNotIn("wholeDocument", self.ask())
+
     def test_an_element_with_no_size_does_not_stretch_the_rectangle(self):
         for empty in (Rect(0, 0, 0, 20), Rect(0, 0, 20, 0)):
             self.buffer.places = [NEAR_PLACES[1], (11, 25, empty)]

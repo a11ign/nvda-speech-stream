@@ -99,13 +99,19 @@ class TextInfo:
         self._startOffset = self._endOffset = end
         return 1
 
+    def _getFieldIdentifierFromOffset(self, offset):
+        """The innermost node at this offset. Its ID is where it is in `places`, but the document's own is `rootID`."""
+        nodes = [(end - start, index) for index, (start, end, _) in enumerate(self._buffer.places) if start <= offset < end]
+        if not nodes:
+            raise LookupError("no node at offset %d" % offset)
+        index = min(nodes)[1]
+        return self._buffer.rootDocHandle, self._buffer.rootID if index == self._buffer.document_node else index
+
     @property
     def location(self):
         """The place of the innermost node at this range's start, as NVDA's IAccessible2 buffer asks the browser for it."""
-        nodes = [(end - start, box) for start, end, box in self._buffer.places if start <= self._startOffset < end]
-        if not nodes:
-            raise LookupError("no node at offset %d" % self._startOffset)
-        return min(nodes, key=lambda node: node[0])[1]
+        ID = self._getFieldIdentifierFromOffset(self._startOffset)[1]
+        return self._buffer.places[self._buffer.document_node if ID == self._buffer.rootID else ID][2]
 
     @property
     def text(self):
@@ -147,7 +153,8 @@ class VirtualBuffer(BrowseModeTreeInterceptor):
     """NVDA's buffer of a web document: its text and fields, its cursor, and the method a change arrives in."""
 
     isLoading, isReady, passThrough, VBufHandle = False, True, False, 1
-    rootDocHandle = 1
+    rootDocHandle, rootID = 1, -1
+    document_node = None  # which of `places` is the document itself
 
     def __init__(self, items=("Home",), caret=0, places=()):
         self.items, self.caret, self.updates = list(items), caret, 0
