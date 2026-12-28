@@ -868,6 +868,7 @@ class AskedWhatIsNear(PluginCase):
         answer = self.ask()
         self.assertEqual((answer["rect"], answer["document"]), (None, 1))
         self.assertIn("no node at offset 6", answer["reason"])
+        self.assertEqual(answer["text"], "Looking after\n")  # the line was read, only its place was not
         self.assertEqual(self.queued("error"), [])
 
     def test_a_focus_that_dies_mid_read_keeps_the_line(self):

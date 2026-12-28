@@ -141,7 +141,7 @@ asks the page what changed, and asks here where its next key reads. `near` moves
 | `id` | The question's. |
 | `document` | The number `buffer` uses; `null` with no ready virtual buffer. |
 | `rect` | `{left, top, width, height}` around the elements at both ends of the two lines, so that what stands between the lines is inside. An element with no width or no height is left out. In the physical pixels of the client area of the document's window (NVDA's `rootDocHandle`). On the last line it is that line's alone. `null`, with `reason`, when it could not be read. |
-| `text` | The next line's text; `null` on the last line, and when the lines could not be read. |
+| `text` | The next line's text; `null` on the last line, and when the lines could not be read. It is given when only their place could not be. |
 | `focus` | The focus object's `states` and `rect`, asked of the browser at the time of the question, so neither waits for the buffer. `rect` is relative to the same window (the focus object's own with no document), `null` when it has no place; `error` says why it could not be read. |
 | `ms` | What answering took on NVDA's main thread. |
 | `reason` | Only with `rect: null`. |

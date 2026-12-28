@@ -8,6 +8,7 @@ const DEVTOOLS_PORT = 9333;
 const PIXELS_OFF = 2;
 const SCROLL = 100;
 const MOVED_MS = 1500;
+const DEVTOOLS_LIMIT_MS = 10_000;
 const PAGE = `<!doctype html><html lang="en"><title>Near page</title>
 <style>body { margin: 0 } p { width: 300px; height: 20px; margin: 0 0 0 16px }</style>
 <div style="height: 160px"></div><p id="first">First near line.</p><div style="height: 60px"></div><p id="second">Second near line.</p>
@@ -30,6 +31,7 @@ async function inPage(expression) {
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   try {
     return await new Promise((resolve, reject) => {
+      setTimeout(() => reject(new Error(`DevTools did not answer in ${DEVTOOLS_LIMIT_MS} ms`)), DEVTOOLS_LIMIT_MS).unref();
       socket.addEventListener("error", () => reject(new Error("the DevTools socket failed")));
       socket.addEventListener("message", ({ data }) => resolve(JSON.parse(data).result.result.value));
       socket.addEventListener("open", () => socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } })));
@@ -60,8 +62,10 @@ export async function checkNearLine(client, seen) {
     await pageLoaded(client, seen, before, "Near page");
     await client.pressScript("control+home");
     await sleep(MOVED_MS);
+    const asked = seen.at(-1).seq; // what asking made NVDA say would be sent before its answer, so it is looked for from here
     const still = await agreesWithThePage(client, "at the top");
-    assert.deepEqual(seen.filter((event) => event.seq > still.seq && event.type === "speech"), [], "asking said something");
+    await client.ping(); // behind the question on NVDA's main thread: speech still queued there has been sent by now
+    assert.deepEqual(seen.filter((event) => event.seq > asked && event.type === "speech"), [], "asking said something");
     await inPage(`scrollTo(0, ${SCROLL})`);
     await sleep(MOVED_MS);
     const scrolled = await agreesWithThePage(client, "scrolled");

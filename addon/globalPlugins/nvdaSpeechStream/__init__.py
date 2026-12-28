@@ -61,13 +61,17 @@ READS_WITH = "downarrow"
 ANCESTORS_MAX = 100  # far deeper than a page nests: a chain of parents that loops ends here
 
 
+def state_names(obj):
+    return sorted(getattr(state, "name", str(state)) for state in obj.states)
+
+
 def describe(obj, how):
     """The role, states and name of an NVDA object, how it was found, and the milliseconds reading them took."""
     started = time.perf_counter()
     info = {"how": how, "role": None, "states": [], "name": None}
     try:
         info["role"] = getattr(obj.role, "name", str(obj.role))
-        info["states"] = sorted(getattr(state, "name", str(state)) for state in obj.states)
+        info["states"] = state_names(obj)
         info["name"] = obj.name
     except Exception as error:  # an object that dies mid-read must not break speech
         info["error"] = repr(error)
@@ -86,16 +90,11 @@ def in_document(obj):
     return False
 
 
-def rectangle(left, top, right, bottom):
-    return {"left": left, "top": top, "width": right - left, "height": bottom - top}
-
-
 def union(locations):
-    """The smallest rectangle that holds all of these NVDA locations."""
-    return rectangle(
-        min(box.left for box in locations), min(box.top for box in locations),
-        max(box.left + box.width for box in locations), max(box.top + box.height for box in locations),
-    )
+    """The smallest rectangle that holds all of these NVDA locations, as it is sent."""
+    left, top = min(box.left for box in locations), min(box.top for box in locations)
+    right, bottom = max(box.left + box.width for box in locations), max(box.top + box.height for box in locations)
+    return {"left": left, "top": top, "width": right - left, "height": bottom - top}
 
 
 def document_state(interceptor):
@@ -671,10 +670,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             return
         answer["document"] = self._focused_document(buffer).number
         line, following = self._lines_ahead(buffer)
+        answer["text"] = None if following is None else following.text  # first: kept when a place cannot be asked for
         answer["rect"] = self._place_of(buffer, [line] if following is None else [line, following])
         if answer["rect"] is None:
             answer["reason"] = "no node of these lines has a place on screen"
-        answer["text"] = None if following is None else following.text
 
     def _lines_ahead(self, buffer):
         """The caret's line, and the line after it or None on the last one, as NVDA's own line moves find them."""
@@ -707,11 +706,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         focus = {"states": [], "rect": None}
         try:
             obj = api.getFocusObject()
-            focus["states"] = sorted(getattr(state, "name", str(state)) for state in obj.states)
+            focus["states"] = state_names(obj)
             location = obj.location
             if location:
-                place = location.toClient(obj.windowHandle if buffer is None else buffer.rootDocHandle)
-                focus["rect"] = rectangle(place.left, place.top, place.left + place.width, place.top + place.height)
+                focus["rect"] = union([location.toClient(obj.windowHandle if buffer is None else buffer.rootDocHandle)])
         except Exception as error:  # an object that dies mid-read must not lose the line
             focus["error"] = repr(error)
         return focus
