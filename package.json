@@ -17,7 +17,7 @@
     "@a11ign/toolchain": "0.17.4",
     "@eslint/js": "^10.0.1",
     "@rstest/core": "0.12.6",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.12",
     "eslint": "10.17.0",
     "globals": "^17.14.0",
     "jiti": "2.7.0",
