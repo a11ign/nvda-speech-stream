@@ -138,9 +138,9 @@ export type StreamEvent =
   /**
    * `bufferChanges` says the add-on reports every change of a buffer: an older build lacks it, and its silence says nothing
    * (A11-969). `focusCommand` says it takes `{"type":"focus"}` (A11-973). `documentApi` says `buffer` and `pong` carry `api`
-   * (A11-1046): an older build lacks all three.
+   * and `scriptSpeech` that `speech` carries `inScript` (both A11-1046): an older build lacks all four.
    */
-  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true; documentApi?: true })
+  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true; documentApi?: true; scriptSpeech?: true })
   | (Base & { type: "gesture"; key: string; isModifier: boolean; commandId: number | null })
   | (Base & {
       type: "speech";
@@ -151,6 +151,8 @@ export type StreamEvent =
       priority: string;
       trigger: Trigger;
       source: SourceObject;
+      /** Said while a key's script was running, as a title or current-line report is, and a browser's notice is not (A11-1046; docs/protocol.md). */
+      inScript?: boolean;
     })
   /** The key's script has finished: the speech between its `gesture` and this is that script's. `after` is the gesture's `seq`. */
   | (Base & { type: "scriptDone"; commandId: number | null; after: number; mode: NvdaMode })

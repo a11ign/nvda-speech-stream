@@ -85,6 +85,31 @@ class Speech(PluginCase):
         self.assertEqual((event["trigger"]["kind"], event["trigger"]["key"]), ("key", "h"))
         self.assertEqual((event["source"]["how"], event["source"]["name"]), ("caret", "Heading one"))
 
+    def test_speech_says_whether_a_keys_script_made_it_even_under_that_keys_trigger(self):
+        self.nvda.scripts["t"] = lambda: self.say("Page title")
+        self.press("t", 4)
+        emulate, args, kwargs = self.nvda.queue.pop(0)  # NVDA presses the key, and queues its script behind what waits
+        emulate(*args, **kwargs)
+        self.say("A browser notice")  # from an event handler, after the key and before its script
+        self.pump_until("scriptDone")
+        self.say("Later")
+        said = self.queued("speech")
+        self.assertEqual([(e["text"], e["inScript"]) for e in said],
+                         [("A browser notice", False), ("Page title", True), ("Later", False)])
+        self.assertEqual(said[0]["trigger"]["commandId"], 4)  # the trigger alone would take the notice for the answer
+
+    def test_a_hand_pressed_keys_script_marks_its_speech_and_stops_when_it_raises(self):
+        def boom():
+            self.say("said then raised")
+            raise RuntimeError("script")
+
+        gesture = self.press_by_hand("h")
+        self.say("before the script")
+        with self.assertRaises(RuntimeError):
+            gesture.executeScript(boom)
+        self.say("after")
+        self.assertEqual([e["inScript"] for e in self.queued("speech")], [False, True, False])
+
     def test_speech_inside_a_key_outside_browse_mode_has_the_focus_as_source(self):
         self.press_by_hand("tab").executeScript(lambda: self.say("Home"))
         self.assertEqual(self.queued("speech")[0]["source"]["how"], "focus")
@@ -757,6 +782,7 @@ class AskedForTheFocus(PluginCase):
     def test_hello_says_the_question_is_taken(self):
         self.assertIs(self.plugin._streamer.hello["focusCommand"], True)
         self.assertIs(self.plugin._streamer.hello["documentApi"], True)
+        self.assertIs(self.plugin._streamer.hello["scriptSpeech"], True)
 
 
 class AskedForTheFocusWithCommandsOff(PluginCase):

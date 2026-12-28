@@ -103,6 +103,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._contexts = []
         self._keys = collections.deque()  # the client's keys whose marker has not run yet, oldest first: NVDA runs them in this order
         self._hand_key = None  # the hand-pressed key whose script is running now
+        self._scripts_running = 0  # keys' scripts on the stack now: speech made meanwhile is what a script itself said
         self._command_id = None
         self._command_settle = None
         self._emulated_key = None
@@ -120,6 +121,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
         self._streamer.hello["focusCommand"] = True  # a client may ask for the focus again (A11-973)
         self._streamer.hello["documentApi"] = True  # `buffer` and `pong` say which API the document is read through (A11-1046)
+        self._streamer.hello["scriptSpeech"] = True  # `speech` says whether a key's script made it, in `inScript` (A11-1046)
         try:
             self._streamer.start()
             self._register()  # last: nothing else is hooked into NVDA unless everything before it worked
@@ -316,7 +318,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._tracker.note("speech")  # first: a poll between the two must not send an idle that this speech then re-arms
         # NVDA has by now rewritten each string for its symbol level and speech dictionaries: what is heard, and what NVDA Remote sends.
         strings = [item for item in sequence if isinstance(item, str) and item]
-        self._streamer.emit("speech", raw=raw, strings=strings, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source)
+        self._streamer.emit("speech", raw=raw, strings=strings, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source, inScript=self._scripts_running > 0)
 
     def _on_canceled(self, **_):
         self._guard("speechCanceled", self._send_cancel)
@@ -366,21 +368,29 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if command_id is not None:
             self._keys.append(pressed)
             self._emulated_key = pressed  # `_press` queues its marker once NVDA has queued the script
-        elif not is_modifier:
-            self._mark_around_script(gesture, pressed)
+        if command_id is not None or not is_modifier:
+            self._mark_around_script(gesture, pressed, by_hand=command_id is None)
 
-    def _mark_around_script(self, gesture, pressed):
-        """For a key pressed by hand. NVDA queues its script only after the decider has returned, from the keyboard hook's
-        thread, so no marker queued here is sure to run after it. `executeScript` is NVDA's own place to act around one."""
+    def _mark_around_script(self, gesture, pressed, by_hand):
+        """`executeScript` is NVDA's own place to act around a key's script. What is said during the call is what the script
+        said: a trigger of kind `key` also covers what an event handler says between the key and the script, such as a
+        browser's notice (A11-1046).
+
+        It also ends a key pressed by hand. NVDA queues that script only after the decider has returned, from the keyboard
+        hook's thread, so no marker queued here is sure to run after it."""
         execute = gesture.executeScript
 
         def marked(script):
-            self._hand_key = pressed
+            if by_hand:
+                self._hand_key = pressed
+            self._scripts_running += 1
             try:
                 execute(script)
             finally:
-                self._hand_key = None
-                self._guard("scriptDone", self._script_done, pressed)
+                self._scripts_running -= 1
+                if by_hand:
+                    self._hand_key = None
+                    self._guard("scriptDone", self._script_done, pressed)
 
         gesture.executeScript = marked
 

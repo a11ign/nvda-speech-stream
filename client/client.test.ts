@@ -566,3 +566,9 @@ test("the types say the document's API and the hello that announces it", () => {
   const pong = parseEvent(line("pong", { id: 1, mode: null, api: "uia" })) as EventOf<"pong">;
   assert.deepEqual([hello.documentApi, pong.api], [true, "uia"]);
 });
+
+test("the types say which speech a key's script made, and the hello that announces it (A11-1046)", () => {
+  const hello = parseEvent(line("hello", { nvda: "2026.3.2", wallClock: 1, commands: true, settleMs: 150, scriptSpeech: true })) as EventOf<"hello">;
+  const said = parseEvent(line("speech", { raw: "", strings: [], text: "", commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: {}, inScript: false })) as EventOf<"speech">;
+  assert.deepEqual([hello.scriptSpeech, said.inScript], [true, false]);
+});

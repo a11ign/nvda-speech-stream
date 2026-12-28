@@ -1,13 +1,12 @@
-# A11-1046, part of step 3 of 4: the add-on says which API NVDA reads a document through
+# A11-1046, part of step 4 of 4: the add-on says which speech a key's script made
 
-NVDA reads Edge through UIA, with other lines and lists, when it has not injected into the browser yet. `buffer` and
-`pong` now carry `api` (`virtualBuffer`, `uia` or `null`), and `hello` says `documentApi: true`, so a worker can fail a
-capture read through UIA and make it again. A box says it only once a build of this is installed on it.
+A browser's notice said between NVDA+T and NVDA's title script carries that key as its cause, so it was taken for the
+page's title. Each `speech` event now says `inScript`, and `hello` says `scriptSpeech: true`.
 
 Acceptance:
 
 ```bash
-python3 -m unittest discover -s addon -p 'test_plugin.py' -k DocumentApi
-NVDA_SOURCE_CHECK=1 python3 -m unittest discover -s addon -p 'test_nvda_names.py'
+python3 -m unittest discover -s addon -p 'test_plugin.py' -k script
 npm run typecheck
+npm test
 ```
