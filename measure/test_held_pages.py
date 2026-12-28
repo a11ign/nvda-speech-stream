@@ -1,7 +1,9 @@
 """held_pages/judge.py on made-up captures (A11-974)."""
 
 import argparse
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import sys
@@ -41,7 +43,7 @@ def marks(held=held_mark()):
     return timed + ([held] if held else [])
 
 
-def write_jobs(root, pages, diagnostics=marks()):
+def write_jobs(root, pages, diagnostics=marks(), code="abc"):
     """`pages` is {port: (guidepup's transcripts, ours)}, a letter a capture."""
     number = 0
     for page, transcripts in pages.items():
@@ -51,7 +53,7 @@ def write_jobs(root, pages, diagnostics=marks()):
                 job = "fj-%s-%04d" % (page, number)
                 folder = os.path.join(root, job)
                 os.makedirs(folder)
-                capture = {"environment": {"screenReaderBackend": backend}, "diagnostics": diagnostics,
+                capture = {"environment": {"screenReaderBackend": backend, "workerCode": code}, "diagnostics": diagnostics,
                            "transcript": ["Home", letter]}
                 with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as handle:
                     json.dump({"capture": capture}, handle)
@@ -69,15 +71,35 @@ def six(**different):
     return pages
 
 
-def judged(pages, not_held=None, diagnostics=marks()):
+def rewrite(folder, **changed):
+    """Replace fields of the one capture of a job folder; `workerCode` is its environment's."""
+    path = os.path.join(folder, "p.json")
+    with open(path, encoding="utf-8") as handle:
+        record = json.load(handle)
+    capture = record["capture"]
+    if "workerCode" in changed:
+        capture["environment"]["workerCode"] = changed.pop("workerCode")
+    capture.update(changed)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(record, handle)
+
+
+def judged(pages, not_held=None, diagnostics=marks(), code="abc", not_held_code="abc", rewritten=None, again_code=None):
+    """`rewritten` is {job folder of this run: what `rewrite` replaces in it}. With `again_code`, page 1 has second
+    captures of that worker."""
     with tempfile.TemporaryDirectory() as root:
         folders = {name: os.path.join(root, name) for name in ("jobs", "before")}
-        write_jobs(folders["jobs"], pages, diagnostics)
-        write_jobs(folders["before"], not_held or six(), marks(held=None))
+        write_jobs(folders["jobs"], pages, diagnostics, code)
+        write_jobs(folders["before"], not_held or six(), marks(held=None), not_held_code)
+        for job, changed in (rewritten or {}).items():
+            rewrite(os.path.join(folders["jobs"], job), **changed)
+        again = os.path.join(root, "again") if again_code else None
+        if again:
+            write_jobs(again, {"1": ("AAAA", "AAAA")}, diagnostics, again_code)
         design = os.path.join(root, "design.json")
         with open(design, "w", encoding="utf-8") as handle:
             json.dump({"pages": [{"url": "http://pages:%s/" % port, "passes": 4} for port in PORTS]}, handle)
-        args = argparse.Namespace(jobs=folders["jobs"], again=None, not_judged=[], design=design,
+        args = argparse.Namespace(jobs=folders["jobs"], again=again, not_judged=[], design=design,
                                   not_held=[folders["before"]], not_held_design=design)
         return judge.judge(args, trials=2000)[0]
 
@@ -105,33 +127,18 @@ class Outcomes(unittest.TestCase):
         self.assertEqual((result["outcome"], result["pages"]["1"]["held"]["withoutTheMark"]), ("open", 8))
 
 
+def judged_with_void(*jobs, **more):
+    """Page 1 has a fifth capture of ours; the named ones are void, and the rest are all alike."""
+    void = {"diagnostics": marks({**held_mark(), "void": True, "voidReasons": ["keptChanging"]}),
+            "transcript": ["Home", "Z"], **more}
+    return judged(six(p1=("AAAA", "AAAAA")), rewritten={job: void for job in jobs})
+
+
 class Void(unittest.TestCase):
     """A capture the worker says did not come to rest (A11-986)."""
 
-    def judged_with(self, voids):
-        """Page 1's first capture of ours, and as many more as `voids - 1`, are void; then the rest, all alike."""
-        with tempfile.TemporaryDirectory() as root:
-            folders = {name: os.path.join(root, name) for name in ("jobs", "before")}
-            write_jobs(folders["jobs"], six(p1=("AAAA", "A" * (4 + 1))))
-            write_jobs(folders["before"], six(), marks(held=None))
-            ours = [os.path.join(folders["jobs"], "fj-1-%04d" % number) for number in range(5, 5 + voids)]
-            for folder in ours:
-                path = os.path.join(folder, "p.json")
-                with open(path, encoding="utf-8") as handle:
-                    record = json.load(handle)
-                record["capture"]["diagnostics"] = marks({**held_mark(), "void": True, "voidReasons": ["keptChanging"]})
-                record["capture"]["transcript"] = ["Home", "Z"]
-                with open(path, "w", encoding="utf-8") as handle:
-                    json.dump(record, handle)
-            design = os.path.join(root, "design.json")
-            with open(design, "w", encoding="utf-8") as handle:
-                json.dump({"pages": [{"url": "http://pages:%s/" % port, "passes": 4} for port in PORTS]}, handle)
-            args = argparse.Namespace(jobs=folders["jobs"], again=None, not_judged=[], design=design,
-                                      not_held=[folders["before"]], not_held_design=design)
-            return judge.judge(args, trials=2000)[0]
-
     def test_it_is_left_out_listed_with_its_backend_and_its_second_try_takes_the_place(self):
-        result = self.judged_with(1)
+        result = judged_with_void("fj-1-0005")
         self.assertEqual((result["outcome"], result["emptyPlaces"], result["pages"]["1"]["differences"]), ("match", [], []))
         self.assertEqual(result["voidCaptures"], [{"job": "fj-1-0005", "page": "1", "backend": "own", "pass": 1,
                                                    "secondTry": False, "voidReasons": ["keptChanging"]}])
@@ -147,6 +154,62 @@ class Void(unittest.TestCase):
     def test_a_mark_that_says_nothing_of_void_counts(self):
         result = judged(six())
         self.assertEqual((result["voidCaptures"], result["emptyPlaces"]), ([], []))
+
+
+def printed(result):
+    """The first line `main` prints of a result."""
+    args = [part for name in ("jobs", "design", "not-held", "not-held-design", "out") for part in ("--" + name, "x")]
+    with unittest.mock.patch.object(judge, "judge", return_value=(result, {})), \
+            unittest.mock.patch.object(judge.timed_comparison, "write_json"), \
+            contextlib.redirect_stdout(io.StringIO()) as out:
+        judge.main(args)
+    return out.getvalue().splitlines()[0]
+
+
+class PrintedLine(unittest.TestCase):
+    def test_it_says_how_many_captures_were_void_and_which_worker_codes_ran(self):
+        result = judged_with_void("fj-1-0005")
+        self.assertEqual(printed(result), "match (match []); 0 empty places; 1 void; worker codes ['abc']")
+
+    def test_it_says_none_were_void(self):
+        self.assertIn("; 0 void;", printed(judged(six())))
+
+    def test_a_second_try_that_is_void_too_is_counted_and_leaves_it_open(self):
+        result = judged_with_void("fj-1-0005", "fj-1-0009")
+        self.assertEqual(result["outcome"], "open")
+        self.assertIn("; 2 void;", printed(result))
+
+
+class WorkerCodes(unittest.TestCase):
+    """Only captures of one worker version can settle a run (A11-1081)."""
+
+    def assert_open(self, result, codes):
+        self.assertEqual((result["workerCodes"], result["outcome"], result["verdict"], result["decidedBy"]),
+                         (codes, "open", "match", []))
+
+    def test_one_code_is_named(self):
+        result = judged(six())
+        self.assertEqual((result["workerCodes"], result["outcome"]), (["abc"], "match"))
+
+    def test_a_capture_of_another_worker_leaves_it_open(self):
+        self.assert_open(judged(six(), rewritten={"fj-1-0005": {"workerCode": "def"}}), ["abc", "def"])
+
+    def test_a_capture_that_records_no_code_leaves_it_open(self):
+        self.assert_open(judged(six(), rewritten={"fj-1-0005": {"workerCode": None}}), [None, "abc"])
+
+    def test_captures_that_all_record_no_code_leave_it_open(self):
+        self.assert_open(judged(six(), code=None), [None])
+
+    def test_a_second_capture_of_another_worker_leaves_it_open(self):
+        self.assert_open(judged(six(), again_code="def"), ["abc", "def"])
+
+    def test_a_void_captures_code_is_not_compared(self):
+        result = judged_with_void("fj-1-0005", workerCode="def")
+        self.assertEqual((result["workerCodes"], result["outcome"]), (["abc"], "match"))
+
+    def test_the_not_held_captures_code_is_not_compared(self):
+        result = judged(six(), not_held_code="def")
+        self.assertEqual((result["workerCodes"], result["outcome"]), (["abc"], "match"))
 
 
 class Figures(unittest.TestCase):
