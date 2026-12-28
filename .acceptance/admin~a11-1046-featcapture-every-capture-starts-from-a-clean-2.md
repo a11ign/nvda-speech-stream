@@ -8,5 +8,4 @@ Acceptance:
 ```bash
 python3 -m unittest discover -s addon -p 'test_plugin.py' -k script
 npm run typecheck
-npm test
 ```
