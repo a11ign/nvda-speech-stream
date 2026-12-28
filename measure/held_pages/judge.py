@@ -9,6 +9,9 @@
 jobs, its first captures first: the split of the values only ours gave is rebuilt from that first set alone, and the
 shares of equal transcripts of pages not held from both. --out holds no page text: a value is named by its number in its
 page's field, and --detail, never committed, says what it is.
+
+A void capture is not compared: it is listed and counted. A run whose counted captures of --jobs and --again name
+more than one worker code, or include one that names none, is open.
 """
 
 import argparse
@@ -178,9 +181,16 @@ def void_captures(rows, captures):
              "voidReasons": reasons[(row["job"], row["page"])]} for row in rows if row["state"] == "void"]
 
 
+def worker_codes(captures):
+    """The distinct worker codes of the captures, None among them where one records none."""
+    return sorted({one["workerCode"] for one in captures}, key=str)
+
+
 def outcome_of(result, without_mark):
-    """The three outcomes of the design: a place left empty, or a capture that was not held, leaves it open."""
-    if "emptyPlace" in result["decidedBy"] or without_mark:
+    """The three outcomes of the design: a place left empty, a capture that was not held, or captures that cannot be
+    shown to come from one worker version, leave it open."""
+    codes = result["workerCodes"]
+    if "emptyPlace" in result["decidedBy"] or without_mark or len(codes) > 1 or None in codes:
         return "open"
     return result["verdict"]
 
@@ -210,11 +220,19 @@ def judge(args, trials=together.TRIALS):
     result["voidCaptures"] = void_captures(rows, [one for folder in (args.jobs, args.again) if folder
                                                   for one in repeat_comparison.read_jobs(folder)])
     result["pages"] = pages
+    result["workerCodes"] = worker_codes(held)
     result["outcome"] = outcome_of(result, without_mark)
     result["emptyPlaces"] = empty_places(result["captures"], passes)
     result["emptyPlaceAlone"] = result["decidedBy"] == ["emptyPlace"]
     result["onlyOursNotHeldFirstSet"] = {"byPage": split, "total": sum(split.values())}
     return result, {**detail, "values": texts}
+
+
+def summary_of(result):
+    """The first line `main` prints."""
+    return "%s (%s %s); %d empty places; %d void; worker codes %s" % (
+        result["outcome"], result["verdict"], result["decidedBy"], len(result["emptyPlaces"]),
+        len(result["voidCaptures"]), result["workerCodes"])
 
 
 def main(argv):
@@ -230,7 +248,7 @@ def main(argv):
     timed_comparison.write_json(args.out, result)
     if args.detail:
         timed_comparison.write_json(args.detail, detail)
-    print("%s (%s %s); %d empty places" % (result["outcome"], result["verdict"], result["decidedBy"], len(result["emptyPlaces"])))
+    print(summary_of(result))
     for page, found in result["pages"].items():
         print(page, found["result"], found["held"]["unprompted"]["changes"],
               {when: {name: row["share"] for name, row in shares.items() if name != "captures"}
