@@ -1,20 +1,20 @@
 // The smoke test of OUR NVDA build (A11-814): the built nvda.exe starts with a configuration folder, the add-on in it says
 // hello with the pinned version, and protocol 2 works against a real NVDA and a real document in Edge: a caret key, a silent
 // key, a Tab, the focus asked for again (A11-973), a mode change, the mode reported for a page that focuses an editor on load (A11-903), and the recording's account of
-// what changed on a page with more than 400 fields (A11-966). Then NVDA is started again with the recording off, and must
+// what changed on a page with more than 400 fields (A11-966), and where the next line is (A11-1091). Then NVDA is started again with the recording off, and must
 // still say that the buffer changed (A11-969).
 // Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
 //
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { closeEdge } from "./close-edge.mjs";
 import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
-import { heardFromPage, loadedOrBroughtForward } from "./heard-from-page.mjs";
+import { openEdge, PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
+import { checkNearLine } from "./near-line.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
 assert.ok(exe && config && version, "usage: built-nvda-smoke.mjs <nvda.exe> <config folder> <version>");
@@ -44,48 +44,15 @@ const CHANGES_SEEN_OFF = 3;
 const SETTINGS = join(config, "addons", "nvdaSpeechStream", "globalPlugins", "nvdaSpeechStream", "settings.json");
 const BUFFER_ATTEMPTS = 5;
 const REFRESH_MS = 3000;
-const PAGE_LIMIT_MS = 90_000;
 /** NVDA's own log, at debugWarning: a handler that raised or a main thread that froze is said there and nowhere else. */
 const NVDA_LOG = join(mkdtempSync(join(tmpdir(), "smoke-nvda-log-")), "nvda.log");
 const LOG_LINES = 200;
-const HEARD_LIMIT_MS = 10_000;
 const FOREGROUND_WINDOW = `Add-Type -Namespace Smoke -Name User -MemberDefinition '
 [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr w, System.Text.StringBuilder t, int n);'
 $title = New-Object System.Text.StringBuilder 256
 [void][Smoke.User]::GetWindowText([Smoke.User]::GetForegroundWindow(), $title, 256)
 $title.ToString()`;
-
-/** Minimises and restores the Edge window showing `title`: a window already in front gives NVDA no new event otherwise. */
-function bringForward(title) {
-  const script = `Add-Type -Namespace Smoke -Name Window -MemberDefinition '
-[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr w, int command);
-[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr w);'
-$edge = Get-Process msedge | Where-Object { $_.MainWindowTitle -like '${title}*' } | Select-Object -First 1
-if (-not $edge) { 'no window with that title'; exit }
-[void][Smoke.Window]::ShowWindow($edge.MainWindowHandle, 6)
-Start-Sleep -Milliseconds 500
-[void][Smoke.Window]::ShowWindow($edge.MainWindowHandle, 9)
-"restored, in front: $([Smoke.Window]::SetForegroundWindow($edge.MainWindowHandle))"`;
-  let said;
-  try {
-    said = execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).trim();
-  } catch (error) {
-    said = error.message; // thrown from a timer it would end the test with no account of why
-  }
-  console.log(`NVDA heard nothing from "${title}" in ${HEARD_LIMIT_MS / 1000} s; bringing its window to the front again: ${said}`);
-}
-
-function openEdge(html) {
-  const folder = mkdtempSync(join(tmpdir(), "smoke-edge-"));
-  const page = join(folder, "page.html");
-  writeFileSync(page, html);
-  const installed = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles]
-    .map((root) => join(root ?? "", "Microsoft", "Edge", "Application", "msedge.exe"))
-    .find((path) => existsSync(path));
-  assert.ok(installed, "no msedge.exe on this machine");
-  return spawn(installed, [`--user-data-dir=${join(folder, "profile")}`, "--no-first-run", "--no-default-browser-check", "--new-window", pathToFileURL(page).href], { stdio: "ignore" });
-}
 
 /** Closes Edge and waits until NVDA reports the focus somewhere else, so that the next page's events all come later. */
 async function closeAndWaitForFocus(client, seen, edge) {
@@ -138,15 +105,6 @@ async function modeChange(client, seen) {
   console.log("NVDA+space:", JSON.stringify(sounds));
   assert.deepEqual(sounds, ["focusMode.wav"], "the change to focus mode was not reported");
   assert.equal(step.done.mode, "focus", "the mode after the change");
-}
-
-async function pageLoaded(client, seen, afterSeq, title) {
-  const loaded = await loadedOrBroughtForward(client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS }), {
-    heard: () => heardFromPage(seen, afterSeq, title),
-    bringForward: () => bringForward(title),
-    limitMs: HEARD_LIMIT_MS,
-  });
-  await client.waitForSettled({ afterSeq: loaded.seq });
 }
 
 /** The mode NVDA says it is in now, after the browser events still on their way have had their time. */
@@ -368,8 +326,10 @@ try {
   edge = openEdge(CHANGING_PAGE);
   await pageLoaded(client, seen, openedAfter, "Changing page");
   await changingPage(client, seen);
+  await closeAndWaitForFocus(client, seen, edge);
+  await checkNearLine(client, seen);
   report(seen);
-  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, the focus asked for again, a mode change, an editor focused on load and a page that changes under a read");
+  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, the focus asked for again, a mode change, an editor focused on load, a page that changes under a read and what is near the next line");
   client.close();
 } catch (error) {
   console.log("what the add-on sent:");

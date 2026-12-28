@@ -181,6 +181,59 @@ describe("askForFocus", () => {
   });
 });
 
+describe("askNear", () => {
+  const asking = (): string => line("hello", { nvda: "2026.3.2", wallClock: 1, commands: true, settleMs: 150, nearLine: true });
+  const near = (id: number): string => line("near", { id, document: 1, rect: { left: 8, top: 16, width: 640, height: 58 }, text: "Raised", focus: { states: [], rect: null }, ms: 1 });
+
+  test("sends the question and resolves with the answer that carries its id", async () => {
+    const sent: unknown[] = [];
+    const server = await fake((socket) => socket.write(asking()), (socket, message) => {
+      sent.push(message);
+      socket.write(near(message.id + 1));
+      socket.write(line("focusRetaken", { reason: "a client asked", id: message.id, source: null, inDocument: true }));
+      socket.write(near(message.id));
+    });
+    const client = await connect(server);
+    const answer = await client.askNear();
+    assert.deepEqual(sent, [{ type: "near", id: 1 }]);
+    assert.deepEqual([answer.type, answer.id, answer.rect?.height, answer.text], ["near", 1, 58, "Raised"]);
+  });
+
+  test("waits its turn behind a key still being pressed", async () => {
+    const sent: string[] = [];
+    const server = await fake((socket) => socket.write(asking()), (socket, message) => {
+      sent.push(message.key ?? "near");
+      if (message.key) setTimeout(() => answer()(socket, message), 20);
+      else socket.write(near(message.id));
+    });
+    const client = await connect(server);
+    const pressed = client.press("tab");
+    const asked = client.askNear();
+    await Promise.all([pressed, asked]);
+    assert.deepEqual(sent, ["tab", "near"]);
+  });
+
+  test("a question never answered rejects in the time it was given", async () => {
+    const server = await fake((socket) => socket.write(asking()), () => undefined);
+    const client = await connect(server);
+    await assert.rejects(client.askNear(30), /timed out after 30 ms waiting for the answer to near question 1/);
+  });
+
+  test("an older build, whose hello says nothing of it, is not asked", async () => {
+    const sent: unknown[] = [];
+    const server = await fake((socket) => socket.write(hello()), (_socket, message) => sent.push(message));
+    const client = await connect(server);
+    await assert.rejects(client.askNear(), /takes no question/);
+    assert.deepEqual(sent, []);
+  });
+
+  test("the fixture's build takes the question, and its answer is read", () => {
+    const events = fixtureLines.map(parseEvent);
+    assert.equal(events.find((event) => event.type === "hello")?.nearLine, true);
+    assert.deepEqual(events.find((event) => event.type === "near")?.rect, { left: 8, top: 16, width: 640, height: 58 });
+  });
+});
+
 describe("press", () => {
   test("resolves at idle with every utterance of the step, not only the first", async () => {
     const server = await fake((socket) => socket.write(hello()), answer("navigation landmark", "Main menu", "link"));

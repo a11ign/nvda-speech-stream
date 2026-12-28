@@ -30,9 +30,23 @@ class Named:
 
 
 class Obj:
-    def __init__(self, name, role="LINK", states=("FOCUSABLE",), parent=None):
+    def __init__(self, name, role="LINK", states=("FOCUSABLE",), parent=None, location=None, windowHandle=1):
         self.name, self.role, self.states = name, Named(role), [Named(state) for state in states]
         self.parent = parent
+        self.location, self.windowHandle = location, windowHandle
+
+
+class Rect:
+    """NVDA's `RectLTWH`: a place on the screen. `ORIGINS` says where each window's client area starts."""
+
+    ORIGINS = {1: (100, 50), 2: (300, 200)}
+
+    def __init__(self, left, top, width, height):
+        self.left, self.top, self.width, self.height = left, top, width, height
+
+    def toClient(self, hwnd):
+        x, y = self.ORIGINS[hwnd]
+        return Rect(self.left - x, self.top - y, self.width, self.height)
 
 
 class BrowseModeTreeInterceptor:
@@ -54,7 +68,50 @@ class TextInfo:
             self._startOffset, self._endOffset = position.startOffset, position.endOffset
         else:
             self._startOffset, self._endOffset = (buffer.caret, buffer.caret) if position == "caret" else (0, length)
-        self._items = buffer.items
+        self._items, self._buffer = buffer.items, buffer
+
+    def copy(self):
+        return TextInfo(self._buffer, Offsets(self._startOffset, self._endOffset))
+
+    def collapse(self):
+        self._endOffset = self._startOffset
+
+    def _line_at(self, offset):
+        """Where the line holding this offset starts and ends: a line here ends after its newline."""
+        start = 0
+        for line in "".join(item for item in self._items if isinstance(item, str)).splitlines(keepends=True):
+            end = start + utf16_length(line)
+            if offset < end:
+                return start, end
+            start = end
+        return start, start
+
+    def expand(self, unit):
+        assert unit == "line"
+        self._startOffset, self._endOffset = self._line_at(self._startOffset)
+
+    def move(self, unit, direction):
+        """Forward only, to the next line's start: like NVDA's, it does not move from the last line, and returns 0."""
+        assert unit == "line" and direction == 1
+        end = self._line_at(self._startOffset)[1]
+        if end >= utf16_length("".join(item for item in self._items if isinstance(item, str))):
+            return 0
+        self._startOffset = self._endOffset = end
+        return 1
+
+    def _getFieldIdentifierFromOffset(self, offset):
+        """The innermost node at this offset. Its ID is where it is in `places`, but the document's own is `rootID`."""
+        nodes = [(end - start, index) for index, (start, end, _) in enumerate(self._buffer.places) if start <= offset < end]
+        if not nodes:
+            raise LookupError("no node at offset %d" % offset)
+        index = min(nodes)[1]
+        return self._buffer.rootDocHandle, self._buffer.rootID if index == self._buffer.document_node else index
+
+    @property
+    def location(self):
+        """The place of the innermost node at this range's start, as NVDA's IAccessible2 buffer asks the browser for it."""
+        ID = self._getFieldIdentifierFromOffset(self._startOffset)[1]
+        return self._buffer.places[self._buffer.document_node if ID == self._buffer.rootID else ID][2]
 
     @property
     def text(self):
@@ -96,9 +153,12 @@ class VirtualBuffer(BrowseModeTreeInterceptor):
     """NVDA's buffer of a web document: its text and fields, its cursor, and the method a change arrives in."""
 
     isLoading, isReady, passThrough, VBufHandle = False, True, False, 1
+    rootDocHandle, rootID = 1, -1
+    document_node = None  # which of `places` is the document itself
 
-    def __init__(self, items=("Home",), caret=0):
+    def __init__(self, items=("Home",), caret=0, places=()):
         self.items, self.caret, self.updates = list(items), caret, 0
+        self.places = list(places)  # (start, end, Rect) of each node
 
     def makeTextInfo(self, position):
         return TextInfo(self, position)
@@ -153,7 +213,7 @@ class Nvda:
             "watchdog": module("watchdog", isAttemptingRecovery=False),
             "winUser": module("winUser", GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
             "logHandler": module("logHandler", log=module("log", info=nvda.logged.append, warning=nvda.warned.append)),
-            "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", offsets=offsets), "textInfos.offsets": offsets,
+            "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", UNIT_LINE="line", offsets=offsets), "textInfos.offsets": offsets,
             "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
 

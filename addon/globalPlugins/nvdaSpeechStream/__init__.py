@@ -38,9 +38,13 @@ NVDA_NAMES = {
     "UIAHandler/browseMode.py": ["UIABrowseModeDocument"],  # a web document NVDA reads through UIA: see `_read_api`
     "treeInterceptorHandler.py": ["_get_passThrough"],  # the source of `passThrough`, which says which of the two
     # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
-    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate"],
-    "textInfos/__init__.py": ["POSITION_ALL", "POSITION_CARET"],
-    "textInfos/offsets.py": ["OffsetsTextInfo", "Offsets", "getTextWithFields", "_get_text"],  # whose `_startOffset` and `_endOffset` are the buffer's offsets
+    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate", "_getFieldIdentifierFromOffset"],
+    # where a node of an IAccessible2 buffer is on the screen (`near`, A11-1091)
+    "virtualBuffers/gecko_ia2.py": ["Gecko_ia2_TextInfo", "_get_location"],
+    "locationHelper.py": ["RectLTWH", "toClient"],
+    "NVDAObjects/IAccessible/__init__.py": ["_get_location", "_get_states"],  # the same, and the states, of the focus object
+    "textInfos/__init__.py": ["POSITION_ALL", "POSITION_CARET", "UNIT_LINE"],
+    "textInfos/offsets.py": ["OffsetsTextInfo", "Offsets", "getTextWithFields", "_get_text", "expand", "move", "collapse", "copy"],  # whose `_startOffset` and `_endOffset` are the buffer's offsets
     "keyboardHandler.py": ["KeyboardInputGesture", "fromName"],
     "globalPluginHandler.py": ["GlobalPlugin"],
     "versionInfo.py": ["version"],
@@ -57,13 +61,17 @@ READS_WITH = "downarrow"
 ANCESTORS_MAX = 100  # far deeper than a page nests: a chain of parents that loops ends here
 
 
+def state_names(obj):
+    return sorted(getattr(state, "name", str(state)) for state in obj.states)
+
+
 def describe(obj, how):
     """The role, states and name of an NVDA object, how it was found, and the milliseconds reading them took."""
     started = time.perf_counter()
     info = {"how": how, "role": None, "states": [], "name": None}
     try:
         info["role"] = getattr(obj.role, "name", str(obj.role))
-        info["states"] = sorted(getattr(state, "name", str(state)) for state in obj.states)
+        info["states"] = state_names(obj)
         info["name"] = obj.name
     except Exception as error:  # an object that dies mid-read must not break speech
         info["error"] = repr(error)
@@ -80,6 +88,13 @@ def in_document(obj):
             return True
         obj = obj.parent
     return False
+
+
+def union(locations):
+    """The smallest rectangle that holds all of these NVDA locations, as it is sent."""
+    left, top = min(box.left for box in locations), min(box.top for box in locations)
+    right, bottom = max(box.left + box.width for box in locations), max(box.top + box.height for box in locations)
+    return {"left": left, "top": top, "width": right - left, "height": bottom - top}
 
 
 def document_state(interceptor):
@@ -122,6 +137,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._streamer.hello["focusCommand"] = True  # a client may ask for the focus again (A11-973)
         self._streamer.hello["documentApi"] = True  # `buffer` and `pong` say which API the document is read through (A11-1046)
         self._streamer.hello["scriptSpeech"] = True  # `speech` says whether a key's script made it, in `inScript` (A11-1046)
+        self._streamer.hello["nearLine"] = True  # a client may ask what is near the next line (A11-1091)
         try:
             self._streamer.start()
             self._register()  # last: nothing else is hooked into NVDA unless everything before it worked
@@ -630,7 +646,85 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             return None
         return "focus" if interceptor.passThrough else "browse"
 
-    # --- commands from a client (keys only when settings.json turns `commands` on) ------------------------------
+    # --- what is near the next line (A11-1091) --------------------------------------------------------------------
+
+    def _send_near(self, command_id):
+        """Where the caret's line and the next one are on screen, what the next one says, and the focus object's states and
+        place, so that a client can tell whether what a page changed is near what its next key reads. It copies the caret's
+        TextInfo and never sets a selection: NVDA scrolls and speaks only when one is set (`cursorManager.py`,
+        `browseMode.py` `_set_selection`)."""
+        started = time.perf_counter()
+        answer = {"document": None, "rect": None, "text": None, "focus": None}
+        try:
+            self._read_near(answer)
+        except Exception as error:  # the client is always answered
+            answer["reason"] = repr(error)
+        self._streamer.emit("near", id=command_id, ms=round((time.perf_counter() - started) * 1000.0, 3), **answer)
+
+    def _read_near(self, answer):
+        """Fills `answer` as far as it can be read, and raises where it cannot."""
+        buffer = self._focused_buffer()
+        answer["focus"] = self._focus_now(buffer)
+        if buffer is None:
+            answer["reason"] = "the focus has no ready virtual buffer"
+            return
+        answer["document"] = self._focused_document(buffer).number
+        line, following = self._lines_ahead(buffer)
+        answer["text"] = None if following is None else following.text  # first: kept when a place cannot be asked for
+        lines = [line] if following is None else [line, following]
+        answer["rect"], whole_document = self._place_of(buffer, lines)
+        if whole_document:
+            answer["wholeDocument"] = True
+        if answer["rect"] is None:
+            answer["reason"] = "no node of these lines has a place on screen"
+
+    def _lines_ahead(self, buffer):
+        """The caret's line, and the line after it or None on the last one, as NVDA's own line moves find them."""
+        import textInfos
+
+        line = buffer.makeTextInfo(textInfos.POSITION_CARET)
+        line.expand(textInfos.UNIT_LINE)
+        following = line.copy()
+        following.collapse()
+        if not following.move(textInfos.UNIT_LINE, 1):
+            return line, None
+        following.expand(textInfos.UNIT_LINE)
+        return line, following
+
+    def _place_of(self, buffer, lines):
+        """The rectangle around the nodes at both ends of each line, in the client pixels of the document's window, or None
+        when none of them has a size; and whether one of those nodes is the document. A node is the element NVDA's buffer
+        holds there (`_get_location` in `gecko_ia2.py` asks the browser for it, so it is where the element is now), and what
+        stands between two lines is inside. Text standing directly in the body is held by the document, so its rectangle is
+        the whole document's: a client then waits for a change anywhere on the page, and never reads too early."""
+        import textInfos.offsets
+
+        ends = [offset for line in lines for offset in (line._startOffset, max(line._startOffset, line._endOffset - 1))]
+        infos = [buffer.makeTextInfo(textInfos.offsets.Offsets(offset, offset)) for offset in dict.fromkeys(ends)]
+        held = [(info, info.location) for info in infos]
+        sized = [(info, place) for info, place in held if place.width > 0 and place.height > 0]
+        if not sized:
+            return None, False
+        document = (buffer.rootDocHandle, buffer.rootID)
+        whole = any(info._getFieldIdentifierFromOffset(info._startOffset) == document for info, _ in sized)
+        return union([place.toClient(buffer.rootDocHandle) for _, place in sized]), whole
+
+    def _focus_now(self, buffer):
+        """The focus object's states and place: a browser is asked for both now, so neither waits for the buffer."""
+        import api
+
+        focus = {"states": [], "rect": None}
+        try:
+            obj = api.getFocusObject()
+            focus["states"] = state_names(obj)
+            location = obj.location
+            if location:
+                focus["rect"] = union([location.toClient(obj.windowHandle if buffer is None else buffer.rootDocHandle)])
+        except Exception as error:  # an object that dies mid-read must not lose the line
+            focus["error"] = repr(error)
+        return focus
+
+    # --- what a client asks (keys, `focus` and `near` only when settings.json turns `commands` on) -----------------
 
     def _queue_ping(self, ping_id):
         """Answered from NVDA's main thread, so a frozen NVDA does not answer. The heartbeat comes from another thread."""
@@ -642,6 +736,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _queue_command(self, message):
         if message.get("type") == "focus":  # presses nothing and is not held to once, unlike the add-on's own repair
             self._queue("focus", self._queue_real_focus, "a client asked", message.get("id"))
+        elif message.get("type") == "near":  # presses nothing either
+            self._queue("near", self._send_near, message.get("id"))
         else:
             self._queue("command", self._press, message)
 

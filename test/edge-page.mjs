@@ -1,0 +1,51 @@
+// A generated page in Edge for the Windows smoke tests, and the wait for NVDA to have it. Needs Windows.
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { heardFromPage, loadedOrBroughtForward } from "./heard-from-page.mjs";
+
+export const PAGE_LIMIT_MS = 90_000;
+const HEARD_LIMIT_MS = 10_000;
+
+/** Minimises and restores the Edge window showing `title`: a window already in front gives NVDA no new event otherwise. */
+function bringForward(title) {
+  const script = `Add-Type -Namespace Smoke -Name Window -MemberDefinition '
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr w, int command);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr w);'
+$edge = Get-Process msedge | Where-Object { $_.MainWindowTitle -like '${title}*' } | Select-Object -First 1
+if (-not $edge) { 'no window with that title'; exit }
+[void][Smoke.Window]::ShowWindow($edge.MainWindowHandle, 6)
+Start-Sleep -Milliseconds 500
+[void][Smoke.Window]::ShowWindow($edge.MainWindowHandle, 9)
+"restored, in front: $([Smoke.Window]::SetForegroundWindow($edge.MainWindowHandle))"`;
+  let said;
+  try {
+    said = execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).trim();
+  } catch (error) {
+    said = error.message; // thrown from a timer it would end the test with no account of why
+  }
+  console.log(`NVDA heard nothing from "${title}" in ${HEARD_LIMIT_MS / 1000} s; bringing its window to the front again: ${said}`);
+}
+
+export function openEdge(html, flags = []) {
+  const folder = mkdtempSync(join(tmpdir(), "smoke-edge-"));
+  const page = join(folder, "page.html");
+  writeFileSync(page, html);
+  const installed = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles]
+    .map((root) => join(root ?? "", "Microsoft", "Edge", "Application", "msedge.exe"))
+    .find((path) => existsSync(path));
+  assert.ok(installed, "no msedge.exe on this machine");
+  return spawn(installed, [`--user-data-dir=${join(folder, "profile")}`, "--no-first-run", "--no-default-browser-check", "--new-window", ...flags, pathToFileURL(page).href], { stdio: "ignore" });
+}
+
+export async function pageLoaded(client, seen, afterSeq, title) {
+  const loaded = await loadedOrBroughtForward(client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS }), {
+    heard: () => heardFromPage(seen, afterSeq, title),
+    bringForward: () => bringForward(title),
+    limitMs: HEARD_LIMIT_MS,
+  });
+  await client.waitForSettled({ afterSeq: loaded.seq });
+}

@@ -218,16 +218,31 @@ export class SpeechStreamClient {
   async askForFocus(timeoutMs: number = this.options.stepTimeoutMs): Promise<EventOf<"focusRetaken">> {
     this.assertOpen();
     if (this.hello.focusCommand !== true) throw new SpeechStreamError("this build of the add-on takes no question about the focus");
-    // Behind the keys already asked for: a question written ahead of them would take the focus before they are pressed.
+    return this.ask("focus", "focusRetaken", timeoutMs);
+  }
+
+  /**
+   * Asks where the caret's line and the next one are, what the next one says, and how the focus object stands, which moves
+   * and says nothing (A11-1091). Only a build whose `hello` says `nearLine`, with `commands` on.
+   */
+  async askNear(timeoutMs: number = this.options.stepTimeoutMs): Promise<EventOf<"near">> {
+    this.assertOpen();
+    if (this.hello.nearLine !== true) throw new SpeechStreamError("this build of the add-on takes no question about what is near");
+    return this.ask("near", "near", timeoutMs);
+  }
+
+  /** One question with an id of its own, and the event that answers it. */
+  private ask<T extends "focusRetaken" | "near">(question: "focus" | "near", answers: T, timeoutMs: number): Promise<EventOf<T>> {
+    // Behind the keys already asked for: a question written ahead of them would be answered before they are pressed.
     const run = this.queue.then(() => {
       this.assertOpen();
       const id = ++this.nextId;
-      const answer = this.wait<EventOf<"focusRetaken">>((event) => {
+      const answer = this.wait<EventOf<T>>((event) => {
         if (event.type === "error" && event.commandId === id) throw new SpeechStreamError(`${event.where}: ${event.message}`);
         if (event.type === "dropped") throw new SpeechStreamError(`${event.count} events were lost (seq ${event.fromSeq} to ${event.toSeq}): the answer may be among them`);
-        return event.type === "focusRetaken" && event.id === id ? event : undefined;
-      }, timeoutMs, `the answer to focus question ${id}`);
-      this.socket.write(`${JSON.stringify({ type: "focus", id })}\n`);
+        return event.type === answers && "id" in event && event.id === id ? (event as EventOf<T>) : undefined;
+      }, timeoutMs, `the answer to ${question} question ${id}`);
+      this.socket.write(`${JSON.stringify({ type: question, id })}\n`);
       return answer;
     });
     this.queue = run.catch(() => undefined);

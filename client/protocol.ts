@@ -13,6 +13,7 @@ export const EVENT_FIELDS = {
   buffer: ["state", "document", "mode"],
   bufferChange: ["document", "count", "ms"],
   focusRetaken: ["reason"],
+  near: ["id", "document", "rect", "text", "focus", "ms"],
   sound: ["file"],
   synthSpeak: ["indexes"],
   index: ["index"],
@@ -129,6 +130,14 @@ export type NvdaMode = "browse" | "focus" | null;
 /** What NVDA reads the focused document through (A11-1046). `null` where there is no document or it is neither. */
 export type DocumentApi = "virtualBuffer" | "uia" | null;
 
+/** A place on screen, in the physical pixels of the document window's client area. */
+export interface Rect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 export interface SpeechCommand {
   command: string;
   [field: string]: unknown;
@@ -138,9 +147,10 @@ export type StreamEvent =
   /**
    * `bufferChanges` says the add-on reports every change of a buffer: an older build lacks it, and its silence says nothing
    * (A11-969). `focusCommand` says it takes `{"type":"focus"}` (A11-973). `documentApi` says `buffer` and `pong` carry `api`
-   * and `scriptSpeech` that `speech` carries `inScript` (both A11-1046): an older build lacks all four.
+   * and `scriptSpeech` that `speech` carries `inScript` (both A11-1046): an older build lacks all four. `nearLine` says it takes
+   * `{"type":"near"}` (A11-1091).
    */
-  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true; documentApi?: true; scriptSpeech?: true })
+  | (Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true; documentApi?: true; scriptSpeech?: true; nearLine?: true })
   | (Base & { type: "gesture"; key: string; isModifier: boolean; commandId: number | null })
   | (Base & {
       type: "speech";
@@ -172,6 +182,23 @@ export type StreamEvent =
    * older build sends `reason` alone (A11-973).
    */
   | (Base & { type: "focusRetaken"; reason: string; id?: number | null; source?: SourceObject | null; inDocument?: boolean })
+  /**
+   * The answer to `near`: where the caret's line and the next one are (`rect`), what the next one says (`text`, null on the
+   * last line) and the focus object's states and place. `rect` is null with a `reason` when it could not be read. `document`
+   * numbers it as `buffer` does, and `ms` is what answering took on NVDA's main thread (A11-1091).
+   */
+  | (Base & {
+      type: "near";
+      id: number;
+      document: number | null;
+      rect: Rect | null;
+      text: string | null;
+      focus: { states: string[]; rect: Rect | null; error?: string } | null;
+      ms: number;
+      reason?: string;
+      /** `rect` is the whole document's: text of these lines stands directly in the body, in no element of its own. */
+      wholeDocument?: true;
+    })
   /** NVDA played a wave file: `focusMode.wav` and `browseMode.wav` are its mode changes, which it does not speak. */
   | (Base & { type: "sound"; file: string })
   /** The synthesiser was handed an utterance that ends at these indexes, and later said it reached one. */
