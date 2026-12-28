@@ -805,8 +805,9 @@ class AskedWhatIsNear(PluginCase):
         self.nvda.focus.treeInterceptor = self.buffer
 
     def ask(self, question_id=5):
+        answered = len(self.queued("near"))
         self.plugin._streamer.on_command({"type": "near", "id": question_id})
-        self.pump_until("near")
+        self.pump_until("near", answered + 1)
         return self.queued("near")[-1]
 
     def test_the_rectangle_holds_the_carets_line_and_the_next_in_the_windows_own_pixels(self):
@@ -827,6 +828,11 @@ class AskedWhatIsNear(PluginCase):
         # "Looking " and "after\n" are two elements, the second further down than the first
         self.buffer.places = [(11, 19, Rect(110, 220, 100, 30)), (19, 25, Rect(250, 300, 100, 30))] + list(NEAR_PLACES[:2])
         self.assertEqual(self.ask()["rect"], {"left": 10, "top": 40, "width": 240, "height": 240})
+
+    def test_the_carets_own_line_is_read_to_its_end_too(self):
+        self.buffer.caret = 11
+        self.buffer.places = [(11, 19, Rect(110, 220, 100, 30)), (19, 25, Rect(400, 220, 100, 30)), NEAR_PLACES[3]]
+        self.assertEqual(self.ask()["rect"], {"left": 10, "top": 170, "width": 390, "height": 60})
 
     def test_an_element_with_no_size_does_not_stretch_the_rectangle(self):
         for empty in (Rect(0, 0, 0, 20), Rect(0, 0, 20, 0)):
@@ -850,7 +856,7 @@ class AskedWhatIsNear(PluginCase):
 
     def test_a_focus_with_no_place_has_a_null_one(self):
         self.nvda.focus.location = None
-        self.assertIsNone(self.ask()["focus"]["rect"])
+        self.assertEqual(self.ask()["focus"], {"states": ["FOCUSABLE", "FOCUSED"], "rect": None})  # no error: nothing failed
 
     def test_no_document_still_answers_with_the_focus_and_says_why_there_is_no_rectangle(self):
         self.nvda.focus = Obj("editor", "EDITABLETEXT", location=Rect(310, 220, 10, 10), windowHandle=2)
@@ -895,8 +901,7 @@ class AskedWhatIsNear(PluginCase):
 
     def test_two_questions_each_get_their_own_answer(self):
         self.ask(5)
-        self.plugin._streamer.on_command({"type": "near", "id": 6})
-        self.pump_until("near", 2)
+        self.ask(6)
         self.assertEqual([answer["id"] for answer in self.queued("near")], [5, 6])
 
     def test_hello_says_the_question_is_taken(self):
