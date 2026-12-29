@@ -199,7 +199,7 @@ A key that reaches the page carries its physical key, as a keyboard's does (A11-
 and the page then reads an empty `KeyboardEvent.code`. The add-on gives the key, and each modifier `send` presses with it, the scan code
 Windows has for it in the layout in use (`MapVirtualKeyEx`); the extended flag is the one NVDA's key name gives. This holds too when a
 script passes the key on. Limit: NVDA's names for the Windows and Applications keys carry no extended flag, so those keys may still give
-the page another `code` than a keyboard's.
+the page another `code` than a keyboard's. PrintScreen and Pause are unchecked.
 
 ## The client's side
 

@@ -7,7 +7,6 @@ and Windows' answers are stand-ins: the scan codes below are this test's input, 
 """
 
 import builtins
-import contextlib
 import enum
 import importlib
 import json
@@ -17,8 +16,8 @@ import types
 import unittest
 import urllib.request
 from pathlib import Path
+from unittest.mock import patch
 
-from nvda_stubs import Nvda
 from test_nvda_names import add_on_names
 from test_plugin import PluginCase
 
@@ -121,33 +120,27 @@ class PhysicalKeys(PluginCase):
     def setUp(self):
         super().setUp()
         self.sent, self.held = [], set()
-        for name, stand_in in windows_modules(self.nvda, self.sent, self.held).items():
-            self.nvda.modules[name] = stand_in
-            self._replace_module(name, stand_in)
-        self.addCleanup(lambda old=getattr(builtins, "_", None): setattr(builtins, "_", old))
-        builtins._ = lambda text: text  # NVDA installs its translation function as a builtin
-        self.keyboard = self._nvdas_own("keyboardHandler", "vkCodes")
+        stand_ins = windows_modules(self.nvda, self.sent, self.held)
+        self.nvda.modules.update(stand_ins)
+        # NVDA installs its translation function as a builtin.
+        self._until_the_test_ends(patch.object(builtins, "_", lambda text: text, create=True))
+        # Restores `sys.modules` as it was: the stand-ins and NVDA's own modules leave it again.
+        self._until_the_test_ends(patch.dict(sys.modules, stand_ins))
+        self.keyboard = self._nvdas_keyboard_handler()
         self.win_user = self.nvda.modules["winUser"]
         # What NVDA does with a key it has no script for.
         self.nvda.on_emulate = lambda gesture: gesture.send()
 
-    def _replace_module(self, name, module):
-        with contextlib.suppress(KeyError):
-            self.addCleanup(sys.modules.__setitem__, name, sys.modules[name])
-            sys.modules[name] = module
-            return
-        self.addCleanup(sys.modules.pop, name, None)
-        sys.modules[name] = module
+    def _until_the_test_ends(self, patcher):
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
-    def _nvdas_own(self, name, *needs):
-        for each in (*needs, name):
-            self.addCleanup(sys.modules.pop, each, None)
-            sys.modules.pop(each, None)
-        sys.path.insert(0, str(NVDA_SOURCE))
-        self.addCleanup(sys.path.remove, str(NVDA_SOURCE))
-        keyboard = importlib.import_module(name)
-        sys.modules["keyboardHandler"] = keyboard  # in the place of the stand-in the add-on would else import
-        return keyboard
+    def _nvdas_keyboard_handler(self):
+        """NVDA's own, in the place of the stand-in the add-on would else import."""
+        for name in ("keyboardHandler", "vkCodes"):
+            sys.modules.pop(name, None)
+        self._until_the_test_ends(patch.object(sys, "path", [str(NVDA_SOURCE), *sys.path]))
+        return importlib.import_module("keyboardHandler")
 
     def test_each_key_goes_out_with_its_scan_code_and_flags(self):
         for command_id, (key, down) in enumerate(KEYS.items()):
