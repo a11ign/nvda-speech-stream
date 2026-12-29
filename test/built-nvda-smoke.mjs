@@ -117,10 +117,11 @@ async function modeNow(client, seen) {
 // The keys the worker pressed on 18181: NVDA+F5, then Escape at once. In focus mode NVDA has no script for NVDA+F5 and passes
 // it to Edge. Whether Escape beats the new document's focus differs from run to run, so no mode is asserted here: only that
 // the reported one agrees with where the next key reads from.
-async function editorOnLoad(client, seen) {
+async function editorOnLoad(client, seen, openedAfter) {
   const refresh = await client.pressScript("NVDA+f5");
   await client.pressScript("escape");
-  const mode = await modeNow(client, seen);
+  let mode = await modeNow(client, seen);
+  if (mode === null) mode = await modeAfterAsking(client, seen, openedAfter);
   console.log("editor page after NVDA+f5 and Escape:", mode, JSON.stringify(since(seen, refresh.gesture.seq, "sound").map((event) => event.file)));
   assert.ok(mode === "browse" || mode === "focus", `no mode on a loaded page: ${mode}`);
   const probe = await client.pressScript("downArrow");
@@ -128,6 +129,16 @@ async function editorOnLoad(client, seen) {
   assert.ok(probe.utterances.length >= 1, "NVDA said nothing for the key after Escape");
   assert.ok(probe.utterances.every((u) => u.source.how === (mode === "browse" ? "caret" : "focus")), `the mode reported is ${mode}, and the key read from elsewhere`);
   await readFromTheTop(client, mode);
+}
+
+/** No mode: NVDA has no live document. The worker then asks for the focus, and so does this (A11-1075). */
+async function modeAfterAsking(client, seen, openedAfter) {
+  console.log("no mode after the reload; asking for the focus");
+  const answer = await client.askForFocus();
+  assert.equal(answer.inDocument, true, "the focus found in a page is not in a web document");
+  await pageLoaded(client, seen, openedAfter, "Editor page");
+  await client.waitForSettled({ afterSeq: answer.seq });
+  return modeNow(client, seen);
 }
 
 /** The remedy the worker applies: leave focus mode with the toggle, go to the top, and the page's lines are read. */
@@ -321,7 +332,7 @@ try {
   openedAfter = focusBack.seq;
   edge = openEdge(EDITOR_PAGE);
   await pageLoaded(client, seen, openedAfter, "Editor page");
-  await editorOnLoad(client, seen);
+  await editorOnLoad(client, seen, openedAfter);
   openedAfter = (await closeAndWaitForFocus(client, seen, edge)).seq;
   edge = openEdge(CHANGING_PAGE);
   await pageLoaded(client, seen, openedAfter, "Changing page");

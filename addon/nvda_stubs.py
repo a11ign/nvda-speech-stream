@@ -30,6 +30,13 @@ class Named:
 
 
 class Obj:
+    # NVDA's defaults: an object may have a tree interceptor, and has no class to make one of.
+    sleepMode, shouldCreateTreeInterceptor, treeInterceptor, appModule = False, True, None, None
+
+    @property
+    def treeInterceptorClass(self):
+        raise NotImplementedError
+
     def __init__(self, name, role="LINK", states=("FOCUSABLE",), parent=None, location=None, windowHandle=1):
         self.name, self.role, self.states = name, Named(role), [Named(state) for state in states]
         self.parent = parent
@@ -47,6 +54,55 @@ class Rect:
     def toClient(self, hwnd):
         x, y = self.ORIGINS[hwnd]
         return Rect(self.left - x, self.top - y, self.width, self.height)
+
+
+class Node:
+    """One element of a page as the browser holds it. NVDA makes a fresh object of it each time it asks."""
+
+    def __init__(self, role, name="", parent=None, **traits):
+        self.role, self.name, self.parent, self.traits = role, name, parent, traits
+
+    def holds(self, node):
+        return node is not None and (node is self or self.holds(node.parent))
+
+
+class WebObject(Obj):
+    """NVDA's object of a node: equal to another of the same node, its parent looked up once and then kept, its tree
+    interceptor looked up until `setFocusObject` sets it."""
+
+    def __init__(self, nvda, node):
+        self.nvda, self.node = nvda, node
+        self.role, self.name, self.states = Named(node.role), node.name, []
+        self.location, self.windowHandle = None, 1
+        self.__dict__.update(node.traits)
+
+    def __eq__(self, other):
+        return isinstance(other, WebObject) and other.node is self.node
+
+    __hash__ = object.__hash__
+
+    @property
+    def parent(self):
+        if "_parent" not in self.__dict__:
+            node = self.nvda.parent_of(self.node)
+            self._parent = node and WebObject(self.nvda, node)
+        return self._parent
+
+    container = parent
+
+    @property
+    def treeInterceptorClass(self):
+        return VirtualBuffer
+
+    @property
+    def treeInterceptor(self):
+        if "_interceptor" in self.__dict__:
+            return self._interceptor
+        return next((each for each in self.nvda.interceptors if each.root.holds(self.node)), None)
+
+    @treeInterceptor.setter
+    def treeInterceptor(self, interceptor):
+        self._interceptor = interceptor
 
 
 class BrowseModeTreeInterceptor:
@@ -183,6 +239,8 @@ class Nvda:
         self.scripts = {}  # key name -> what its script does, queued as NVDA queues a script
         self.queued_events, self.logged, self.warned = [], [], []
         self.real_focus, self.foreground, self.cancel_focus = Obj("editor"), 1, False
+        self.ancestors, self.interceptors = [], []  # the focus's ancestors, and the running tree interceptors
+        self.cancel_parent_of = None  # a node whose next parent lookup the watchdog cancels
         self.modules = self._modules()
 
     def _modules(self):
@@ -194,7 +252,7 @@ class Nvda:
         keyboard = module("keyboardHandler", KeyboardInputGesture=module("KeyboardInputGesture", fromName=lambda name: Gesture(name)))
         queue = module("queueHandler", eventQueue=nvda.queue, isPendingItems=lambda q: bool(q), queueFunction=lambda q, f, *a, **k: q.append((f, a, k)))
         event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events, queueEvent=lambda name, obj: nvda.queued_events.append((name, obj)))
-        desktop = module("desktop", objectWithFocus=lambda: nvda.real_focus)
+        desktop = module("desktop", objectWithFocus=lambda: WebObject(nvda, nvda.real_focus) if isinstance(nvda.real_focus, Node) else nvda.real_focus)
         api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret, getDesktopObject=lambda: desktop, setFocusObject=nvda.set_focus)
         plugin = module("globalPluginHandler", GlobalPlugin=GlobalPlugin)
         synth = module("synthDriverHandler", synthDoneSpeaking=Action(), synthIndexReached=Action(), pre_synthSpeak=Action())
@@ -213,6 +271,7 @@ class Nvda:
             "watchdog": module("watchdog", isAttemptingRecovery=False),
             "winUser": module("winUser", GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
             "logHandler": module("logHandler", log=module("log", info=nvda.logged.append, warning=nvda.warned.append)),
+            "config": module("config", conf={"virtualBuffers": {"enableOnPageLoad": True}}),
             "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", UNIT_LINE="line", offsets=offsets), "textInfos.offsets": offsets,
             "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
@@ -221,8 +280,41 @@ class Nvda:
         """NVDA's `api.setFocusObject`: the watchdog can cancel a COM call inside it."""
         if self.cancel_focus:
             raise CallCancelled("COM call cancelled")
+        if isinstance(obj, WebObject):
+            self._walk_ancestors(obj)
+        else:
+            self.ancestors = []
         self.focus = obj
         return True
+
+    def _walk_ancestors(self, obj):
+        """Up from the object until one is in the old focus line, whose ancestors are then reused; each new document gets
+        its interceptor, and the object is told which holds it."""
+        old = self.ancestors + [self.focus]
+        kept, new, each = [], [], obj
+        while each is not None:
+            match = next((index for index in reversed(range(len(old))) if each == old[index]), None)
+            if match is not None:
+                kept = old[: match + 1]
+                break
+            new.insert(0, each)
+            each = each.container
+        self.ancestors = (kept + new)[:-1]
+        for each in new:
+            if each.role.name == "DOCUMENT" and each.shouldCreateTreeInterceptor and each.treeInterceptor is None:
+                buffer = VirtualBuffer()
+                buffer.root = each.node
+                self.interceptors.append(buffer)
+        obj.treeInterceptor = next((each for each in self.interceptors if each.root.holds(obj.node)), None)
+
+    def parent_of(self, node):
+        """As `accParent` does: a cancelled lookup returns None, and NVDA falls back to the window, past the document."""
+        if node is not self.cancel_parent_of:
+            return node.parent
+        self.cancel_parent_of = None
+        while node.parent is not None:
+            node = node.parent
+        return node
 
     def on_emulate(self, gesture):
         """What the fake NVDA does with an emulated key, like NVDA's executeGesture: run the deciders, then queue the script."""

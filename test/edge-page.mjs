@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { heardFromPage, loadedOrBroughtForward } from "./heard-from-page.mjs";
+import { heardFromPage, loadedOrBroughtForward, pageThereAt, upTo } from "./heard-from-page.mjs";
 
 export const PAGE_LIMIT_MS = 90_000;
 const HEARD_LIMIT_MS = 10_000;
@@ -42,10 +42,12 @@ export function openEdge(html, flags = []) {
 }
 
 export async function pageLoaded(client, seen, afterSeq, title) {
-  const loaded = await loadedOrBroughtForward(client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS }), {
+  let thereAt = null;
+  const there = (event) => (thereAt = pageThereAt(upTo(seen, event), afterSeq, title)) !== null;
+  await loadedOrBroughtForward(client.waitFor(there, { afterSeq, timeoutMs: PAGE_LIMIT_MS }, `the page "${title}"`), {
     heard: () => heardFromPage(seen, afterSeq, title),
     bringForward: () => bringForward(title),
     limitMs: HEARD_LIMIT_MS,
   });
-  await client.waitForSettled({ afterSeq: loaded.seq });
+  await client.waitForSettled({ afterSeq: thereAt });
 }
