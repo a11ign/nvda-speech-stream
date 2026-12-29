@@ -151,6 +151,13 @@ class PhysicalKeys(PluginCase):
                 self.assertEqual(self.sent, down_and_up(down))
         self.assertEqual(self.queued("error"), [])
 
+    def test_the_gesture_holds_its_scan_code_before_it_is_emulated(self):
+        seen = []  # what a script, or a decider, reads of the gesture
+        self.nvda.on_emulate = lambda gesture: seen.append(gesture.scanCode)
+        self.press("shift+tab", 1)
+        self.nvda.run_queue()
+        self.assertEqual(seen, [15])
+
     def test_a_script_that_passes_its_key_on_sends_the_scan_codes_too(self):
         self.nvda.on_emulate = lambda gesture: gesture.executeScript(lambda pressed: pressed.send())
         self.press("shift+tab", 1)
