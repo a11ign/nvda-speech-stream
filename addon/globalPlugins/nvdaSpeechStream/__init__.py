@@ -28,7 +28,8 @@ NVDA_NAMES = {
     # a focus NVDA's watchdog took from it: see `_retake_focus`
     "exceptions.py": ["CallCancelled"],
     "watchdog.py": ["isAttemptingRecovery"],
-    "winUser.py": ["getForegroundWindow", "getAncestor", "GA_ROOT"],
+    "winUser.py": ["getForegroundWindow", "getAncestor", "GA_ROOT", "keybd_event"],
+    "winBindings/user32.py": ["MapVirtualKeyEx"],  # a key's scan code: see `with_physical_keys`
     "NVDAObjects/__init__.py": ["objectWithFocus", "_get_parent", "_get_treeInterceptor", "_get_treeInterceptorClass", "shouldCreateTreeInterceptor", "_get_sleepMode", "_get_appModule"],
     # whether NVDA would have a tree interceptor for a document, and has one: see `lost_document`
     "treeInterceptorHandler.py": ["_get_passThrough", "update", "_get_isAlive"],
@@ -49,7 +50,7 @@ NVDA_NAMES = {
     "NVDAObjects/IAccessible/__init__.py": ["_get_location", "_get_states"],  # the same, and the states, of the focus object
     "textInfos/__init__.py": ["POSITION_ALL", "POSITION_CARET", "UNIT_LINE"],
     "textInfos/offsets.py": ["OffsetsTextInfo", "Offsets", "getTextWithFields", "_get_text", "expand", "move", "collapse", "copy"],  # whose `_startOffset` and `_endOffset` are the buffer's offsets
-    "keyboardHandler.py": ["KeyboardInputGesture", "fromName"],
+    "keyboardHandler.py": ["KeyboardInputGesture", "fromName", "getInputHkl", "send"],
     "globalPluginHandler.py": ["GlobalPlugin"],
     "versionInfo.py": ["version"],
 }
@@ -63,6 +64,35 @@ POLL_SECONDS = 0.01
 READ_STARTS_AT = "control+home"
 READS_WITH = "downarrow"
 ANCESTORS_MAX = 100  # far deeper than a page nests: a chain of parents that loops ends here
+MAPVK_VK_TO_VSC = 0  # `MapVirtualKeyEx`: from a virtual key to its scan code; NVDA's `winUser` has no name for it
+
+
+def with_physical_keys(gesture):
+    """Gives the gesture, and the modifiers its `send` presses, the scan codes a keyboard sends (A11-1130). NVDA makes a
+    key named by text with scan code 0, and adds each modifier with 0 too: a page then reads an empty `code`. NVDA's own
+    `send` still runs, so the keys, their order and its wait for them stay NVDA's."""
+    import keyboardHandler
+    import winUser
+    from winBindings import user32
+
+    layout = keyboardHandler.getInputHkl()
+
+    def scan_code(vk, scan):
+        return scan or user32.MapVirtualKeyEx(vk, MAPVK_VK_TO_VSC, layout)
+
+    send = gesture.send
+
+    def send_with_scan_codes():
+        original = winUser.keybd_event
+        winUser.keybd_event = lambda vk, scan, *rest: original(vk, scan_code(vk, scan), *rest)
+        try:
+            send()
+        finally:
+            winUser.keybd_event = original
+
+    gesture.scanCode = scan_code(gesture.vkCode, gesture.scanCode)
+    gesture.send = send_with_scan_codes
+    return gesture
 
 
 def state_names(obj):
@@ -809,7 +839,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         try:
             if message.get("type") != "key" or not isinstance(message.get("key"), str):
                 raise ValueError("unknown command " + repr(message))
-            inputCore.manager.emulateGesture(keyboardHandler.KeyboardInputGesture.fromName(message["key"]))
+            inputCore.manager.emulateGesture(with_physical_keys(keyboardHandler.KeyboardInputGesture.fromName(message["key"])))
         except Exception as error:
             if self._emulated_key in self._keys:
                 self._keys.remove(self._emulated_key)

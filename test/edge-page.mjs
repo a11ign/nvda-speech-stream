@@ -9,6 +9,7 @@ import { loadedOrBroughtForward, pageThereAt, upTo } from "./heard-from-page.mjs
 
 export const PAGE_LIMIT_MS = 90_000;
 const THERE_LIMIT_MS = 10_000;
+const DEVTOOLS_LIMIT_MS = 10_000;
 
 /** Minimises and restores the Edge window showing `title`: a window already in front gives NVDA no new event otherwise. */
 function bringForward(title) {
@@ -39,6 +40,24 @@ export function openEdge(html, flags = []) {
     .find((path) => existsSync(path));
   assert.ok(installed, "no msedge.exe on this machine");
   return spawn(installed, [`--user-data-dir=${join(folder, "profile")}`, "--no-first-run", "--no-default-browser-check", "--new-window", ...flags, pathToFileURL(page).href], { stdio: "ignore" });
+}
+
+/** One expression evaluated in the page titled `title`, over the DevTools socket of an Edge opened with `port`. */
+export async function inPage(port, title, expression) {
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const page = targets.find((target) => target.type === "page" && target.title === title);
+  assert.ok(page, "DevTools lists no page with the test's title");
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  try {
+    return await new Promise((resolve, reject) => {
+      setTimeout(() => reject(new Error(`DevTools did not answer in ${DEVTOOLS_LIMIT_MS} ms`)), DEVTOOLS_LIMIT_MS).unref();
+      socket.addEventListener("error", () => reject(new Error("the DevTools socket failed")));
+      socket.addEventListener("message", ({ data }) => resolve(JSON.parse(data).result.result.value));
+      socket.addEventListener("open", () => socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } })));
+    });
+  } finally {
+    socket.close();
+  }
 }
 
 /** `front` is how the window is brought forward, and when: the tests give their own. */
