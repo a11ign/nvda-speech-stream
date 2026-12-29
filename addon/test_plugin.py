@@ -1046,6 +1046,11 @@ class LostDocument(PluginCase):
         self.nvda.focus = WebObject(self.nvda, self.nvda.real_focus)
         self.assert_nothing_retaken()
 
+    def test_with_no_foreground_window_nothing_is_retaken(self):
+        self.lose_the_document()
+        self.nvda.foreground = 0
+        self.assert_nothing_retaken()
+
     def test_the_desktop_step_does_not_let_a_second_cancel_be_answered(self):
         self.lose_the_document()
         self.freeze()
