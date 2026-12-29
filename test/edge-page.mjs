@@ -53,3 +53,18 @@ export async function pageLoaded(client, seen, afterSeq, title, front = { bringF
   });
   await client.waitForSettled({ afterSeq: thereAt });
 }
+
+/**
+ * The mode after a reload, made at `reloadedAt`, of the page titled `title`. No mode: NVDA has no live document. The worker
+ * then asks for the focus, and so does this (A11-1075).
+ */
+export async function modeAfterReload(client, seen, { reloadedAt, title, modeNow, front }) {
+  const mode = await modeNow();
+  if (mode !== null) return mode;
+  console.log("no mode after the reload; asking for the focus");
+  const answer = await client.askForFocus();
+  assert.equal(answer.inDocument, true, "the focus found in a page is not in a web document");
+  await client.waitForSettled({ afterSeq: answer.seq }); // first, so that the queued focus has been taken
+  await pageLoaded(client, seen, reloadedAt, title, front); // since the reload: the old document's events do not count
+  return modeNow();
+}

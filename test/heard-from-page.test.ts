@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
-import { pageLoaded } from "./edge-page.mjs";
+import { modeAfterReload, pageLoaded } from "./edge-page.mjs";
 import { loadedOrBroughtForward, pageThereAt, upTo } from "./heard-from-page.mjs";
 
 const document = (seq: number, name: string | null) => ({ seq, type: "event", name: "focusEntered", source: { role: "DOCUMENT", name } });
@@ -88,5 +88,60 @@ describe("pageLoaded", () => {
       ends(document(7, "Smoke page"));
       await loaded;
     }
+  });
+});
+
+describe("modeAfterReload", () => {
+  type Heard = { seq: number };
+
+  /** A client with `seen` behind it, as the real one: a wait is asked about what is past, then about each event `hear` adds. */
+  function clientWith(seen: Heard[], inDocument = true) {
+    const calls: string[] = [];
+    let hear: (event: Heard) => void = () => {};
+    const client = {
+      askForFocus: async () => (calls.push("ask"), { seq: 20, inDocument }),
+      waitForSettled: async ({ afterSeq }: { afterSeq: number }) => void calls.push(`settled after ${afterSeq}`),
+      waitFor: (there: (event: Heard) => boolean, { afterSeq }: { afterSeq: number }) => {
+        calls.push("wait for the page");
+        return new Promise((resolve) => {
+          hear = (event) => void (there(event) && resolve(event));
+          for (const event of seen.filter((past) => past.seq > afterSeq)) hear(event);
+        });
+      },
+    };
+    return { client, calls, hear: (event: Heard) => (seen.push(event), hear(event)) };
+  }
+
+  const modes = (...said: (string | null)[]) => async () => said.shift();
+  const front = { bringForward: () => {}, limitMs: 60_000 };
+  const oldDocument = () => [document(3, "Editor page"), buffer(4, "ready")];
+
+  it("asks for nothing where the reload left a mode", async () => {
+    const seen = oldDocument();
+    const { client, calls } = clientWith(seen);
+    await expect(modeAfterReload(client, seen, { reloadedAt: 10, title: "Editor page", modeNow: modes("focus"), front })).resolves.toBe("focus");
+    expect(calls).toEqual([]);
+  });
+
+  it("asks where there is no mode, and waits for a document named since the reload, not the old one", async () => {
+    const seen = oldDocument();
+    const { client, calls, hear } = clientWith(seen);
+    let mode: unknown = "not yet";
+    const done = modeAfterReload(client, seen, { reloadedAt: 10, title: "Editor page", modeNow: modes(null, "browse"), front }).then((said) => (mode = said));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(mode).toBe("not yet");
+    hear(buffer(21, "ready"));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(mode).toBe("not yet"); // the old document's name does not count
+    hear(document(22, "Editor page"));
+    await done;
+    expect(mode).toBe("browse");
+    expect(calls).toEqual(["ask", "settled after 20", "wait for the page", "settled after 22"]);
+  });
+
+  it("fails where the focus found is not in a document", async () => {
+    const seen = oldDocument();
+    const { client } = clientWith(seen, false);
+    await expect(modeAfterReload(client, seen, { reloadedAt: 10, title: "Editor page", modeNow: modes(null), front })).rejects.toThrow("not in a web document");
   });
 });

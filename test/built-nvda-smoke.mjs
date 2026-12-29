@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeEdge } from "./close-edge.mjs";
 import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
-import { openEdge, PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
+import { modeAfterReload, openEdge, PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
 import { checkNearLine } from "./near-line.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
@@ -120,8 +120,7 @@ async function modeNow(client, seen) {
 async function editorOnLoad(client, seen) {
   const refresh = await client.pressScript("NVDA+f5");
   await client.pressScript("escape");
-  let mode = await modeNow(client, seen);
-  if (mode === null) mode = await modeAfterAsking(client, seen, refresh.gesture.seq);
+  const mode = await modeAfterReload(client, seen, { reloadedAt: refresh.gesture.seq, title: "Editor page", modeNow: () => modeNow(client, seen) });
   console.log("editor page after NVDA+f5 and Escape:", mode, JSON.stringify(since(seen, refresh.gesture.seq, "sound").map((event) => event.file)));
   assert.ok(mode === "browse" || mode === "focus", `no mode on a loaded page: ${mode}`);
   const probe = await client.pressScript("downArrow");
@@ -129,16 +128,6 @@ async function editorOnLoad(client, seen) {
   assert.ok(probe.utterances.length >= 1, "NVDA said nothing for the key after Escape");
   assert.ok(probe.utterances.every((u) => u.source.how === (mode === "browse" ? "caret" : "focus")), `the mode reported is ${mode}, and the key read from elsewhere`);
   await readFromTheTop(client, mode);
-}
-
-/** No mode: NVDA has no live document. The worker then asks for the focus, and so does this (A11-1075). */
-async function modeAfterAsking(client, seen, reloadedAt) {
-  console.log("no mode after the reload; asking for the focus");
-  const answer = await client.askForFocus();
-  assert.equal(answer.inDocument, true, "the focus found in a page is not in a web document");
-  await client.waitForSettled({ afterSeq: answer.seq }); // first, so that the queued focus has been taken
-  await pageLoaded(client, seen, reloadedAt, "Editor page"); // since the reload: the old document's events do not count
-  return modeNow(client, seen);
 }
 
 /** The remedy the worker applies: leave focus mode with the toggle, go to the top, and the page's lines are read. */
