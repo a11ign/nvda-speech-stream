@@ -1,7 +1,7 @@
 // The smoke test of OUR NVDA build (A11-814): the built nvda.exe starts with a configuration folder, the add-on in it says
 // hello with the pinned version, and protocol 2 works against a real NVDA and a real document in Edge: a caret key, a silent
 // key, a Tab, the focus asked for again (A11-973), a mode change, the mode reported for a page that focuses an editor on load (A11-903), and the recording's account of
-// what changed on a page with more than 400 fields (A11-966), and where the next line is (A11-1091). Then NVDA is started again with the recording off, and must
+// what changed on a page with more than 400 fields (A11-966), and where the next line is (A11-1091), and the physical key each pressed key reaches the page with (A11-1130). Then NVDA is started again with the recording off, and must
 // still say that the buffer changed (A11-969).
 // Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
 //
@@ -15,6 +15,7 @@ import { closeEdge } from "./close-edge.mjs";
 import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
 import { modeAfterReload, openEdge, PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
 import { checkNearLine } from "./near-line.mjs";
+import { checkPhysicalKeys } from "./physical-keys.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
 assert.ok(exe && config && version, "usage: built-nvda-smoke.mjs <nvda.exe> <config folder> <version>");
@@ -328,8 +329,9 @@ try {
   await changingPage(client, seen);
   await closeAndWaitForFocus(client, seen, edge);
   await checkNearLine(client, seen);
+  await checkPhysicalKeys(client, seen);
   report(seen);
-  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, the focus asked for again, a mode change, an editor focused on load, a page that changes under a read and what is near the next line");
+  console.log("smoke ok: hello, ping, a loaded buffer, a caret key, a silent key, a Tab, the focus asked for again, a mode change, an editor focused on load, a page that changes under a read, what is near the next line and the physical key of each key pressed");
   client.close();
 } catch (error) {
   console.log("what the add-on sent:");

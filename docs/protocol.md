@@ -195,6 +195,12 @@ follow that answer. An older build (no `focusCommand` in `hello`) answers with a
 `inputCore.manager.emulateGesture`; the `gesture` event that follows carries `commandId: 7`, and so do the `scriptDone` and the `idle` of that step.
 No Control press comes first: NVDA cancels speech on a key by itself. A line that is not JSON, or a message of another type, is an `error` event.
 
+A key that reaches the page carries its physical key, as a keyboard's does (A11-1130). NVDA makes a key named by text with scan code 0,
+and the page then reads an empty `KeyboardEvent.code`. The add-on gives the key, and each modifier `send` presses with it, the scan code
+Windows has for it in the layout in use (`MapVirtualKeyEx`); the extended flag is the one NVDA's key name gives. This holds too when a
+script passes the key on. Limit: NVDA's names for the Windows and Applications keys carry no extended flag, so those keys may still give
+the page another `code` than a keyboard's.
+
 ## The client's side
 
 `SpeechStreamClient` (`client/`): `connect({ token })`, `pressScript(key)` (ends at `scriptDone`), `waitForNvdaEvent(names, { afterSeq })`,

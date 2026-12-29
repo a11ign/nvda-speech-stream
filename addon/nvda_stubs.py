@@ -249,7 +249,10 @@ class Nvda:
         extensions = module("speech.extensions", pre_speech=Action(), pre_speechQueued=Action(), speechCanceled=Action())
         manager = module("manager", emulateGesture=lambda gesture: nvda.emulated.append(gesture) or nvda.on_emulate(gesture))
         input_core = module("inputCore", decide_executeGesture=Decider(), manager=manager)
-        keyboard = module("keyboardHandler", KeyboardInputGesture=module("KeyboardInputGesture", fromName=lambda name: Gesture(name)))
+        keyboard = module("keyboardHandler", KeyboardInputGesture=module("KeyboardInputGesture", fromName=lambda name: Gesture(name)), getInputHkl=lambda: 0)
+        user32 = module("winBindings.user32", MapVirtualKeyEx=lambda code, kind, layout: 0)
+        win_bindings = types.ModuleType("winBindings")
+        win_bindings.user32 = user32
         queue = module("queueHandler", eventQueue=nvda.queue, isPendingItems=lambda q: bool(q), queueFunction=lambda q, f, *a, **k: q.append((f, a, k)))
         event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events, queueEvent=lambda name, obj: nvda.queued_events.append((name, obj)))
         desktop = module("desktop", objectWithFocus=lambda: WebObject(nvda, nvda.real_focus) if isinstance(nvda.real_focus, Node) else nvda.real_focus)
@@ -269,7 +272,8 @@ class Nvda:
             "synthDriverHandler": synth, "nvwave": nvwave,
             "exceptions": module("exceptions", CallCancelled=CallCancelled),
             "watchdog": module("watchdog", isAttemptingRecovery=False),
-            "winUser": module("winUser", GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
+            "winBindings": win_bindings, "winBindings.user32": user32,
+            "winUser": module("winUser", keybd_event=lambda *args: None, GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
             "logHandler": module("logHandler", log=module("log", info=nvda.logged.append, warning=nvda.warned.append)),
             "config": module("config", conf={"virtualBuffers": {"enableOnPageLoad": True}}),
             "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", UNIT_LINE="line", offsets=offsets), "textInfos.offsets": offsets,
@@ -349,6 +353,7 @@ class GlobalPlugin:
 
 class Gesture:
     isModifier = False
+    vkCode, scanCode = 0, 0
 
     def __init__(self, name):
         self.identifiers = ["kb:" + name]
@@ -356,6 +361,9 @@ class Gesture:
 
     def executeScript(self, script):
         script()
+
+    def send(self):
+        pass
 
 
 def load_stream():
