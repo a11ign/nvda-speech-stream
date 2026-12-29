@@ -7,7 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
-from nvda_stubs import Gesture, Named, Nvda, Obj, Rect, VirtualBuffer
+from nvda_stubs import Gesture, Named, Node, Nvda, Obj, Rect, VirtualBuffer, WebObject
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "globalPlugins"))
 
@@ -942,6 +942,156 @@ class AskedForTheFocusWithCommandsOff(PluginCase):
         (error,) = self.queued("error")
         self.assertEqual((error["commandId"], error["message"]), (3, "commands are off in the add-on's settings"))
         self.assertEqual((self.queued("focusRetaken"), self.nvda.queued_events), ([], []))
+
+
+class LostDocument(PluginCase):
+    """A11-1075: the watchdog cancels a parent lookup, NVDA swallows it, and the focus's ancestors skip the document."""
+
+    settings = '{"commands": true}'
+    LOST = "the document was lost in a freeze"
+
+    def page(self, **document):
+        """An editor in a paragraph of a document in a window, where Windows has the focus."""
+        self.document = Node("DOCUMENT", "Editor page", Node("WINDOW", "Edge"), **document)
+        self.paragraph = Node("PARAGRAPH", parent=self.document)
+        self.nvda.real_focus = Node("EDITABLETEXT", "Editor", self.paragraph)
+
+    def nvda_takes_the_focus(self, obj):
+        self.nvda.modules["api"].setFocusObject(obj)
+
+    def nvda_takes_the_real_focus(self):
+        self.nvda_takes_the_focus(self.nvda.modules["api"].getDesktopObject().objectWithFocus())
+
+    def lose_the_document(self):
+        self.page()
+        self.nvda.cancel_parent_of = self.paragraph
+        self.nvda_takes_the_real_focus()
+        self.assertIsNone(self.nvda.focus.treeInterceptor)
+
+    def freeze(self):
+        """A freeze and its recovery, and everything NVDA then queues."""
+        watchdog = self.nvda.modules["watchdog"]
+        watchdog.isAttemptingRecovery = True
+        time.sleep(0.05)
+        watchdog.isAttemptingRecovery = False
+        deadline = time.time() + 0.3
+        while time.time() < deadline:
+            self.nvda.run_queue()
+            time.sleep(0.01)
+
+    def run_gain_focus(self):
+        ((name, obj),) = self.nvda.queued_events
+        self.assertEqual(name, "gainFocus")
+        self.nvda_takes_the_focus(obj)
+
+    def test_a_document_lost_to_a_cancelled_lookup_is_there_after_the_add_ons_repair(self):
+        self.lose_the_document()
+        self.freeze()
+        self.run_gain_focus()
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+        self.assertEqual([(e["reason"], e["id"], e["inDocument"]) for e in self.queued("focusRetaken")], [(self.LOST, None, True)])
+        self.assertIn("the focus's document is lost", " ".join(self.nvda.logged))
+
+    def test_asking_for_the_focus_without_the_desktop_step_repairs_nothing(self):
+        self.lose_the_document()
+        self.plugin._drop_cut_off_ancestors = lambda obj: None
+        self.freeze()
+        self.run_gain_focus()
+        self.assertIsNone(self.nvda.focus.treeInterceptor)
+
+    def test_a_clients_question_gets_the_lost_document_back(self):
+        self.lose_the_document()
+        self.plugin._streamer._command(b'{"type":"focus","id":1}')
+        self.pump_until("focusRetaken")
+        self.run_gain_focus()
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+        self.assertEqual(self.queued("error"), [])
+
+    def test_a_question_with_the_document_in_place_leaves_nvdas_focus_alone(self):
+        self.page()
+        self.nvda_takes_the_real_focus()
+        focus = self.nvda.focus
+        self.plugin._streamer._command(b'{"type":"focus","id":1}')
+        self.pump_until("focusRetaken")
+        self.assertIs(self.nvda.focus, focus)
+
+    def assert_nothing_retaken(self):
+        self.freeze()
+        self.assertEqual((self.queued("focusRetaken"), self.nvda.queued_events, self.queued("error")), ([], [], []))
+
+    def test_a_freeze_that_lost_nothing_retakes_nothing(self):
+        self.page()
+        self.nvda_takes_the_real_focus()
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+        self.assert_nothing_retaken()
+
+    def test_a_document_nvda_gives_no_interceptor_is_not_a_lost_one(self):
+        no_class = property(lambda self: (_ for _ in ()).throw(NotImplementedError))
+        for what, traits in (("an editable document or an application", {"shouldCreateTreeInterceptor": False}), ("an app NVDA sleeps in", {"sleepMode": True}),
+                             ("an app with browse mode off", {"appModule": type("App", (), {"disableBrowseModeByDefault": True})()})):
+            with self.subTest(what):
+                self.page(**traits)
+                self.nvda.ancestors, self.nvda.focus = [], WebObject(self.nvda, self.nvda.real_focus)
+                self.assert_nothing_retaken()
+        with self.subTest("a document with no interceptor class"):
+            self.page()
+            self.nvda.focus = WebObject(self.nvda, self.nvda.real_focus)
+            self.addCleanup(setattr, WebObject, "treeInterceptorClass", WebObject.treeInterceptorClass)
+            WebObject.treeInterceptorClass = no_class
+            self.assert_nothing_retaken()
+
+    def test_with_browse_mode_on_page_load_off_no_document_is_lost(self):
+        self.nvda.modules["config"].conf["virtualBuffers"]["enableOnPageLoad"] = False
+        self.page()
+        self.nvda.focus = WebObject(self.nvda, self.nvda.real_focus)
+        self.assert_nothing_retaken()
+
+    def test_with_no_foreground_window_nothing_is_retaken(self):
+        self.lose_the_document()
+        self.nvda.foreground = 0
+        self.assert_nothing_retaken()
+
+    def test_the_desktop_step_does_not_let_a_second_cancel_be_answered(self):
+        self.lose_the_document()
+        self.freeze()
+        self.nvda.cancel_focus = True
+        with self.assertRaises(self.nvda.modules["exceptions"].CallCancelled):
+            self.run_gain_focus()
+        self.nvda.run_queue()
+        self.assertEqual(len(self.nvda.queued_events), 1)
+
+
+class DeadDocument(PluginCase):
+    """A11-1075: a document that is gone, which NVDA keeps until the focus moves, is not ready."""
+
+    settings = '{"commands": true}'
+
+    def reported(self, **state):
+        """The `buffer` event of a focused virtual buffer in this state, and the mode and API of a `pong`."""
+        buffer = self.nvda.modules["virtualBuffers"].VirtualBuffer()
+        buffer.__dict__.update(state)
+        self.nvda.focus.treeInterceptor = buffer
+        count = len(self.queued("buffer"))
+        self.plugin.event_gainFocus(self.nvda.focus, lambda: None)
+        self.pump_until("buffer", count + 1)
+        self.plugin._queue_ping(1)
+        self.nvda.run_queue()
+        event, pong = self.queued("buffer")[-1], self.queued("pong")[-1]
+        return (event["state"], event["document"], event["mode"], event["api"]), (pong["mode"], pong["api"])
+
+    def test_a_dead_document_is_none_with_no_mode_api_or_document(self):
+        self.assertEqual(self.reported(), (("ready", 1, "browse", "virtualBuffer"), ("browse", "virtualBuffer")))
+        self.assertEqual(self.reported(isAlive=False), (("none", None, None, None), (None, None)))
+
+    def test_a_loading_document_is_still_loading(self):
+        state, _ = self.reported(isAlive=True, isLoading=True, isReady=False)
+        self.assertEqual(state, ("loading", 1, None, "virtualBuffer"))
+
+    def test_a_dead_document_is_not_read_for_speech(self):
+        buffer = self.nvda.modules["virtualBuffers"].VirtualBuffer()
+        buffer.isAlive = False
+        self.nvda.focus.treeInterceptor = self.nvda.caret = buffer
+        self.assertIsNone(self.plugin._focused_buffer())
 
 
 class LostFocus(PluginCase):

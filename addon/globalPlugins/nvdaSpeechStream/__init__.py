@@ -29,14 +29,18 @@ NVDA_NAMES = {
     "exceptions.py": ["CallCancelled"],
     "watchdog.py": ["isAttemptingRecovery"],
     "winUser.py": ["getForegroundWindow", "getAncestor", "GA_ROOT"],
-    "NVDAObjects/__init__.py": ["objectWithFocus", "_get_parent"],
+    "NVDAObjects/__init__.py": ["objectWithFocus", "_get_parent", "_get_treeInterceptor", "_get_treeInterceptorClass", "shouldCreateTreeInterceptor", "_get_sleepMode", "_get_appModule"],
+    # whether NVDA would have a tree interceptor for a document, and has one: see `lost_document`
+    "treeInterceptorHandler.py": ["_get_passThrough", "update", "_get_isAlive"],
+    "config/__init__.py": ["conf"],
+    "appModules/wwahost.py": ["disableBrowseModeByDefault"],  # one of the app modules that set it: the base class has none
     "controlTypes/role.py": ["DOCUMENT"],  # the role of a web document: see `in_document`
     "logHandler.py": ["log"],
     "queueHandler.py": ["eventQueue", "isPendingItems", "queueFunction"],
     "api.py": ["getFocusObject", "getCaretObject", "setFocusObject", "getDesktopObject"],
     "browseMode.py": ["BrowseModeTreeInterceptor"],  # the documents that have a browse and a focus mode
     "UIAHandler/browseMode.py": ["UIABrowseModeDocument"],  # a web document NVDA reads through UIA: see `_read_api`
-    "treeInterceptorHandler.py": ["_get_passThrough"],  # the source of `passThrough`, which says which of the two
+    # `passThrough` (from `_get_passThrough` above) says which of the two
     # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
     "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate", "_getFieldIdentifierFromOffset"],
     # where a node of an IAccessible2 buffer is on the screen (`near`, A11-1091)
@@ -79,15 +83,48 @@ def describe(obj, how):
     return info
 
 
-def in_document(obj):
-    """Whether the object is a web document or inside one: it or an ancestor has that role."""
+def nearest_document(obj):
+    """The object if it is a web document, else its nearest ancestor that is one, else None."""
     for _ in range(ANCESTORS_MAX):
         if obj is None:
             break
         if getattr(obj.role, "name", None) == "DOCUMENT":
-            return True
+            return obj
         obj = obj.parent
-    return False
+    return None
+
+
+def in_document(obj):
+    """Whether the object is a web document or inside one."""
+    return nearest_document(obj) is not None
+
+
+def gets_interceptor(document):
+    """NVDA's own rule for giving a document a tree interceptor (`treeInterceptorHandler.update`): not for an editable
+    document or an `application`, for one. All the web interceptors have a browse mode, so its setting applies."""
+    import config
+
+    if document.sleepMode or not document.shouldCreateTreeInterceptor:
+        return False
+    try:
+        document.treeInterceptorClass
+    except NotImplementedError:
+        return False
+    return bool(config.conf["virtualBuffers"]["enableOnPageLoad"]) and not getattr(document.appModule, "disableBrowseModeByDefault", False)
+
+
+def lost_document(obj):
+    """Whether the object is in a document NVDA would read through a tree interceptor and has none for. NVDA is left so when
+    its watchdog cancels a parent lookup: `accParent` returns None, the ancestors skip the document (A11-1075). Ask with an
+    object just got from Windows: NVDA's own focus object has its parents cached."""
+    document = nearest_document(obj)
+    return document is not None and document.treeInterceptor is None and gets_interceptor(document)
+
+
+def is_alive(interceptor):
+    """False for an interceptor whose document is gone, which NVDA keeps until the focus moves. NVDA's own `isAlive` is true
+    while loading. An object with no `isAlive` at all counts as alive: each of NVDA's browse mode interceptors has one."""
+    return getattr(interceptor, "isAlive", True)
 
 
 def union(locations):
@@ -99,6 +136,8 @@ def union(locations):
 
 def document_state(interceptor):
     """`loading`, `ready` or `none`: whether NVDA has the document of this tree interceptor to read."""
+    if not is_alive(interceptor):
+        return "none"
     loading = getattr(interceptor, "isLoading", False)  # only a virtual buffer loads; other documents are ready at once
     return "loading" if loading else "ready" if interceptor.isReady else "none"
 
@@ -131,6 +170,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._unwraps = []
         self._froze = False
         self._focus_retaken = False  # once, until a focus is taken again
+        self._nvda_set_focus = None  # NVDA's own `setFocusObject`, once ours is in its place
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
@@ -252,7 +292,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         import api
         import exceptions
 
-        original = api.setFocusObject
+        original = self._nvda_set_focus = api.setFocusObject
         plugin = self
 
         def set_focus(obj):
@@ -283,9 +323,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         import winUser
 
         foreground = winUser.getForegroundWindow()
+        if not foreground:
+            return
         focus = api.getFocusObject()
-        if foreground and (focus is None or winUser.getAncestor(focus.windowHandle, winUser.GA_ROOT) != foreground):
+        if focus is None or winUser.getAncestor(focus.windowHandle, winUser.GA_ROOT) != foreground:
             self._retake_focus("the foreground window has no focus object after a freeze")
+        elif lost_document(api.getDesktopObject().objectWithFocus()):
+            self._retake_focus("the document was lost in a freeze")
 
     def _retake_focus(self, reason):
         if not self._focus_retaken:
@@ -304,11 +348,23 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         found = obj is not None
         if found:
             eventHandler.queueEvent("gainFocus", obj)
+            self._guard("focus", self._drop_cut_off_ancestors, obj)
         log.info(f"nvdaSpeechStream: {reason}: " + ("taking the focus again" if found else "no focus object was found to take"))
         self._streamer.emit(
             "focusRetaken", reason=reason, id=command_id, source=describe(obj, "focus") if found else None,
             inDocument=found and bool(self._guard("focus", in_document, obj)),
         )
+
+    def _drop_cut_off_ancestors(self, obj):
+        """For a lost document, puts NVDA's focus on the desktop, as NVDA does at its start. A `gainFocus` alone repairs nothing:
+        `setFocusObject` finds the object in its old focus and keeps those ancestors. NVDA's own function, not our wrapper: taking
+        the desktop must not let `_retake_focus` run again."""
+        import api
+        from logHandler import log
+
+        if lost_document(obj):
+            log.info("nvdaSpeechStream: the focus's document is lost, walking all of its ancestors again")
+            (self._nvda_set_focus or api.setFocusObject)(api.getDesktopObject())
 
     # --- what NVDA tells us -------------------------------------------------------------------------------------
 
@@ -606,7 +662,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         import api
 
         interceptor = getattr(api.getFocusObject(), "treeInterceptor", None)
-        if interceptor is None:
+        if interceptor is None or not is_alive(interceptor):
             buffer = ("none", None)
         else:
             number = self._focused_document(interceptor).number
@@ -628,6 +684,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         from UIAHandler.browseMode import UIABrowseModeDocument
 
         interceptor = getattr(api.getFocusObject(), "treeInterceptor", None)
+        if not is_alive(interceptor):
+            return None
         if isinstance(interceptor, virtualBuffers.VirtualBuffer):
             return "virtualBuffer"
         return "uia" if isinstance(interceptor, UIABrowseModeDocument) else None

@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeEdge } from "./close-edge.mjs";
 import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
-import { openEdge, PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
+import { modeAfterReload, openEdge, PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
 import { checkNearLine } from "./near-line.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
@@ -120,7 +120,7 @@ async function modeNow(client, seen) {
 async function editorOnLoad(client, seen) {
   const refresh = await client.pressScript("NVDA+f5");
   await client.pressScript("escape");
-  const mode = await modeNow(client, seen);
+  const mode = await modeAfterReload(client, seen, { reloadedAt: refresh.gesture.seq, title: "Editor page", modeNow: () => modeNow(client, seen) });
   console.log("editor page after NVDA+f5 and Escape:", mode, JSON.stringify(since(seen, refresh.gesture.seq, "sound").map((event) => event.file)));
   assert.ok(mode === "browse" || mode === "focus", `no mode on a loaded page: ${mode}`);
   const probe = await client.pressScript("downArrow");

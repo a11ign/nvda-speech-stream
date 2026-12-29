@@ -5,10 +5,10 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { heardFromPage, loadedOrBroughtForward } from "./heard-from-page.mjs";
+import { loadedOrBroughtForward, pageThereAt, upTo } from "./heard-from-page.mjs";
 
 export const PAGE_LIMIT_MS = 90_000;
-const HEARD_LIMIT_MS = 10_000;
+const THERE_LIMIT_MS = 10_000;
 
 /** Minimises and restores the Edge window showing `title`: a window already in front gives NVDA no new event otherwise. */
 function bringForward(title) {
@@ -27,7 +27,7 @@ Start-Sleep -Milliseconds 500
   } catch (error) {
     said = error.message; // thrown from a timer it would end the test with no account of why
   }
-  console.log(`NVDA heard nothing from "${title}" in ${HEARD_LIMIT_MS / 1000} s; bringing its window to the front again: ${said}`);
+  console.log(`NVDA did not have "${title}" in ${THERE_LIMIT_MS / 1000} s; bringing its window to the front again: ${said}`);
 }
 
 export function openEdge(html, flags = []) {
@@ -41,11 +41,30 @@ export function openEdge(html, flags = []) {
   return spawn(installed, [`--user-data-dir=${join(folder, "profile")}`, "--no-first-run", "--no-default-browser-check", "--new-window", ...flags, pathToFileURL(page).href], { stdio: "ignore" });
 }
 
-export async function pageLoaded(client, seen, afterSeq, title) {
-  const loaded = await loadedOrBroughtForward(client.waitForBuffer({ afterSeq, timeoutMs: PAGE_LIMIT_MS }), {
-    heard: () => heardFromPage(seen, afterSeq, title),
-    bringForward: () => bringForward(title),
-    limitMs: HEARD_LIMIT_MS,
+/** `front` is how the window is brought forward, and when: the tests give their own. */
+export async function pageLoaded(client, seen, afterSeq, title, front = { bringForward, limitMs: THERE_LIMIT_MS }) {
+  let thereAt = null;
+  const there = (event) => (thereAt = pageThereAt(upTo(seen, event), afterSeq, title)) !== null;
+  await loadedOrBroughtForward(client.waitFor(there, { afterSeq, timeoutMs: PAGE_LIMIT_MS }, `the page "${title}"`), {
+    // The same test as the wait's: a nameless document's ready buffer, or the window's name, is not the page (A11-1075).
+    there: () => pageThereAt(seen, afterSeq, title) !== null,
+    bringForward: () => front.bringForward(title),
+    limitMs: front.limitMs,
   });
-  await client.waitForSettled({ afterSeq: loaded.seq });
+  await client.waitForSettled({ afterSeq: thereAt });
+}
+
+/**
+ * The mode after a reload, made at `reloadedAt`, of the page titled `title`. No mode: NVDA has no live document. The worker
+ * then asks for the focus, and so does this (A11-1075).
+ */
+export async function modeAfterReload(client, seen, { reloadedAt, title, modeNow, front }) {
+  const mode = await modeNow();
+  if (mode !== null) return mode;
+  console.log("no mode after the reload; asking for the focus");
+  const answer = await client.askForFocus();
+  assert.equal(answer.inDocument, true, "the focus found in a page is not in a web document");
+  await client.waitForSettled({ afterSeq: answer.seq }); // first, so that the queued focus has been taken
+  await pageLoaded(client, seen, reloadedAt, title, front); // since the reload: the old document's events do not count
+  return modeNow();
 }
