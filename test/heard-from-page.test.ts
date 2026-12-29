@@ -1,19 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, rs } from "@rstest/core";
-import { heardFromPage, loadedOrBroughtForward, pageThereAt, upTo } from "./heard-from-page.mjs";
-
-const focus = (seq: number, name: string | null) => ({ seq, type: "event", name: "gainFocus", source: { name } });
-
-describe("heardFromPage", () => {
-  it("hears an event that names the page, or its buffer", () => {
-    expect(heardFromPage([focus(5, "Smoke page - Microsoft Edge")], 4, "Smoke page")).toBe(true);
-    expect(heardFromPage([{ seq: 5, type: "buffer", state: "loading" }], 4, "Smoke page")).toBe(true);
-  });
-
-  it("does not hear another window, a buffer that went away or what came before", () => {
-    const seen = [focus(3, "Smoke page"), focus(5, "Default"), focus(6, null), { seq: 7, type: "buffer", state: "none" }];
-    expect(heardFromPage(seen, 4, "Smoke page")).toBe(false);
-  });
-});
+import { pageLoaded } from "./edge-page.mjs";
+import { loadedOrBroughtForward, pageThereAt, upTo } from "./heard-from-page.mjs";
 
 const document = (seq: number, name: string | null) => ({ seq, type: "event", name: "focusEntered", source: { role: "DOCUMENT", name } });
 const buffer = (seq: number, state: string) => ({ seq, type: "buffer", state });
@@ -61,7 +48,7 @@ describe("loadedOrBroughtForward", () => {
   async function wait(heard: boolean, loadsAfterMs: number) {
     const bringForward = rs.fn();
     const loaded = new Promise((resolve) => setTimeout(() => resolve("ready"), loadsAfterMs));
-    const waited = loadedOrBroughtForward(loaded, { heard: () => heard, bringForward, limitMs: 10 });
+    const waited = loadedOrBroughtForward(loaded, { there: () => heard, bringForward, limitMs: 10 });
     await rs.advanceTimersByTimeAsync(100);
     expect(await waited).toBe("ready");
     return bringForward;
@@ -77,5 +64,29 @@ describe("loadedOrBroughtForward", () => {
 
   it("leaves a window alone that loaded in time", async () => {
     expect(await wait(false, 5)).not.toHaveBeenCalled();
+  });
+});
+
+describe("pageLoaded", () => {
+  beforeEach(() => void rs.useFakeTimers());
+  afterEach(() => void rs.useRealTimers());
+
+  /** A client whose wait ends when `ends` is called, with the event that is asked about. */
+  function waitingClient() {
+    let ends: (event: unknown) => void = () => {};
+    const waitFor = (there: (event: unknown) => boolean) => new Promise((resolve) => (ends = (event) => void (there(event) && resolve(event))));
+    return { client: { waitFor, waitForSettled: async () => {} }, ends: (event: unknown) => ends(event) };
+  }
+
+  it("brings the window forward when NVDA has only a nameless document's buffer, and not once it has the page", async () => {
+    for (const [seen, times] of [[[document(5, null), buffer(6, "ready")], 1], [[document(5, "Smoke page"), buffer(6, "ready")], 0]] as const) {
+      const bringForward = rs.fn();
+      const { client, ends } = waitingClient();
+      const loaded = pageLoaded(client, [...seen], 4, "Smoke page", { bringForward, limitMs: 10 });
+      await rs.advanceTimersByTimeAsync(10);
+      expect(bringForward).toHaveBeenCalledTimes(times);
+      ends(document(7, "Smoke page"));
+      await loaded;
+    }
   });
 });

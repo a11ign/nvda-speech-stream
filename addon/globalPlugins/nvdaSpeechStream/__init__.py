@@ -123,7 +123,7 @@ def lost_document(obj):
 
 def is_alive(interceptor):
     """False for an interceptor whose document is gone, which NVDA keeps until the focus moves. NVDA's own `isAlive` is true
-    while loading. One that has no `isAlive` counts as alive."""
+    while loading. An object with no `isAlive` at all counts as alive: each of NVDA's browse mode interceptors has one."""
     return getattr(interceptor, "isAlive", True)
 
 
