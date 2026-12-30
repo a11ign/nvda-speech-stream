@@ -8,6 +8,7 @@ import { inflateSync } from "node:zlib";
 import { closeEdge } from "./close-edge.mjs";
 import { openEdge, pageLoaded } from "./edge-page.mjs";
 
+const CHANGED = "After the change.";
 const PICTURE = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
 const PAGE = `<!doctype html><html lang="en"><title>Tree page</title>
 <h1>Tree heading</h1>
@@ -17,12 +18,31 @@ const PAGE = `<!doctype html><html lang="en"><title>Tree page</title>
 <iframe title="Tree frame" srcdoc="<a href='#framed'>Framed link</a>"></iframe>
 <p id="live" aria-live="polite">Before the change.</p>
 <script>addEventListener("keydown", (event) => {
-  if (event.key === "F8") document.getElementById("live").textContent = "After the change.";
+  if (event.key === "F8") document.getElementById("live").textContent = "${CHANGED}";
 });</script></html>`;
 const LINES = 8;
+const READ_ATTEMPTS = 5;
+const RETRY_MS = 500;
 
 const unpack = (record) => inflateSync(Buffer.from(record.packed, "base64")).toString("utf8");
 const speechSince = (seen, after) => seen.filter((event) => event.seq > after && event.type === "speech");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Presses F8 and reads the last line until NVDA's own line is what the page then says, and gives that speech. A
+ * `bufferChange` after the key is no sign of it: the frame's late load made one 2 ms after the key, before Edge had it
+ * (run 52664222347). Nor is the live region's announcement, which is not the key's script (`inScript`).
+ */
+export async function readTheChange(client, wait = sleep) {
+  await client.pressScript("f8");
+  for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt++) {
+    const read = await client.pressScript("control+end");
+    const line = read.utterances.find((utterance) => utterance.inScript && utterance.text.includes(CHANGED));
+    if (line) return line;
+    await wait(RETRY_MS);
+  }
+  assert.fail(`NVDA's last line never read "${CHANGED}" in ${READ_ATTEMPTS} reads`);
+}
 
 async function pressThrough(client, seen) {
   await client.pressScript("control+home");
@@ -33,10 +53,8 @@ async function pressThrough(client, seen) {
   const focus = await client.waitForNvdaEvent(["gainFocus"], { afterSeq: tab.gesture.seq });
   await client.waitForSettled({ afterSeq: focus.seq });
   const report = await client.pressScript("NVDA+tab");
-  const change = await client.pressScript("f8");
-  await client.waitFor((event) => event.type === "bufferChange", { afterSeq: change.gesture.seq }, "the page's change");
-  const last = await client.pressScript("control+end");
-  return { report: speechSince(seen, report.gesture.seq)[0], last: speechSince(seen, last.gesture.seq)[0] };
+  const last = await readTheChange(client);
+  return { report: speechSince(seen, report.gesture.seq)[0], last };
 }
 
 function assertBuffers(speech) {
@@ -48,7 +66,7 @@ function assertBuffers(speech) {
   assert.ok(markups.filter(Boolean).every((markup) => /^<control [^>]*controlIdentifier_ID=/.test(markup)), "a markup does not start with its control field");
   assert.ok(markups.some((markup) => /IAccessible2::attribute_tag="button"/.test(markup)), "the nameless button is not in the markup");
   assert.ok(markups.some((markup) => markup.includes("Before the change.")), "the page's text is not in the markup");
-  assert.ok(markups.at(-1).includes("After the change."), "the change was not read again");
+  assert.ok(markups.at(-1).includes(CHANGED), "the change was not read again");
   return new Set(buffers.map((each) => each.number));
 }
 
