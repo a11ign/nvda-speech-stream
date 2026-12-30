@@ -24,6 +24,7 @@ class Document:
         self._recent = collections.deque(maxlen=MAX_CHANGES)
         self._unreported = 0
         self.around = Around()
+        self.tree = None  # a `tree.Kept`, with `treeRecording`
 
     def counted(self):
         """One more change, of which nothing else is kept."""

@@ -211,6 +211,7 @@ class VirtualBuffer(BrowseModeTreeInterceptor):
     isLoading, isReady, passThrough, VBufHandle = False, True, False, 1
     rootDocHandle, rootID = 1, -1
     document_node = None  # which of `places` is the document itself
+    markup_reads = 0  # how often the whole buffer's markup was asked for
 
     def __init__(self, items=("Home",), caret=0, places=()):
         self.items, self.caret, self.updates = list(items), caret, 0
@@ -239,6 +240,7 @@ class Nvda:
         self.scripts = {}  # key name -> what its script does, queued as NVDA queues a script
         self.queued_events, self.logged, self.warned = [], [], []
         self.real_focus, self.foreground, self.cancel_focus = Obj("editor"), 1, False
+        self.markup_of = None  # buffer handle -> the buffer whose markup `VBuf_getTextInRange` gives
         self.ancestors, self.interceptors = [], []  # the focus's ancestors, and the running tree interceptors
         self.cancel_parent_of = None  # a node whose next parent lookup the watchdog cancels
         self.modules = self._modules()
@@ -256,7 +258,7 @@ class Nvda:
         queue = module("queueHandler", eventQueue=nvda.queue, isPendingItems=lambda q: bool(q), queueFunction=lambda q, f, *a, **k: q.append((f, a, k)))
         event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events, queueEvent=lambda name, obj: nvda.queued_events.append((name, obj)))
         desktop = module("desktop", objectWithFocus=lambda: WebObject(nvda, nvda.real_focus) if isinstance(nvda.real_focus, Node) else nvda.real_focus)
-        api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret, getDesktopObject=lambda: desktop, setFocusObject=nvda.set_focus)
+        api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret, getDesktopObject=lambda: desktop, setFocusObject=nvda.set_focus, getFocusAncestors=lambda: nvda.ancestors)
         plugin = module("globalPluginHandler", GlobalPlugin=GlobalPlugin)
         synth = module("synthDriverHandler", synthDoneSpeaking=Action(), synthIndexReached=Action(), pre_synthSpeak=Action())
         nvwave = module("nvwave", decide_playWaveFile=Decider())
@@ -266,7 +268,12 @@ class Nvda:
         uia_handler.browseMode = uia_browse_mode
         speech = types.ModuleType("speech")
         speech.extensions = extensions
+        local_lib = module("NVDAHelper.localLib", VBuf_getTextInRange=nvda.text_in_range)
+        nvda_helper = types.ModuleType("NVDAHelper")
+        nvda_helper.localLib = local_lib
         return {
+            "NVDAHelper": nvda_helper, "NVDAHelper.localLib": local_lib,
+            "IAccessibleHandler": module("IAccessibleHandler", normalizeIAccessible=lambda target: target),
             "speech": speech, "speech.extensions": extensions, "UIAHandler": uia_handler, "UIAHandler.browseMode": uia_browse_mode, "inputCore": input_core, "keyboardHandler": keyboard,
             "queueHandler": queue, "eventHandler": event_handler, "api": api, "globalPluginHandler": plugin,
             "synthDriverHandler": synth, "nvwave": nvwave,
@@ -279,6 +286,14 @@ class Nvda:
             "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", UNIT_LINE="line", offsets=offsets), "textInfos.offsets": offsets,
             "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
+
+    def text_in_range(self, handle, start, end, markup):
+        """NVDA's `VBuf_getTextInRange` over the focused buffer: its text between the offsets, in one element when asked."""
+        buffer = self.markup_of or self.focus.treeInterceptor
+        buffer.markup_reads += 1
+        assert buffer.VBufHandle == handle
+        text = buffer.makeTextInfo(Offsets(start, end)).text
+        return "<control>%s</control>" % text if markup else text
 
     def set_focus(self, obj):
         """NVDA's `api.setFocusObject`: the watchdog can cancel a COM call inside it."""

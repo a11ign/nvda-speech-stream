@@ -48,6 +48,78 @@ export interface SourceObject {
   buffer?: BufferAtSpeech;
   /** On the first speech of the `downArrow` that starts a read-through, with the setting `bufferRecording`. */
   snapshot?: BufferSnapshot;
+  /** On speech, with the setting `treeRecording` (A11-1139). */
+  tree?: TreeAtSpeech;
+  /** With the same setting, on the speech of a focus event (`gainFocus`, `focusEntered`) or of NVDA+Tab. */
+  focus?: FocusChain;
+}
+
+/** The focused buffer at one moment, or why it could not be read. `buffer` numbers its markup, `null` where a bound left it out. */
+export type TreeState =
+  | { error: string; ms: number; key?: number }
+  | {
+      error?: undefined;
+      buffer: number | null;
+      document: number;
+      t: number;
+      changes: number;
+      offset: number;
+      /** With `rootID`, NVDA's identifier of the document's root. */
+      docHandle: number;
+      rootID: number;
+      ms: number;
+      /** On `before`: the `seq` of the key's `gesture`. */
+      key?: number;
+    };
+
+/** One buffer's whole markup, sent once: what NVDA's `VBuf_getTextInRange` gives, as UTF-8, zlib then base64. */
+export interface TreeBuffer {
+  number: number;
+  document: number;
+  packed: string;
+  /** The markup's size before packing. */
+  bytes: number;
+  readMs: number;
+  packMs: number;
+}
+
+export interface TreeAtSpeech {
+  /** As the last key's script found it; `null` when no script has run since the last key, or with no ready buffer. */
+  before: TreeState | null;
+  /** As this speech found it; `null` with no ready buffer. */
+  now: TreeState | null;
+  buffers: TreeBuffer[];
+  /** Buffers the bounds left out since the last speech event. */
+  cut: { documentFull: number; sessionFull: number };
+}
+
+/** What the browser answers of one object. A question it could not answer is absent, and said under `errors`. */
+export interface FocusedObject {
+  msaaRole?: number | string;
+  msaaStates?: number;
+  ia2Role?: number;
+  ia2States?: number;
+  name?: string | null;
+  value?: string | null;
+  description?: string | null;
+  shortcut?: string | null;
+  /** IAccessible2's attributes string. */
+  attributes?: string | null;
+  uniqueID?: number;
+  /** Left, top, width and height on the screen. */
+  location?: number[];
+  relations?: { type: string; count: number; targets: { uniqueID?: number; errors?: Record<string, string> }[] }[];
+  /** Absent where the object has no text interface. */
+  text?: { length: number; text: string; caret?: number; selections?: [number, number][]; errors?: Record<string, string> };
+  errors?: Record<string, string>;
+}
+
+export interface FocusChain {
+  /** The focus first, then its ancestors up to the outermost document. */
+  objects: FocusedObject[];
+  /** Objects not read, the time having run out. */
+  omitted: number;
+  ms: number;
 }
 
 /** The buffer as a speech event found it. Times are on the clock of the events' `t`, offsets are NVDA's buffer offsets. */

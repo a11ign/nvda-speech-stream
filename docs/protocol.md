@@ -165,8 +165,40 @@ A JSON file, `settings.json`, in the add-on's folder. A missing file or a value 
 | `settleMs` | `150` | The quiet window of `idle`. |
 | `bufferLimit` | `5000` | Events held for the sender; beyond it the oldest are dropped and counted. |
 | `heartbeatMs` | `1000` | The longest the sender stays silent. |
+| `treeRecording` | `false` | Record the tree NVDA had: `source.tree` and `source.focus` (above). Off, none of it runs. |
 | `bufferRecording` | `false` | Record the buffer: `source.buffer` with its changes, `source.snapshot` (above), and the `ms` of `bufferChange`. Off, none of it runs, and `bufferChange` is still sent. A snapshot of 400 fields took 62 to 77 ms of NVDA's main thread on one large page; with 5,000 and the text held for comparison it costs more, and `ms` says how much. |
 | `token` | empty | The session's secret, the client's first line. While it is empty no client is let in. |
+
+## The tree NVDA had
+
+With the setting `treeRecording` (A11-1139), and only then, `source` also holds `tree`, and on some speech `focus`. Both **hold the
+page's text**. Every read and every packing runs on NVDA's main thread, and `ms` says what each cost.
+
+`tree` is the focused virtual buffer twice: `before`, as the last key's script found it, and `now`, as this speech found it.
+
+| field of `before` and `now` | meaning |
+|---|---|
+| `buffer` | The number of the markup, sent in `buffers` once. `null` when a bound left it out. |
+| `document`, `changes` | The document's number, as on `buffer`, and the changes its buffer has had. |
+| `t`, `offset` | When it was read, and the cursor's offset. |
+| `docHandle`, `rootID` | NVDA's identifier of the document's root. |
+| `key` | On `before`: the `seq` of the key's `gesture`. |
+| `ms`, `error` | What reading it took; `error` in place of the rest when it could not be read. |
+
+`before` is `null` with no ready buffer, and after a key NVDA runs no script for. `now` is `null` with no ready buffer.
+
+The markup is read again only when the document's count of changes, the buffer's handle or its length differ from the last read's.
+`buffers` holds each markup read since the last speech event, so a silent key's travels with the next speech: `number`, `document`,
+`packed` (the markup `VBuf_getTextInRange` gives for the whole buffer, as UTF-8, zlib then base64), `bytes` before packing,
+`readMs` and `packMs`. 64 buffers of one document and 24 MB of packed text a session are kept; `cut` counts what that left out
+since the last speech event (`documentFull`, `sessionFull`).
+
+`focus` comes with the speech of a focus event (`gainFocus`, `focusEntered`) and of NVDA+Tab. `objects` is the focus object, then
+each ancestor up to the outermost document (a frame's document is inside it), with what the browser answers now, raw: `msaaRole`,
+`msaaStates`, `ia2Role`, `ia2States`, `name`, `value`, `description`, `shortcut`, `attributes`, `uniqueID`, `location` (on the
+screen), `relations` (every relation the object has, such as `labelledBy`, with the unique ID of its first 10 targets) and `text`
+(its first 10,000 characters, `length`, `caret`, `selections`). A question the browser cannot answer is said under `errors`. No
+object is started past 300 ms, and `omitted` counts the rest.
 
 ## Messages from the client
 

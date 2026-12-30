@@ -14,7 +14,7 @@ import weakref
 
 import globalPluginHandler
 
-from . import recording, stream
+from . import recording, stream, tree
 
 # Every NVDA module attribute this file reads. A test checks each against NVDA's source at the tag below, the one we build.
 NVDA_TAG = "release-2026.3.2"
@@ -38,7 +38,7 @@ NVDA_NAMES = {
     "controlTypes/role.py": ["DOCUMENT"],  # the role of a web document: see `in_document`
     "logHandler.py": ["log"],
     "queueHandler.py": ["eventQueue", "isPendingItems", "queueFunction"],
-    "api.py": ["getFocusObject", "getCaretObject", "setFocusObject", "getDesktopObject"],
+    "api.py": ["getFocusObject", "getCaretObject", "setFocusObject", "getDesktopObject", "getFocusAncestors"],
     "browseMode.py": ["BrowseModeTreeInterceptor"],  # the documents that have a browse and a focus mode
     "UIAHandler/browseMode.py": ["UIABrowseModeDocument"],  # a web document NVDA reads through UIA: see `_read_api`
     # `passThrough` (from `_get_passThrough` above) says which of the two
@@ -47,7 +47,9 @@ NVDA_NAMES = {
     # where a node of an IAccessible2 buffer is on the screen (`near`, A11-1091)
     "virtualBuffers/gecko_ia2.py": ["Gecko_ia2_TextInfo", "_get_location"],
     "locationHelper.py": ["RectLTWH", "toClient"],
-    "NVDAObjects/IAccessible/__init__.py": ["_get_location", "_get_states"],  # the same, and the states, of the focus object
+    "NVDAObjects/IAccessible/__init__.py": ["_get_location", "_get_states", "_get__IA2Relations"],  # the same, and the states, of the focus object
+    "IAccessibleHandler/__init__.py": ["normalizeIAccessible"],  # a relation's target in the focus chain (A11-1139)
+    "NVDAHelper/localLib.py": ["VBuf_getTextInRange"],  # the markup of a whole buffer (A11-1139)
     "textInfos/__init__.py": ["POSITION_ALL", "POSITION_CARET", "UNIT_LINE"],
     "textInfos/offsets.py": ["OffsetsTextInfo", "Offsets", "getTextWithFields", "_get_text", "expand", "move", "collapse", "copy"],  # whose `_startOffset` and `_endOffset` are the buffer's offsets
     "keyboardHandler.py": ["KeyboardInputGesture", "fromName", "getInputHkl", "send"],
@@ -113,12 +115,16 @@ def describe(obj, how):
     return info
 
 
+def is_document(obj):
+    return getattr(obj.role, "name", None) == "DOCUMENT"
+
+
 def nearest_document(obj):
     """The object if it is a web document, else its nearest ancestor that is one, else None."""
     for _ in range(ANCESTORS_MAX):
         if obj is None:
             break
-        if getattr(obj.role, "name", None) == "DOCUMENT":
+        if is_document(obj):
             return obj
         obj = obj.parent
     return None
@@ -196,6 +202,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._interceptor = None
         self._recording = settings["bufferRecording"]  # off, none of the buffer recording runs
         self._read_armed = False
+        self._tree = tree.Buffers(self._streamer.now) if settings["treeRecording"] else None  # off, nothing of it is read
+        self._tree_before = None  # the buffer as the last key's script found it
         self._changes = recording.ChangeSender(lambda document, count, ms: self._streamer.emit("bufferChange", document=document, count=count, ms=ms), self._streamer.now)
         self._unwraps = []
         self._froze = False
@@ -417,6 +425,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         snapshot = self._guard("snapshot", self._take_snapshot_of_key, trigger)
         if snapshot:
             source["snapshot"] = snapshot
+        if self._tree:
+            self._guard("tree", self._add_tree, source)
+            if tree.asks_for_focus(trigger):
+                self._guard("focusChain", self._add_focus_chain, source)
         self._tracker.note("speech")  # first: a poll between the two must not send an idle that this speech then re-arms
         # NVDA has by now rewritten each string for its symbol level and speech dictionaries: what is heard, and what NVDA Remote sends.
         strings = [item for item in sequence if isinstance(item, str) and item]
@@ -467,13 +479,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"]}
         if self._recording and not is_modifier:
             self._guard("snapshot", self._watch_for_read, pressed)
+        if not is_modifier:
+            self._tree_before = None  # a key NVDA has no script for must not pass on the key's before it
         if command_id is not None:
             self._keys.append(pressed)
             self._emulated_key = pressed  # `_press` queues its marker once NVDA has queued the script
         if command_id is not None or not is_modifier:
-            self._mark_around_script(gesture, pressed, by_hand=command_id is None)
+            self._mark_around_script(gesture, pressed, by_hand=command_id is None, is_modifier=is_modifier)
 
-    def _mark_around_script(self, gesture, pressed, by_hand):
+    def _mark_around_script(self, gesture, pressed, by_hand, is_modifier):
         """`executeScript` is NVDA's own place to act around a key's script. What is said during the call is what the script
         said: a trigger of kind `key` also covers what an event handler says between the key and the script, such as a
         browser's notice (A11-1046).
@@ -485,6 +499,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         def marked(script):
             if by_hand:
                 self._hand_key = pressed
+            if self._tree and not is_modifier:  # here, on NVDA's main thread, and not in the decider, which a hand's key is not on
+                self._tree_before = self._guard("tree", self._tree_state_before, pressed)
             self._scripts_running += 1
             try:
                 execute(script)
@@ -655,6 +671,64 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             if pressed["commandId"] == trigger.get("commandId"):
                 return pressed.pop("snapshot", None)
         return None
+
+    # --- the tree NVDA had (A11-1139, `treeRecording`) ----------------------------------------------------------
+
+    def _tree_state(self):
+        """The focused buffer as it is now: its number, cursor and document. None with no ready virtual buffer, and `error`
+        where it could not be read."""
+        started = time.perf_counter()
+        try:
+            state = self._read_tree_state()
+        except Exception as error:
+            state = {"error": repr(error)}
+        if state:
+            state["ms"] = round((time.perf_counter() - started) * 1000.0, 3)
+        return state
+
+    def _read_tree_state(self):
+        buffer = self._focused_buffer()
+        if buffer is None:
+            return None
+        document = self._focused_document(buffer)
+        if document.tree is None:
+            document.tree = tree.Kept()
+        length = self._text_length(buffer)
+        # The handle and the length too: a buffer NVDA loads again keeps its document and its count of changes.
+        key = (getattr(buffer.VBufHandle, "value", buffer.VBufHandle), document.count, length)
+        number = self._tree.number_of(document.number, document.tree, key, lambda: self._markup(buffer, length))
+        return {
+            "buffer": number, "document": document.number, "t": round(self._streamer.now(), 3), "changes": document.count,
+            "offset": self._cursor_offset(buffer), "docHandle": buffer.rootDocHandle, "rootID": buffer.rootID,
+        }
+
+    def _tree_state_before(self, pressed):
+        state = self._tree_state()
+        if state:
+            state["key"] = pressed["seq"]  # the key's `gesture`: speech after its script carries the same state
+        return state
+
+    def _markup(self, buffer, length):
+        """The whole buffer as NVDA's own `_getFieldsInRange` asks for it, before it is parsed."""
+        import NVDAHelper.localLib
+
+        return (NVDAHelper.localLib.VBuf_getTextInRange(buffer.VBufHandle, 0, length, True) or "") if length else ""
+
+    def _add_tree(self, source):
+        now = self._tree_state()
+        buffers, cut = self._tree.take()
+        source["tree"] = {"before": self._tree_before, "now": now, "buffers": buffers, "cut": cut}
+
+    def _add_focus_chain(self, source):
+        """The focus object and each of its ancestors up to the outermost document, as the browser answers them now."""
+        import api
+        import IAccessibleHandler
+
+        chain = [api.getFocusObject(), *reversed(api.getFocusAncestors())]
+        documents = [index for index, obj in enumerate(chain) if self._guard("focusChain", is_document, obj)]
+        if documents:
+            chain = chain[:documents[-1] + 1]  # a frame's document is not the last: the page's is
+        source["focus"] = tree.read_chain(chain, lambda obj: tree.read_object(obj, IAccessibleHandler.normalizeIAccessible), self._streamer.now)
 
     # --- what caused it, and which object it came from ----------------------------------------------------------
 

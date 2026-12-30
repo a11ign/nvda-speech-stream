@@ -2,10 +2,12 @@
 // hello with the pinned version, and protocol 2 works against a real NVDA and a real document in Edge: a caret key, a silent
 // key, a Tab, the focus asked for again (A11-973), a mode change, the mode reported for a page that focuses an editor on load (A11-903), and the recording's account of
 // what changed on a page with more than 400 fields (A11-966), and where the next line is (A11-1091), and the physical key each pressed key reaches the page with (A11-1130). Then NVDA is started again with the recording off, and must
-// still say that the buffer changed (A11-969).
+// still say that the buffer changed (A11-969), and a third time with `treeRecording` on, whose record is kept (A11-1139).
 // Run by `.github/workflows/build-nvda.yml` only; it needs Windows.
 //
 //   node test/built-nvda-smoke.mjs <nvda.exe> <config folder> <version>
+//
+// The tree record is written to TREE_RECORD, `tree-record.jsonl` by default.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,6 +18,7 @@ import { connectWithRetries, SMOKE_TOKEN } from "./connect-with-retries.mjs";
 import { modeAfterReload, openEdge, PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
 import { checkNearLine } from "./near-line.mjs";
 import { checkPhysicalKeys } from "./physical-keys.mjs";
+import { checkTreeRecord } from "./tree-record.mjs";
 
 const [exe, config, version] = process.argv.slice(2);
 assert.ok(exe && config && version, "usage: built-nvda-smoke.mjs <nvda.exe> <config folder> <version>");
@@ -294,6 +297,28 @@ async function changesWithTheRecordingOff() {
   }
 }
 
+/** `treeRecording` alone, in an NVDA of its own, and every event of it kept in a file (A11-1139). */
+async function treeRecordingOn() {
+  writeFileSync(SETTINGS, JSON.stringify({ commands: true, treeRecording: true, token: SMOKE_TOKEN }));
+  const started = startNvda();
+  const seen = [];
+  let client;
+  try {
+    client = await connectWithRetries();
+    client.onEvent((event) => event.type !== "heartbeat" && seen.push(event));
+    await client.ping();
+    await checkTreeRecord(client, seen, process.env.TREE_RECORD ?? "tree-record.jsonl");
+  } catch (error) {
+    console.log("what the add-on sent with the tree recording on:");
+    for (const event of seen) console.log(JSON.stringify(event));
+    await explain(client, seen, 0);
+    throw error;
+  } finally {
+    client?.close();
+    quitNvda(started);
+  }
+}
+
 const started = startNvda();
 const seen = [];
 let edge;
@@ -344,3 +369,5 @@ try {
 }
 await changesWithTheRecordingOff();
 console.log("smoke ok: with the recording off, the changes of a page are sent and nothing of its buffer is");
+await treeRecordingOn();
+console.log("smoke ok: with the tree recording on, each buffer's markup travels once with the speech and the focus chain is Edge's");
