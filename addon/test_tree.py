@@ -9,7 +9,7 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
-from nvda_stubs import Named, Obj, VirtualBuffer
+from nvda_stubs import Gesture, Obj, VirtualBuffer
 from test_plugin import PluginCase
 
 SPEC = importlib.util.spec_from_file_location("nvda_tree", Path(__file__).resolve().parent / "globalPlugins" / "nvdaSpeechStream" / "tree.py")
@@ -329,11 +329,9 @@ class TreeOnSpeech(TreeCase):
     def test_a_modifier_leaves_the_before_of_the_key_it_follows(self):
         buffer = self.load("Menu")
         self.key("tab", 1, lambda: None)
-        gesture = self.nvda.modules["keyboardHandler"].KeyboardInputGesture.fromName("shift")
-        gesture.isModifier = True
         buffer._handleUpdate()  # a modifier's script that read the buffer itself would now find one change
-        self.input_core.decide_executeGesture.decide(gesture=gesture)
-        gesture.executeScript(lambda: self.say("Home"))
+        with mock.patch.object(Gesture, "isModifier", True):  # a client's: NVDA's script for it is marked too
+            self.key("shift", 2, lambda: self.say("Home"))
         self.assertEqual(self.sources()[0]["tree"]["before"]["changes"], 0)
 
     def test_with_no_ready_buffer_there_is_no_state(self):
