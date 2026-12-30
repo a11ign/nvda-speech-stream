@@ -14,7 +14,7 @@ import weakref
 
 import globalPluginHandler
 
-from . import recording, stream, tree
+from . import recording, stream, stuck, tree
 
 # Every NVDA module attribute this file reads. A test checks each against NVDA's source at the tag below, the one we build.
 NVDA_TAG = "release-2026.3.2"
@@ -211,6 +211,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._froze = False
         self._focus_retaken = False  # once, until a focus is taken again
         self._nvda_set_focus = None  # NVDA's own `setFocusObject`, once ours is in its place
+        self._stuck = stuck.MainThreadWatch(lambda: self._busy() or self._tracker._checking or bool(self._scripts_running))
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
@@ -323,6 +324,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._guard("idle", self._tracker.poll)
             self._guard("bufferChange", self._changes.poll)
             self._guard("focus", self._watch_for_recovery)
+            self._guard("stuck", self._stuck.poll)
 
     # --- a focus NVDA lost (A11-964) ----------------------------------------------------------------------------
 
