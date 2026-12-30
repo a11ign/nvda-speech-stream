@@ -14,7 +14,7 @@ import weakref
 
 import globalPluginHandler
 
-from . import recording, stream, stuck, tree
+from . import collect, recording, stream, stuck, tree
 
 # Every NVDA module attribute this file reads. A test checks each against NVDA's source at the tag below, the one we build.
 NVDA_TAG = "release-2026.3.2"
@@ -212,6 +212,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._focus_retaken = False  # once, until a focus is taken again
         self._nvda_set_focus = None  # NVDA's own `setFocusObject`, once ours is in its place
         self._pings = stuck.PingWatch()
+        self._collector = collect.MainThreadCollector(lambda func: self._queue("collect", func))
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
@@ -225,6 +226,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         except Exception:
             self._unwrap_all()  # `terminate` is never called on a plugin that did not start
             raise
+        self._collector.start()  # only with the poll that collects in its place
         threading.Thread(target=self._poll, name="nvdaSpeechStreamIdle", daemon=True).start()
 
     # --- wiring -------------------------------------------------------------------------------------------------
@@ -274,6 +276,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def terminate(self):
         self._stopped.set()
+        self._collector.stop()
         for point, handler in self._hooks:
             try:
                 point.unregister(handler)
@@ -325,6 +328,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._guard("bufferChange", self._changes.poll)
             self._guard("focus", self._watch_for_recovery)
             self._guard("stuck", self._pings.poll)
+            self._guard("collect", self._collector.poll)
 
     # --- a focus NVDA lost (A11-964) ----------------------------------------------------------------------------
 
