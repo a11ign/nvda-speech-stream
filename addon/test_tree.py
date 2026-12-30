@@ -58,6 +58,7 @@ class Numbering(unittest.TestCase):
             self.assertEqual(self.number("z", kept=tree.Kept()), 3)
         self.assertEqual(self.reads, ["a", "b", "z"])  # past the bound nothing is read
         self.assertEqual(self.buffers.take()[1], {"documentFull": 1, "sessionFull": 0})
+        self.assertEqual(self.buffers.take()[1], {"documentFull": 0, "sessionFull": 0})  # counted since the last take
 
     def test_a_buffer_that_would_pass_the_sessions_bound_is_left_out_and_counted(self):
         self.number("a")
@@ -269,6 +270,14 @@ class TreeOnSpeech(TreeCase):
         self.assertEqual([unpack(record) for record in after["buffers"]], ["<control>Sign up</control>"])
         self.assertEqual((after["now"]["changes"], after["now"]["buffer"]), (1, after["buffers"][0]["number"]))
 
+    def test_a_change_that_leaves_the_length_as_it_was_is_read_once_nvda_has_counted_it(self):
+        buffer = self.load("Price 1")
+        self.say("Price 1")
+        buffer.items = ["Price 2"]
+        buffer._handleUpdate()
+        self.say("Price 2")
+        self.assertEqual([unpack(record) for record in self.sources()[-1]["tree"]["buffers"]], ["<control>Price 2</control>"])
+
     def test_a_buffer_loaded_again_is_read_although_no_change_was_counted(self):
         buffer = self.load()
         self.say("Search")
@@ -318,10 +327,11 @@ class TreeOnSpeech(TreeCase):
         self.assertIsNone(later["tree"]["before"])
 
     def test_a_modifier_leaves_the_before_of_the_key_it_follows(self):
-        self.load("Menu")
+        buffer = self.load("Menu")
         self.key("tab", 1, lambda: None)
         gesture = self.nvda.modules["keyboardHandler"].KeyboardInputGesture.fromName("shift")
         gesture.isModifier = True
+        buffer._handleUpdate()  # a modifier's script that read the buffer itself would now find one change
         self.input_core.decide_executeGesture.decide(gesture=gesture)
         gesture.executeScript(lambda: self.say("Home"))
         self.assertEqual(self.sources()[0]["tree"]["before"]["changes"], 0)
