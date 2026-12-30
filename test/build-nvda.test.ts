@@ -1,4 +1,4 @@
-// What starts our NVDA's build by itself, and with which rights, as `build-nvda.yml` writes it (A11-1152).
+// Which pushes start our NVDA's build, when its job runs, and with which rights, as `build-nvda.yml` writes it (A11-1152).
 // Read as text: the repository has no YAML parser.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
