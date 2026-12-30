@@ -8,6 +8,7 @@ checked against NVDA's source at NVDA_TAG by `addon/test_nvda_names.py`.
 import collections
 import ntpath
 import os
+import sys
 import threading
 import time
 import weakref
@@ -225,6 +226,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         except Exception:
             self._unwrap_all()  # `terminate` is never called on a plugin that did not start
             raise
+        self._guard("provoke", self._provoke)
         threading.Thread(target=self._poll, name="nvdaSpeechStreamIdle", daemon=True).start()
 
     # --- wiring -------------------------------------------------------------------------------------------------
@@ -896,6 +898,19 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         """Answered from NVDA's main thread, so a frozen NVDA does not answer. The heartbeat comes from another thread."""
         self._pings.asked()
         self._queue("ping", self._pong, ping_id)
+
+    def _provoke(self):
+        """A test build alone (A11-933): where Python may collect by itself, it does so while the browser waits for a call it made to NVDA, twice a second at most."""
+        import gc
+        cls = sys.modules["virtualBuffers"].VirtualBuffer
+        notify, last = cls.changeNotify, [0.0]
+
+        def change_notify(root_doc_handle, root_id):
+            if gc.isenabled() and time.monotonic() - last[0] > 0.5:
+                last[0] = time.monotonic()
+                gc.collect()
+            return notify(root_doc_handle, root_id)
+        cls.changeNotify = staticmethod(change_notify)
 
     def _pong(self, ping_id):
         self._pings.answered()
