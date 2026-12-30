@@ -903,7 +903,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _provoke(self):
         """A test build alone (A11-933): where Python may collect by itself, it does so while the browser waits for a call it made to NVDA, twice a second at most."""
         import gc
-        cls = sys.modules["virtualBuffers"].VirtualBuffer
+        import virtualBuffers
+        cls = virtualBuffers.VirtualBuffer
         notify, last = cls.changeNotify, [0.0]
 
         def change_notify(root_doc_handle, root_id):
