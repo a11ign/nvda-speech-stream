@@ -16,6 +16,8 @@ HOST = "127.0.0.1"
 SETTLE_MS_MAX = 5000  # the longest quiet window a key may ask for
 AUTH_TIMEOUT_S = 5.0  # a connection that has not shown its token by then is closed
 AUTH_LINE_LIMIT = 4096
+SEND_TIMEOUT_S = 0.5  # a client that does not read must not stall the others for long
+TREE_SEND_TIMEOUT_S = 5.0  # with `treeRecording` one event may hold a whole buffer, and a client dropped over it loses it
 
 DEFAULTS = {
     "port": 6850,
@@ -133,6 +135,7 @@ class Streamer:
         self._record = None
         self.on_command = None
         self.on_ping = None
+        self.on_client = None  # a client has been registered: what was sent only once before it, it has not had
         self.hello = self._build("hello", nvda=nvda_version, wallClock=self._wall(), commands=settings["commands"], settleMs=settings["settleMs"])
 
     def now(self):
@@ -212,6 +215,8 @@ class Streamer:
             try:
                 client.sendall(hello)
                 self._clients.append(client)
+                if self.on_client:
+                    self.on_client()
             except OSError:
                 _close(client)
 
@@ -251,7 +256,7 @@ class Streamer:
                 continue
             except OSError:
                 return
-            client.settimeout(0.5)  # a client that does not read must not stall the others for long
+            client.settimeout(TREE_SEND_TIMEOUT_S if self.settings["treeRecording"] else SEND_TIMEOUT_S)
             self._spawn(self._serve, client)
 
     def _serve(self, client):

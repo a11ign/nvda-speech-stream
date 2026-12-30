@@ -32,7 +32,13 @@ class Buffers:
         self._numbers = 0
         self._packed = 0
         self._unsent = []
+        self._audience = 0  # moves when a client joins: see `forget`
         self._start_cuts()
+
+    def forget(self):
+        """Makes every document's next read a new one, so that a client that has just joined is sent what it names.
+        Called from the sender's thread, and only ever counts up."""
+        self._audience += 1
 
     def _start_cuts(self):
         self._cut = {"documentFull": 0, "sessionFull": 0}
@@ -43,6 +49,7 @@ class Buffers:
         `key` is whatever tells one state of the buffer from another; `read()` gives its markup, and is called only when the
         key differs from the last read's. What `read` raises is the caller's, and nothing is remembered of that key.
         """
+        key = (self._audience, key)
         if key == kept.key:
             return kept.number
         number = None

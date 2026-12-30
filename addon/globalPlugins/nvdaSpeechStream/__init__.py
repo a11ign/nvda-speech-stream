@@ -204,6 +204,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._read_armed = False
         self._tree = tree.Buffers(self._streamer.now) if settings["treeRecording"] else None  # off, nothing of it is read
         self._tree_before = None  # the buffer as the last key's script found it
+        if self._tree:
+            self._streamer.on_client = self._tree.forget
         self._changes = recording.ChangeSender(lambda document, count, ms: self._streamer.emit("bufferChange", document=document, count=count, ms=ms), self._streamer.now)
         self._unwraps = []
         self._froze = False
@@ -476,7 +478,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         is_modifier = bool(getattr(gesture, "isModifier", False))
         event = self._streamer.emit("gesture", key=key, isModifier=is_modifier, commandId=command_id)
         self._tracker.note("gesture", event["seq"], command_id, settle_ms)
-        pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"]}
+        pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"], "isModifier": is_modifier}
         if self._recording and not is_modifier:
             self._guard("snapshot", self._watch_for_read, pressed)
         if not is_modifier:
@@ -485,9 +487,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._keys.append(pressed)
             self._emulated_key = pressed  # `_press` queues its marker once NVDA has queued the script
         if command_id is not None or not is_modifier:
-            self._mark_around_script(gesture, pressed, by_hand=command_id is None, is_modifier=is_modifier)
+            self._mark_around_script(gesture, pressed, by_hand=command_id is None)
 
-    def _mark_around_script(self, gesture, pressed, by_hand, is_modifier):
+    def _mark_around_script(self, gesture, pressed, by_hand):
         """`executeScript` is NVDA's own place to act around a key's script. What is said during the call is what the script
         said: a trigger of kind `key` also covers what an event handler says between the key and the script, such as a
         browser's notice (A11-1046).
@@ -499,7 +501,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         def marked(script):
             if by_hand:
                 self._hand_key = pressed
-            if self._tree and not is_modifier:  # here, on NVDA's main thread, and not in the decider, which a hand's key is not on
+            if self._tree and not pressed["isModifier"]:  # here, on NVDA's main thread, and not in the decider, which a hand's key is not on
                 self._tree_before = self._guard("tree", self._tree_state_before, pressed)
             self._scripts_running += 1
             try:

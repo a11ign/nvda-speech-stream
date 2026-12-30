@@ -187,7 +187,10 @@ page's text**. Every read and every packing runs on NVDA's main thread, and `ms`
 
 `before` is `null` with no ready buffer, and after a key NVDA runs no script for. `now` is `null` with no ready buffer.
 
-The markup is read again only when the document's count of changes, the buffer's handle or its length differ from the last read's.
+The markup is read again only when the document's count of changes, the buffer's handle or its length differ from the last read's,
+or when a client has joined since. NVDA counts a change after its buffer has it, so a change that leaves the length the same can
+be read under the number of the text before it, until NVDA has counted it. A markup lost with a `dropped` event is not sent again.
+With the setting on, a client has 5 s to take an event before it is dropped, rather than 0.5 s.
 `buffers` holds each markup read since the last speech event, so a silent key's travels with the next speech: `number`, `document`,
 `packed` (the markup `VBuf_getTextInRange` gives for the whole buffer, as UTF-8, zlib then base64), `bytes` before packing,
 `readMs` and `packMs`. 64 buffers of one document and 24 MB of packed text a session are kept; `cut` counts what that left out

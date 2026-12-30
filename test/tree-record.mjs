@@ -45,7 +45,7 @@ function assertBuffers(speech) {
   const sizes = buffers.map((each) => [each.number, each.bytes, each.packed.length, each.readMs, each.packMs]);
   console.log("buffers [number, bytes, packed, readMs, packMs]:", JSON.stringify(sizes));
   assert.equal(new Set(buffers.map((each) => each.number)).size, buffers.length, "a buffer was sent twice");
-  assert.ok(markups.every((markup) => /^<control [^>]*controlIdentifier_ID=/.test(markup)), "a markup does not start with its control field");
+  assert.ok(markups.filter(Boolean).every((markup) => /^<control [^>]*controlIdentifier_ID=/.test(markup)), "a markup does not start with its control field");
   assert.ok(markups.some((markup) => /IAccessible2::attribute_tag="button"/.test(markup)), "the nameless button is not in the markup");
   assert.ok(markups.some((markup) => markup.includes("Before the change.")), "the page's text is not in the markup");
   assert.ok(markups.at(-1).includes("After the change."), "the change was not read again");

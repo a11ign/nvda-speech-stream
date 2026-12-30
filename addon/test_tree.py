@@ -2,6 +2,8 @@
 
 import base64
 import importlib.util
+import socket
+import time
 import unittest
 import zlib
 from pathlib import Path
@@ -79,6 +81,13 @@ class Numbering(unittest.TestCase):
         size = len(self.buffers.take()[0][0]["packed"])
         with mock.patch.object(tree, "MAX_PACKED", size * 2):
             self.assertEqual(self.number("b"), 2)
+
+    def test_after_a_client_joins_the_same_buffer_is_read_and_sent_again(self):
+        self.number("a")
+        self.buffers.take()
+        self.buffers.forget()
+        self.assertEqual((self.number("a"), self.number("a")), (2, 2))
+        self.assertEqual([each["number"] for each in self.buffers.take()[0]], [2])
 
     def test_a_read_that_fails_is_asked_again(self):
         def fail():
@@ -334,6 +343,40 @@ class TreeOnSpeech(TreeCase):
         self.assertIn("rpc failed", event["source"]["tree"]["now"]["error"])
         self.assertIn("rpc failed", event["source"]["tree"]["before"]["error"])
         self.assertEqual(buffer.markup_reads, 0)
+
+
+class AClientJoining(TreeCase):
+    def join(self):
+        """A client connects and shows its token, as the worker's does."""
+        client = socket.create_connection(("127.0.0.1", self.plugin._streamer.port), timeout=3)
+        self.addCleanup(client.close)
+        client.sendall(b'{"type":"auth","token":"t"}\n')
+        self.assertIn(b"hello", client.recv(4096))  # the hello is sent before the client is registered
+        deadline = time.time() + 3
+        while time.time() < deadline and not self.plugin._streamer._clients:
+            time.sleep(0.01)
+        time.sleep(0.05)
+        return self.plugin._streamer._clients[-1]
+
+    settings = '{"commands": true, "treeRecording": true, "token": "t", "port": 0}'
+
+    def test_it_is_sent_the_buffer_again_and_is_given_longer_to_take_an_event(self):
+        self.load("Menu")
+        self.say("Menu")
+        registered = self.join()
+        self.say("Menu")
+        first, later = self.sources()
+        self.assertEqual([unpack(each) for each in later["tree"]["buffers"]], ["<control>Menu</control>"])
+        self.assertNotEqual(later["tree"]["now"]["buffer"], first["tree"]["now"]["buffer"])
+        self.assertEqual(registered.gettimeout(), 5.0)
+
+
+class AClientWithTheRecordingOff(PluginCase):
+    settings = '{"token": "t", "port": 0}'
+    join = AClientJoining.join
+
+    def test_it_is_given_as_long_as_before(self):
+        self.assertEqual(self.join().gettimeout(), 0.5)
 
 
 class FocusOnSpeech(TreeCase):
