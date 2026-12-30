@@ -10,7 +10,7 @@ on:
   workflow_call:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/close-edge.mjs", "test/heard-from-page.mjs", "test/connect-with-retries.mjs", "test/near-line.mjs", "test/edge-page.mjs", "test/physical-keys.mjs"]
+    paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/close-edge.mjs", "test/heard-from-page.mjs", "test/connect-with-retries.mjs", "test/near-line.mjs", "test/edge-page.mjs", "test/physical-keys.mjs", "test/tree-record.mjs"]
   workflow_dispatch:
 
 permissions:
@@ -119,6 +119,8 @@ jobs:
         with: { node-version: 24.21.0 }
       - name: The built NVDA starts, the add-on says hello, and protocol 2 works against a page in Edge
         shell: pwsh
+        env:
+          TREE_RECORD: record/tree-record.jsonl
         run: |
           # A copy, so that nothing NVDA or this test writes reaches the archive's files.
           Copy-Item portable smoke -Recurse
@@ -134,3 +136,11 @@ jobs:
           path: out/
           retention-days: 90
           if-no-files-found: error
+
+      # A real NVDA's record of a generated page (A11-1139), apart from the build so that the build's files stay as listed.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && hashFiles('record/*.jsonl') != '' }}
+        with:
+          name: tree-record
+          path: record/
+          retention-days: 90
