@@ -14,7 +14,7 @@ import weakref
 
 import globalPluginHandler
 
-from . import recording, stream, tree
+from . import recording, stream, stuck, tree
 
 # Every NVDA module attribute this file reads. A test checks each against NVDA's source at the tag below, the one we build.
 NVDA_TAG = "release-2026.3.2"
@@ -211,6 +211,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._froze = False
         self._focus_retaken = False  # once, until a focus is taken again
         self._nvda_set_focus = None  # NVDA's own `setFocusObject`, once ours is in its place
+        self._pings = stuck.PingWatch()
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
@@ -323,6 +324,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._guard("idle", self._tracker.poll)
             self._guard("bufferChange", self._changes.poll)
             self._guard("focus", self._watch_for_recovery)
+            self._guard("stuck", self._pings.poll)
 
     # --- a focus NVDA lost (A11-964) ----------------------------------------------------------------------------
 
@@ -892,9 +894,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _queue_ping(self, ping_id):
         """Answered from NVDA's main thread, so a frozen NVDA does not answer. The heartbeat comes from another thread."""
+        self._pings.asked()
         self._queue("ping", self._pong, ping_id)
 
     def _pong(self, ping_id):
+        self._pings.answered()
         self._streamer.emit("pong", id=ping_id, mode=self._mode(), api=self._api())
 
     def _queue_command(self, message):
