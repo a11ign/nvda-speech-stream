@@ -19,6 +19,20 @@ A pull request that changes `nvda/` or `build-nvda.yml` builds it from `ci.yml`,
 A change to the add-on, the client or the smoke test's files builds it too, without holding the merge. The merge queue
 does not build again.
 
+### A trial build
+
+A push to a `trial/` branch builds it, so nobody has to start a run by hand.
+
+1. Cut the branch from a `main` that holds this trigger, or merge `main` into it: GitHub reads the workflow from the
+   pushed commit, so an older branch starts nothing.
+2. Push `trial/<ticket>-<what>`. The push starts one `build-nvda` run:
+   `gh run list --workflow build-nvda.yml --branch <branch> --event push --commit <sha>`.
+3. Wait on the run (a ticket worker declares it as a `ciRun` wait), and take the artifact from that run once it has
+   passed: a run that failed its cross-check or smoke test keeps one too.
+4. A second push to the same branch, or a run started by hand on it, cancels the run in flight and starts another.
+5. Never merge the branch, and never open a pull request from it. Delete it at the end. Deleting it does not stop a run
+   in flight.
+
 ## The artifact
 
 `nvda-<version>-a11ign.zip`, `.zip.sha256`, `.files.sha256` and `compared-with-nvaccess.json`.

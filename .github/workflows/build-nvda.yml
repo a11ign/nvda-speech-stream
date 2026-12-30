@@ -3,6 +3,7 @@
 # NOT a release: nothing here publishes.
 # A change to `nvda/` or to this file runs it from `ci.yml`, whose `gate` then requires it to pass. A change to the other
 # files the build holds or runs starts it here, and does not hold a merge.
+# A push to a `trial/**` branch builds it too: `nvda/README.md`, "A trial build", says how.
 # The build steps follow NVDA's own `.github/workflows/testAndPublish.yml` at the pinned tag.
 name: build-nvda
 
@@ -11,6 +12,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/close-edge.mjs", "test/heard-from-page.mjs", "test/connect-with-retries.mjs", "test/near-line.mjs", "test/edge-page.mjs", "test/physical-keys.mjs", "test/tree-record.mjs"]
+  push:
+    branches: ["trial/**"]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +26,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: windows-2025-vs2026
     timeout-minutes: 90
     env:
