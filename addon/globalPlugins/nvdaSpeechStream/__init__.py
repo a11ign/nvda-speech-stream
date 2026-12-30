@@ -212,6 +212,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._focus_retaken = False  # once, until a focus is taken again
         self._nvda_set_focus = None  # NVDA's own `setFocusObject`, once ours is in its place
         self._pings = stuck.PingWatch()
+        __import__("gc").set_threshold(100, 10, 10)  # a test build alone: the collector runs 20 times as often, on whichever thread it does
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
