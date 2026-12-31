@@ -1,6 +1,6 @@
 """Whether NVDA's buffer text changed during the read-through of each recording capture (A11-966).
 
-    python3 -I measure/twenty_pages/recordings.py DIR
+    python3 -I measure/twenty-pages/recordings.py DIR
 
 DIR holds fetched fleet jobs of captures made with the recording build. The read is from its first `downarrow` to its 50th
 line. Only changes of the text count: an update that left the text the same is not one. Prints page, job and the count; no

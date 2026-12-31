@@ -1,5 +1,5 @@
 {
-  "about": "A11-800, angles 2 and 3. `sourceVersusSpeech` is measured from A11-794's two saved NVDA streams (python3 -I measure/architecture/source_check.py STREAM...). `windowsRunner` is the one-go buffer read against a real key-by-key walk on GitHub's Windows runner (measure/architecture/buffer_probe/); its numbers are filled in from the workflow's artifact.",
+  "about": "A11-800, angles 2 and 3. `sourceVersusSpeech` is measured from A11-794's two saved NVDA streams (python3 -I measure/architecture/source_check.py STREAM...). `windowsRunner` is the one-go buffer read against a real key-by-key walk on GitHub's Windows runner (measure/architecture/buffer-probe/); its numbers are filled in from the workflow's artifact.",
   "sourceVersusSpeech": {
     "speech": 5943,
     "oneRoleWord": 3400,

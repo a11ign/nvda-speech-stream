@@ -11,7 +11,7 @@ on:
   workflow_call:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/close-edge.mjs", "test/heard-from-page.mjs", "test/connect-with-retries.mjs", "test/near-line.mjs", "test/edge-page.mjs", "test/physical-keys.mjs", "test/tree-record.mjs"]
+    paths: ["addon/**", "client/**", "test/built-nvda-smoke.mjs", "test/close-edge.mjs", "test/heard-from-page.mjs", "test/connect-with-retries.mjs", "test/near-line.mjs", "test/edge-page.mjs", "test/physical-keys.mjs", "test/tree-record.mjs", "test/nvda-session.mjs", "test/nvda-restarts.mjs", "test/smoke-page.mjs", "test/editor-page.mjs", "test/changing-page.mjs"]
   push:
     branches: ["trial/**"]
   workflow_dispatch:

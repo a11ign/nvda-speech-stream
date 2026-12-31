@@ -18,7 +18,7 @@ def load(name, path):
 
 
 buffer_compare = load("buffer_compare", os.path.join(HERE, "architecture", "buffer_compare.py"))
-probe_core = load("probe_core", os.path.join(HERE, "architecture", "buffer_probe", "addon", "globalPlugins", "bufferProbe", "probe_core.py"))
+probe_core = load("probe_core", os.path.join(HERE, "architecture", "buffer-probe", "addon", "globalPlugins", "bufferProbe", "probe_core.py"))
 inventory = load("inventory", os.path.join(HERE, "architecture", "inventory.py"))
 
 
@@ -109,7 +109,7 @@ class ProbeCoreTests(unittest.TestCase):
         self.assertEqual(probe_core.sequence_repr(["a", "b"]), "['a', 'b']")
 
     def test_the_probe_sources_compile(self):
-        folder = os.path.join(HERE, "architecture", "buffer_probe", "addon", "globalPlugins", "bufferProbe")
+        folder = os.path.join(HERE, "architecture", "buffer-probe", "addon", "globalPlugins", "bufferProbe")
         for name in ("__init__.py", "probe_core.py"):
             with open(os.path.join(folder, name), encoding="utf-8") as handle:
                 compile(handle.read(), name, "exec")

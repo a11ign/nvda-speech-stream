@@ -205,7 +205,7 @@ def _describe_control(field, at):
 def summarise_fields(items, start=0):
     """A `getTextWithFields()` result as its text and its control fields, each with the offsets it starts and ends at.
 
-    The field summary of `measure/architecture/buffer_probe` with the text and the offsets added. `items` is a list of `str`
+    The field summary of `measure/architecture/buffer-probe` with the text and the offsets added. `items` is a list of `str`
     and field commands (anything with `.command` and `.field`). `start` is the offset the items begin at.
     """
     text, offset, controls, open_controls, dropped = [], start, [], [], 0

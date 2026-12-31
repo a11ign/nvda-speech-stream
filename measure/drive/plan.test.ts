@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+
 import { chooseParts, generatedParts, parsePlan, SWEEP_LETTERS, toParts } from "./plan.ts";
 
 describe("plans", () => {

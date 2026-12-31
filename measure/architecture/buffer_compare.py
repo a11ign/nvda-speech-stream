@@ -2,7 +2,7 @@
 
     python3 -I measure/architecture/buffer_compare.py RESULTS.json [--write FILE]
 
-RESULTS.json is what `buffer_probe/drive.mjs` writes on the Windows runner. Two lists of utterances are compared as
+RESULTS.json is what `buffer-probe/drive.mjs` writes on the Windows runner. Two lists of utterances are compared as
 `compare.canonical` compares them (non-empty strings and non-language commands, in order). Per page: `equal` (the same in
 both), `changed` (the line is there in both but reads differently), `missing` (the walk said it, the one-go read did not)
 and `extra` (the one-go read has it, the walk did not say it). Only counts and times are returned.

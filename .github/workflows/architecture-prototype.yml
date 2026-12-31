@@ -5,7 +5,7 @@ name: architecture-prototype
 
 on:
   pull_request:
-    paths: ["measure/architecture/buffer_probe/**", ".github/workflows/architecture-prototype.yml"]
+    paths: ["measure/architecture/buffer-probe/**", ".github/workflows/architecture-prototype.yml"]
 
 permissions:
   contents: read
@@ -38,14 +38,14 @@ jobs:
           foreach ($config in $configs) {
             $target = Join-Path $config.FullName 'addons\bufferProbe'
             New-Item -ItemType Directory -Force -Path $target | Out-Null
-            Copy-Item measure\architecture\buffer_probe\addon\manifest.ini $target
-            Copy-Item measure\architecture\buffer_probe\addon\globalPlugins $target -Recurse
+            Copy-Item measure\architecture\buffer-probe\addon\manifest.ini $target
+            Copy-Item measure\architecture\buffer-probe\addon\globalPlugins $target -Recurse
             Remove-Item (Join-Path $target 'globalPlugins\bufferProbe\__pycache__') -Recurse -ErrorAction SilentlyContinue
             Write-Host "probe add-on in $target"
           }
       - name: Read the buffer in one go, then walk it with real keys (3 pages, 3 runs each)
         shell: bash
-        run: node measure/architecture/buffer_probe/drive.mjs
+        run: node measure/architecture/buffer-probe/drive.mjs
         env: { PROBE_OUT: buffer-probe-results.json }
       - name: Keep the raw numbers (counts, times and the hand-written pages' own phrases only)
         if: always()

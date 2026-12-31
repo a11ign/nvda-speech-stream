@@ -1,17 +1,31 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
+
 import { SpeechStreamClient } from "../../client/client.ts";
-import type { StreamEvent } from "../../client/protocol.ts";
-import { agreed, cancelSeries, cancelTrial, readWindow, type CancelTrial } from "./cancel.ts";
-import { FakeAddon, FakeHelper } from "./fake.ts";
-import { classify, FAULT_TIMES, type FaultKind, runFault, viaOf } from "./faults.ts";
+import type { StreamEvent } from "../../client/protocol.types.ts";
+import { agreed, cancelSeries, cancelTrial, readWindow } from "./cancel.ts";
+import type { CancelTrial } from "./cancel.types.ts";
+import type { AllCancelledOf, EventFields, Open, Prepared, TrialShape } from "./drive.types.ts";
+import { FakeAddon } from "./fake.ts";
+import { FakeHelper } from "./fake-helper.ts";
+import { classify, FAULT_TIMES, runFault, viaOf } from "./faults.ts";
+import type { FaultKind } from "./faults.types.ts";
 import { JsonlLog } from "./log.ts";
 import { waitForPage } from "./pagewait.ts";
 import { policyFor } from "./policy.ts";
 import { FaultProxy } from "./proxy.ts";
-import { runPart, type RunEnv } from "./run.ts";
+import { runPart } from "./run.ts";
+import type { RunEnvironment } from "./run.types.ts";
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** By now the step's idle has arrived and the pause is running. */
+const INTO_THE_PAUSE_MS = 120;
+const doNothing = () => undefined;
+
+const clock = () => {
+  let now = 0;
+  return { now: () => now, sleep: async (ms: number) => void (now += ms) };
+};
 
 describe("the settle policy", () => {
   const table: [string, string, number, boolean?][] = [
@@ -31,83 +45,66 @@ describe("the settle policy", () => {
 });
 
 describe("the page wait", () => {
-  const clock = () => {
-    let now = 0;
-    return { now: () => now, sleep: async (ms: number) => void (now += ms) };
-  };
-
   test("complete, then quiet, then complete still: done", async () => {
-    const c = clock();
+    const time = clock();
     const states = ["loading", "interactive", "complete", "complete"];
-    const result = await waitForPage({ ...c, readyState: async () => states.shift() ?? "complete", settle: async () => undefined });
+    const result = await waitForPage({ ...time, readyState: async () => states.shift() ?? "complete", settle: async () => undefined });
     assert.equal(result.ok, true);
     assert.ok(result.waitedMs >= 500);
   });
 
   test("a page that never completes runs out at the limit and says what it last saw", async () => {
-    const c = clock();
-    const result = await waitForPage({ ...c, readyState: async () => "loading", settle: async () => undefined, limitMs: 30_000 });
+    const time = clock();
+    const result = await waitForPage({ ...time, readyState: async () => "loading", settle: async () => undefined, limitMs: 30_000 });
     assert.deepEqual([result.ok, result.waitedMs >= 30_000], [false, true]);
     assert.equal(!result.ok && result.lastState, "loading");
   });
 
   test("a page that goes back to loading during the quiet window is waited for again", async () => {
-    const c = clock();
+    const time = clock();
     const states = ["complete", "loading", "loading", "complete", "complete"];
-    const result = await waitForPage({ ...c, readyState: async () => states.shift() ?? "complete", settle: async () => undefined });
+    const result = await waitForPage({ ...time, readyState: async () => states.shift() ?? "complete", settle: async () => undefined });
     assert.equal(result.ok, true);
     assert.equal(states.length, 0);
   });
 
   test("a page that is complete but whose NVDA never goes quiet is a failed wait, never a success", async () => {
-    const c = clock();
-    const result = await waitForPage({ ...c, readyState: async () => "complete", settle: async () => Promise.reject(new Error("timed out after 29500 ms waiting for idle")), limitMs: 5000 });
+    const time = clock();
+    const result = await waitForPage({ ...time, readyState: async () => "complete", settle: async () => { throw new Error("timed out after 29500 ms waiting for idle"); }, limitMs: 5000 });
     assert.equal(result.ok, false);
     assert.equal(!result.ok && result.lastState, "complete, but NVDA never went quiet");
   });
 
   test("CDP that cannot answer counts as not complete, never as complete", async () => {
-    const c = clock();
-    const result = await waitForPage({ ...c, readyState: async () => Promise.reject(new Error("no target")), settle: async () => undefined, limitMs: 1000 });
+    const time = clock();
+    const result = await waitForPage({ ...time, readyState: async () => { throw new Error("no target"); }, settle: async () => undefined, limitMs: 1000 });
     assert.deepEqual([result.ok, !result.ok && result.lastState], [false, "unreadable"]);
   });
 });
 
-const open: { close(): Promise<void> | void }[] = [];
+const open: Open[] = [];
 afterEach(async () => {
   for (const item of open.splice(0)) await item.close();
 });
 
-async function rig() {
-  const addon = new FakeAddon();
-  const port = await addon.listen();
-  const proxy = await FaultProxy.start({ port });
-  const helper = new FakeHelper(addon);
-  const lines: string[] = [];
-  const log = new JsonlLog((line) => lines.push(line));
-  open.push(addon, proxy);
-  const connect = async () => SpeechStreamClient.connect({ port: proxy.port, token: "drive-token", connectTimeoutMs: 800, heartbeatTimeoutMs: 400, stepTimeoutMs: 1200 });
-  return { addon, proxy, helper, log, lines, connect };
-}
-
 describe("a step under the policy", () => {
   test("each key travels with its window, and a page key waits for the page", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    const env: RunEnv = { client, log: r.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
-    const result = await runPart(env, "18117", { name: "p", keys: ["tab", "enter", "escape"] });
+    const bench = await rig();
+    const client = await bench.connect();
+    const environment: RunEnvironment = { client, log: bench.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
+    const result = await runPart(environment, "18117", { name: "p", keys: ["tab", "enter", "escape"] });
     client.close();
-    assert.deepEqual(r.addon.settleSeen, [250, 500, 500]);
+    assert.deepEqual(bench.addon.settleSeen, [250, 500, 500]);
     assert.deepEqual(result.steps.map((s) => [s.policy, s.named]), [["idle", false], ["page", false], ["idle", true]]);
     assert.equal(result.steps[1]?.pageWait?.ok, true);
     assert.equal(result.abortedAt, null);
   });
 
   test("a page wait that runs out is a failed step, and the part goes on", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    const env: RunEnv = { client, log: r.log, readyState: async () => "loading", sleep, now: () => performance.now(), pauseMs: 0, pageLimitMs: 300 };
-    const result = await runPart(env, "p", { name: "p", keys: ["enter", "tab"] });
+    const bench = await rig();
+    const client = await bench.connect();
+    const environment: RunEnvironment = { client, log: bench.log, readyState: async () => "loading", sleep, now: () => performance.now(), pauseMs: 0, pageLimitMs: 300 };
+    const result = await runPart(environment, "p", { name: "p", keys: ["enter", "tab"] });
     client.close();
     assert.match(result.steps[0]?.error ?? "", /page wait ran out/);
     assert.equal(result.steps[0]?.pageWait?.ok, false);
@@ -116,48 +113,49 @@ describe("a step under the policy", () => {
   });
 
   test("in pause mode an utterance after idle is late, with how late; back to back it would not be seen", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    const env: RunEnv = { client, log: r.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 200 };
-    const socketSide = [...r.addon.sockets][0];
-    const press = runPart(env, "p", { name: "p", keys: ["tab"] });
-    await sleep(120); // the step's idle has arrived: the pause is running
-    socketSide?.write(r.addon.line("speech", { raw: "['late']", strings: ["late"], text: "late", commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }));
-    const [step] = (await press).steps;
+    const bench = await rig();
+    const client = await bench.connect();
+    const environment: RunEnvironment = { client, log: bench.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 200 };
+    const socketSide = [...bench.addon.sockets][0];
+    const press = runPart(environment, "p", { name: "p", keys: ["tab"] });
+    await sleep(INTO_THE_PAUSE_MS);
+    socketSide?.write(bench.addon.line("speech", { raw: "['late']", strings: ["late"], text: "late", commands: [], priority: "NORMAL", trigger: { kind: "unknown" }, source: { how: "focus", role: null, states: [], name: null, ms: 0 } }));
+    const finished = await press;
+    const [step] = finished.steps;
     client.close();
-    assert.deepEqual(step?.late.map((l) => l.text), ["late"]);
+    assert.deepEqual(step?.late.map((utterance) => utterance.text), ["late"]);
     assert.ok((step?.late[0]?.afterIdleMs ?? -1) >= 0);
     assert.deepEqual(step?.utterances, ["first", "second"]);
   });
 
   test("with no pause nothing is counted late", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    const env: RunEnv = { client, log: r.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
-    const result = await runPart(env, "p", { name: "p", keys: ["tab"] });
+    const bench = await rig();
+    const client = await bench.connect();
+    const environment: RunEnvironment = { client, log: bench.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
+    const result = await runPart(environment, "p", { name: "p", keys: ["tab"] });
     client.close();
     assert.deepEqual(result.steps[0]?.late, []);
   });
 
   test("a client that fails stops the part at that key", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    r.addon.suspension = "dead";
-    const env: RunEnv = { client, log: r.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
-    const result = await runPart(env, "p", { name: "p", keys: ["tab", "tab", "tab"] });
+    const bench = await rig();
+    const client = await bench.connect();
+    bench.addon.state.suspension = "dead";
+    const environment: RunEnvironment = { client, log: bench.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
+    const result = await runPart(environment, "p", { name: "p", keys: ["tab", "tab", "tab"] });
     client.close();
     assert.equal(result.abortedAt, 0);
     assert.equal(result.steps.length, 1);
   });
 
   test("the focus reset runs once, before the first key of the part that asks for it", async () => {
-    const r = await rig();
-    const client = await r.connect();
+    const bench = await rig();
+    const client = await bench.connect();
     const order: string[] = [];
-    const env: RunEnv = { client, log: r.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0, resetFocus: async () => void order.push("reset") };
-    const origin = r.log.write.bind(r.log);
-    r.log.write = (kind, fields) => (kind === "key" && order.push("key"), origin(kind, fields));
-    await runPart(env, "p", { name: "tab walk", keys: ["tab", "NVDA+tab"], resetFocusFirst: true });
+    const environment: RunEnvironment = { client, log: bench.log, readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0, resetFocus: async () => void order.push("reset") };
+    const origin = bench.log.write.bind(bench.log);
+    bench.log.write = (kind, fields) => (kind === "key" && order.push("key"), origin(kind, fields));
+    await runPart(environment, "p", { name: "tab walk", keys: ["tab", "NVDA+tab"], resetFocusFirst: true });
     client.close();
     assert.deepEqual(order, ["reset", "key", "key"]);
   });
@@ -174,10 +172,10 @@ describe("a part whose step never goes quiet", () => {
         return { utterances: [], cancels: 0, durationMs: 1, idle: { type: "idle", t: 0, seq: 0 } };
       },
       waitUntilIdle: async () => undefined,
-      onEvent: () => () => undefined,
-    } as unknown as RunEnv["client"];
-    const env: RunEnv = { client, log: new JsonlLog(() => undefined), readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
-    const result = await runPart(env, "p", { name: "p", keys: ["a", "b", "c", "d", "e"] });
+      onEvent: () => doNothing,
+    } as unknown as RunEnvironment["client"];
+    const environment: RunEnvironment = { client, log: new JsonlLog(() => undefined), readyState: async () => "complete", sleep, now: () => performance.now(), pauseMs: 0 };
+    const result = await runPart(environment, "p", { name: "p", keys: ["a", "b", "c", "d", "e"] });
     assert.deepEqual(calls, ["a", "b", "c", "d"]);
     assert.equal(result.abortedAt, 3);
   });
@@ -185,22 +183,24 @@ describe("a part whose step never goes quiet", () => {
 
 describe("the proxy", () => {
   test("it passes data, cuts every connection, and passes data again after heal", async () => {
-    const r = await rig();
-    const first = await r.connect();
-    assert.equal((await first.press("tab")).utterances.length, 2);
-    r.proxy.cut();
+    const bench = await rig();
+    const first = await bench.connect();
+    const before = await first.press("tab");
+    assert.equal(before.utterances.length, 2);
+    bench.proxy.cut();
     await assert.rejects(first.press("tab"), /closed|socket error/);
-    await assert.rejects(r.connect(), /closed before hello|cannot connect|no hello/);
-    r.proxy.heal();
-    const second = await r.connect();
-    assert.equal((await second.press("tab")).utterances.length, 2);
+    await assert.rejects(bench.connect(), /closed before hello|cannot connect|no hello/);
+    bench.proxy.heal();
+    const second = await bench.connect();
+    const after = await second.press("tab");
+    assert.equal(after.utterances.length, 2);
     second.close();
   });
 
   test("a stalled connection stays open and says nothing, which the client finds through its heartbeat", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    r.proxy.stall();
+    const bench = await rig();
+    const client = await bench.connect();
+    bench.proxy.stall();
     await assert.rejects(client.press("tab"), /half open/);
     client.close();
   });
@@ -225,21 +225,36 @@ describe("classifying a fault", () => {
   });
 });
 
-describe("each fault against a fake add-on", () => {
-  async function trial(fault: FaultKind, prepare?: (r: Awaited<ReturnType<typeof rig>>) => void) {
-    const r = await rig();
-    prepare?.(r);
-    const env = { connect: r.connect, proxy: r.proxy, helper: r.helper, log: r.log, sleep, now: () => performance.now(), key: "tab", settleMs: 250, clean: [["first", "second"]], suspendWatchMs: 1600, recoverLimitMs: 5000 };
-    return { r, result: await runFault(env, fault, 1) };
-  }
+async function trial(fault: FaultKind, { utterances, ...plan }: Prepared = {}) {
+  const bench = await rig();
+  Object.assign(bench.helper.plan, plan);
+  if (utterances) bench.addon.state.utterances = utterances;
+  const environment = { connect: bench.connect, proxy: bench.proxy, helper: bench.helper, log: bench.log, sleep, now: () => performance.now(), key: "tab", settleMs: 250, clean: [["first", "second"]], suspendWatchMs: 1600, recoverLimitMs: 5000 };
+  return { bench, result: await runFault(environment, fault, 1) };
+}
 
+async function rig() {
+  const addon = new FakeAddon();
+  const port = await addon.listen();
+  const proxy = await FaultProxy.start({ port });
+  const helper = new FakeHelper(addon);
+  const lines: string[] = [];
+  const log = new JsonlLog((line) => {
+    lines.push(line);
+  });
+  open.push(addon, proxy);
+  const connect = async () => SpeechStreamClient.connect({ port: proxy.port, token: "drive-token", connectTimeoutMs: 800, heartbeatTimeoutMs: 400, stepTimeoutMs: 1200 });
+  return { addon, proxy, helper, log, lines, connect };
+}
+
+describe("each fault against a fake add-on", () => {
   for (const fault of ["kill", "restart", "cut"] as const) {
     test(`${fault}: detected through the closed socket, and a new client reads a step afterwards`, async () => {
-      const { result, r } = await trial(fault);
+      const { result, bench } = await trial(fault);
       assert.deepEqual([result.outcome, result.via], ["detected", "closed socket"]);
       assert.ok((result.secondsToDetect ?? -1) >= 0 && (result.secondsToDetect ?? 9) < 2);
       assert.ok(result.recoveredMs !== null && result.recoveredMs < 5000);
-      if (fault !== "cut") assert.ok(r.helper.calls.includes(fault));
+      if (fault !== "cut") assert.ok(bench.helper.calls.includes(fault));
     });
   }
 
@@ -250,96 +265,95 @@ describe("each fault against a fake add-on", () => {
   });
 
   test("suspend with the whole process stopped (no heartbeat, no idle): detected, and the thread is resumed", async () => {
-    const { result, r } = await trial("suspend-on-gesture");
+    const { result, bench } = await trial("suspend-on-gesture");
     assert.equal(result.outcome, "detected");
     assert.ok(["heartbeat", "step timeout"].includes(result.via ?? ""));
-    assert.deepEqual(r.helper.calls.filter((c) => c === "suspend" || c === "resume"), ["suspend", "resume"]);
+    assert.deepEqual(bench.helper.calls.filter((c) => c === "suspend" || c === "resume"), ["suspend", "resume"]);
   });
 
   test("suspend where idle and heartbeats still come but the speech does not: SILENT", async () => {
-    const { result } = await trial("suspend-after-utterance", (r) => {
-      r.helper.suspendAs = "idle-only";
-      r.addon.utterances = ["first"];
-    });
+    const { result } = await trial("suspend-after-utterance", { suspendAs: "idle-only", utterances: ["first"] });
     assert.equal(result.outcome, "silent");
     assert.deepEqual(result.content, ["first"]);
     assert.equal(result.secondsToDetect, null);
   });
 
   test("suspend before the key with the add-on still answering idle: silent, with no speech at all", async () => {
-    const { result } = await trial("suspend-before-key", (r) => (r.helper.suspendAs = "idle-only"));
+    const { result } = await trial("suspend-before-key", { suspendAs: "idle-only" });
     assert.deepEqual([result.outcome, result.content], ["silent", []]);
   });
 
   test("a suspension Windows does not confirm is not counted", async () => {
-    const { result } = await trial("suspend-on-gesture", (r) => (r.helper.confirm = false));
+    const { result } = await trial("suspend-on-gesture", { confirm: false });
     assert.equal(result.outcome, "uncounted");
     assert.match(result.note ?? "", /did not report the main thread as suspended/);
   });
 
   test("a fault that changes nothing is no effect, never detected", async () => {
-    const { result } = await trial("suspend-after-utterance", (r) => (r.helper.suspendAs = "none"));
+    const { result } = await trial("suspend-after-utterance", { suspendAs: "none" });
     assert.deepEqual([result.outcome, result.via], ["no-effect", null]);
   });
 });
 
-describe("the cancel test", () => {
-  const ev = (type: string, seq: number, t: number, fields: Record<string, unknown> = {}) => ({ v: 1, seq, t, type, ...fields }) as unknown as StreamEvent;
+const event = (type: string, seq: number, fields: EventFields) => ({ v: 1, seq, type, ...fields }) as unknown as StreamEvent;
 
+const trialOf = (way: CancelTrial["way"], { isCancelled, note }: TrialShape): CancelTrial => ({ way, key: "tab", trial: 1, cancelled: isCancelled, cancelMs: null, beforeNewSpeech: isCancelled ? true : null, ...(note && { note }) });
+
+describe("the cancel test", () => {
   test("cancel before the new speech, and how long after the key", () => {
-    const seen = [ev("gesture", 1, 100, { key: "tab", isModifier: false, commandId: 3 }), ev("cancel", 2, 112.34), ev("speech", 3, 130)];
+    const seen = [event("gesture", 1, { t: 100, key: "tab", isModifier: false, commandId: 3 }), event("cancel", 2, { t: 112.34 }), event("speech", 3, { t: 130 })];
     assert.deepEqual(readWindow(seen, "client"), { cancelled: true, cancelMs: 12.3, beforeNewSpeech: true });
   });
 
   test("a cancel that comes after the new speech says so", () => {
-    const seen = [ev("gesture", 1, 100, { key: "tab", isModifier: false, commandId: null }), ev("speech", 2, 105), ev("cancel", 3, 110)];
+    const seen = [event("gesture", 1, { t: 100, key: "tab", isModifier: false, commandId: null }), event("speech", 2, { t: 105 }), event("cancel", 3, { t: 110 })];
     assert.equal(readWindow(seen, "sendinput").beforeNewSpeech, false);
   });
 
   test("no cancel is none; the control way has no key to measure from", () => {
-    assert.deepEqual(readWindow([ev("speech", 1, 5)], "none"), { cancelled: false, cancelMs: null, beforeNewSpeech: null });
-    assert.deepEqual(readWindow([ev("cancel", 1, 5)], "none"), { cancelled: true, cancelMs: null, beforeNewSpeech: null });
+    assert.deepEqual(readWindow([event("speech", 1, { t: 5 })], "none"), { cancelled: false, cancelMs: null, beforeNewSpeech: null });
+    assert.deepEqual(readWindow([event("cancel", 1, { t: 5 })], "none"), { cancelled: true, cancelMs: null, beforeNewSpeech: null });
   });
-
-  const trialOf = (way: CancelTrial["way"], cancelled: boolean, note?: string): CancelTrial => ({ way, key: "tab", trial: 1, cancelled, cancelMs: null, beforeNewSpeech: cancelled ? true : null, ...(note ? { note } : {}) });
 
   test("a key is agreed when the last 5 of every way give one answer, and a trial with a note does not count", () => {
     const ways = ["client", "sendinput", "none"] as const;
-    const all = (n: number, cancelledOf: (w: string) => boolean) => Array.from({ length: n }, () => ways.map((w) => trialOf(w, cancelledOf(w)))).flat();
+    const all = (n: number, cancelledOf: AllCancelledOf) => Array.from({ length: n }, () => ways.map((w) => trialOf(w, { isCancelled: cancelledOf(w) }))).flat();
     assert.equal(agreed(all(5, (w) => w !== "none")), true);
     assert.equal(agreed(all(4, (w) => w !== "none")), false);
-    assert.equal(agreed([...all(4, (w) => w !== "none"), trialOf("none", false, "not speaking"), trialOf("client", true), trialOf("sendinput", true)]), false);
+    assert.equal(agreed([...all(4, (w) => w !== "none"), trialOf("none", { isCancelled: false, note: "not speaking" }), trialOf("client", { isCancelled: true }), trialOf("sendinput", { isCancelled: true })]), false);
   });
 
   test("a trial runs against the fake add-on: the client key and SendInput each reach NVDA, the control way presses nothing", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    const env = { client, helper: r.helper, log: r.log, sleep, now: () => performance.now(), watchMs: 150 };
-    r.addon.utterances = ["a", "b", "c"];
-    const viaClient = await cancelTrial(env, "client", "downArrow", 1);
-    await cancelTrial(env, "sendinput", "downArrow", 1);
-    const none = await cancelTrial(env, "none", "downArrow", 1);
+    const bench = await rig();
+    const client = await bench.connect();
+    const environment = { client, helper: bench.helper, log: bench.log, sleep, now: () => performance.now(), watchMs: 150 };
+    bench.addon.state.utterances = ["a", "b", "c"];
+    const viaClient = await cancelTrial(environment, { way: "client", key: "downArrow", trial: 1 });
+    await cancelTrial(environment, { way: "sendinput", key: "downArrow", trial: 1 });
+    const none = await cancelTrial(environment, { way: "none", key: "downArrow", trial: 1 });
     client.close();
-    assert.ok(r.addon.keysSeen.includes("downArrow"));
-    assert.deepEqual(r.helper.calls, ["sendKey downArrow"]);
-    assert.equal(none.cancelled, false); // the fake never cancels, so the control arm sees none: the trial machinery works, the answer is the live run's
+    assert.ok(bench.addon.keysSeen.includes("downArrow"));
+    assert.deepEqual(bench.helper.calls, ["sendKey downArrow"]);
+    assert.equal(none.cancelled, false, "the fake never cancels, so the control arm sees none: the trial machinery works, the answer is the live run's");
     assert.equal(viaClient.cancelled, false);
   });
 
   test("a series stops early once 5 of each way agree", async () => {
-    const r = await rig();
-    const client = await r.connect();
-    const env = { client, helper: r.helper, log: r.log, sleep, now: () => performance.now(), watchMs: 30 };
-    const trials = await cancelSeries(env, "downArrow");
+    const bench = await rig();
+    const client = await bench.connect();
+    const environment = { client, helper: bench.helper, log: bench.log, sleep, now: () => performance.now(), watchMs: 30 };
+    const trials = await cancelSeries(environment, "downArrow");
     client.close();
-    assert.equal(trials.length, 15); // 5 rounds of 3 ways, not 10 of 3
+    assert.equal(trials.length, 15, "5 rounds of 3 ways, not 10 of 3");
   });
 });
 
 describe("the log", () => {
   test("every record is one JSON line with its time and kind", () => {
     const lines: string[] = [];
-    new JsonlLog((line) => lines.push(line), () => 42).write("step", { key: "tab" });
+    new JsonlLog((line) => {
+      lines.push(line);
+    }, () => 42).write("step", { key: "tab" });
     assert.deepEqual(JSON.parse(lines[0] ?? ""), { at: 42, kind: "step", key: "tab" });
     assert.ok(lines[0]?.endsWith("\n"));
   });

@@ -1,7 +1,7 @@
 """For each field that decided a page against ours: what each stack read in every capture (A11-966 Decision).
 
-    python3 -I measure/twenty_pages/field_tables.py --jobs DIR --again DIR --result measure/results/twenty_pages.json \\
-        --detail detail.json --causes measure/twenty_pages/causes.json --out tables.md
+    python3 -I measure/twenty-pages/field_tables.py --jobs DIR --again DIR --result measure/results/twenty_pages.json \\
+        --detail detail.json --causes measure/twenty-pages/causes.json --out tables.md
 
 --jobs and --again are the folders together.py judged, --result and --detail what it wrote. --causes holds, for each page and field, one
 of the causes (a), (b), (c) and its evidence, written by hand from the raw captures. --out is markdown for the report: it

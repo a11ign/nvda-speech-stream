@@ -1,4 +1,4 @@
-"""twenty_pages/together.py and choose_pages.py on made-up captures and pages (A11-966)."""
+"""twenty-pages/together.py and choose_pages.py on made-up captures and pages (A11-966)."""
 
 import json
 import os
@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "twenty_pages"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "twenty-pages"))
 import blank_line
 import choose_pages
 import recordings

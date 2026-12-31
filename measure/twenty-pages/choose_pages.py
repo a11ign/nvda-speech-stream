@@ -1,8 +1,8 @@
 """The twenty pages of A11-966, by the rule of docs/twenty-pages.md.
 
-    python3 -I measure/twenty_pages/choose_pages.py --pool frozen-pages.json --scan scan.json --serve serve.json --out FILE
+    python3 -I measure/twenty-pages/choose_pages.py --pool frozen-pages.json --scan scan.json --serve serve.json --out FILE
 
---pool is the frozen pages of the primary round (port and `category`), --scan what scan_pages.mjs read of them, --serve the
+--pool is the frozen pages of the primary round (port and `category`), --scan what scan-pages.mjs read of them, --serve the
 shared page server's own file, for each page's `served` hash. --out holds no address and no page text.
 """
 
