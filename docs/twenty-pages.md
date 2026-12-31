@@ -12,9 +12,9 @@ The pages, their `served` hashes and their boxes are in `measure/results/twenty_
 already compared (18117, 18135, 18174, 18182): 60 pages. `category` there is the page kind.
 
 **Order.** Every group is taken by the sha256 of the text `A11-966 <port>`, lowest first. Nobody picked a page and no stored
-transcript was opened to choose one. `measure/twenty_pages/choose_pages.py` applies the rule.
+transcript was opened to choose one. `measure/twenty-pages/choose_pages.py` applies the rule.
 
-**One Chromium scan** of the pool, no NVDA (`measure/twenty_pages/scan_pages.mjs`, read 2026-12-25T13:32Z): each page at
+**One Chromium scan** of the pool, no NVDA (`measure/twenty-pages/scan-pages.mjs`, read 2026-12-25T13:32Z): each page at
 1920x1080, its accessibility trees read once a second for 20 s after `load`. All 60 loaded.
 
 | group | pages | a page is in it when |
@@ -71,7 +71,7 @@ near 1 means the page would fail whoever read it.
 
 ### All pages together
 
-`measure/twenty_pages/together.py` relabels whole captures within each page and box, 100,000 times with seed 966, over the
+`measure/twenty-pages/together.py` relabels whole captures within each page and box, 100,000 times with seed 966, over the
 first 160 captures only. Three figures, each summed over the pages:
 
 | figure | what it catches |

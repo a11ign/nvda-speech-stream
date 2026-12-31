@@ -1,24 +1,16 @@
-/**
- * This repository's lint: ESLint's recommended rules and typescript-eslint's, with the Clean Code limits that
- * a11ign/screenreader-worker holds (function length and complexity). No rule is turned off for a file that fails it.
- */
-import js from "@eslint/js";
+/** This repository's lint: `recommended-type-checked`, `ai`, `jsdoc` and `package-json` of @hey-proxie/clean-code-lint. No comment can turn a rule off. */
+import cleanCode from "@hey-proxie/clean-code-lint";
 import type { Linter } from "eslint";
-import globals from "globals";
 import tseslint from "typescript-eslint";
 
 const config: Linter.Config[] = [
-  { ignores: ["node_modules/**", "dist/**", "**/*.json", "addon/**"] },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
-  {
-    files: ["**/*.ts", "**/*.mjs"],
-    languageOptions: { ecmaVersion: 2023, sourceType: "module", globals: { ...globals.node } },
-    rules: {
-      "max-lines-per-function": ["error", { max: 70, skipBlankLines: true, skipComments: true }],
-      complexity: ["error", 15],
-    },
-  },
+  { ignores: ["node_modules/**", "dist/**", "addon/**"] },
+  { linterOptions: { noInlineConfig: true } },
+  ...cleanCode.configs["recommended-type-checked"],
+  ...cleanCode.configs.ai,
+  ...cleanCode.configs.jsdoc,
+  ...cleanCode.configs["package-json"],
+  { files: ["**/*.ts"], languageOptions: { parser: tseslint.parser } },
 ];
 
 export default config;

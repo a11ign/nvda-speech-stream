@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { guidepupSession, type GuidepupNvda, type ScreenReaderEvent, type ScreenReaderSession } from "./boundary.ts";
+
+import type { GuidepupNvda, ScreenReaderEvent, ScreenReaderSession } from "./boundary.types.ts";
+import { guidepupSession } from "./guidepup-session.ts";
 import { firstDifference, runDirect, runThroughInterface, SCENARIOS } from "./scenarios.ts";
 
-/** A faulty adapter: the guidepup one, with the phrase log filtered the way an interface that "tidies" it would. */
+/** A faulty adapter over `nvda`: the guidepup one, with the phrase log filtered the way an interface that "tidies" it would. */
 const droppingEmptyPhrases = (nvda: GuidepupNvda): ScreenReaderSession => ({
   ...guidepupSession(nvda),
-  phraseLog: async () => (await nvda.spokenPhraseLog()).filter(Boolean),
+  phraseLog: async () => {
+    const log = await nvda.spokenPhraseLog();
+    return log.filter(Boolean);
+  },
 });
 
-/** A faulty adapter that reads the log after every step, to hand the caller what was said: one call too many. */
+/** A faulty adapter that reads the log of `nvda` after every step, to hand the caller what was said: one call too many. */
 const readingAfterEveryStep = (nvda: GuidepupNvda): ScreenReaderSession => {
   const inner = guidepupSession(nvda);
   return {
@@ -21,7 +26,7 @@ const readingAfterEveryStep = (nvda: GuidepupNvda): ScreenReaderSession => {
   };
 };
 
-/** A faulty adapter that resets in the other order. */
+/** A faulty adapter that resets `nvda` in the other order. */
 const resettingBackwards = (nvda: GuidepupNvda): ScreenReaderSession => ({
   ...guidepupSession(nvda),
   async reset() {
@@ -78,13 +83,15 @@ describe("events", () => {
     const calls: string[] = [];
     const nvda = new Proxy({}, { get: (_, method) => async () => { calls.push(String(method)); return method === "spokenPhraseLog" ? [] : undefined; } }) as GuidepupNvda;
     const session = guidepupSession(nvda);
-    const off = session.on((event) => seen.push(event));
+    const off = session.on((event) => {
+      seen.push(event);
+    });
     await session.start();
     await session.step({ kind: "key", key: "Tab" });
     await session.reset();
     off();
     await session.stop();
-    assert.deepEqual(seen.map((e) => (e.kind === "action" ? `action:${e.phase}` : e.kind)), ["start", "action:begin", "action:end", "reset"]);
+    assert.deepEqual(seen.map((event) => (event.kind === "action" ? `action:${event.phase}` : event.kind)), ["start", "action:begin", "action:end", "reset"]);
     assert.deepEqual(calls, ["start", "press", "clearSpokenPhraseLog", "clearItemTextLog", "stop"]);
   });
 });

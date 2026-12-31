@@ -1,6 +1,6 @@
 """Twenty pages judged one by one and all together (A11-966). The rule is in docs/twenty-pages.md, fixed before any capture.
 
-    python3 -I measure/twenty_pages/together.py --jobs DIR --design measure/results/twenty_pages_design.json
+    python3 -I measure/twenty-pages/together.py --jobs DIR --design measure/results/twenty_pages_design.json
         [--again DIR] [--not-judged PORT ...] --out FILE [--detail FILE]
 
 --jobs holds the fetched fleet jobs of the first captures and no others; --again those of the pages captured again.

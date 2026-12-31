@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
+import type { Check,Rule } from "./repository.types.ts";
+
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 describe("what this repository must always hold", () => {
@@ -16,9 +18,9 @@ describe("what this repository must always hold", () => {
 
   test("the merge-queue ruleset requires the gate check", () => {
     const ruleset = JSON.parse(read(".github/rulesets/merge-queue-main.json"));
-    const checks = ruleset.rules.find((rule: { type: string }) => rule.type === "required_status_checks");
+    const checks = ruleset.rules.find((rule: Rule) => rule.type === "required_status_checks");
     assert.deepEqual(
-      checks.parameters.required_status_checks.map((check: { context: string }) => check.context),
+      checks.parameters.required_status_checks.map((check: Check) => check.context),
       ["gate"],
     );
   });

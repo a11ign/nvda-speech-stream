@@ -1,7 +1,7 @@
 """The twelve pages judged by A11-966's rule, what the wait cost, and whether each difference went (A11-969).
 
     python3 -I measure/quiet_wait/judge.py --jobs DIR [--again DIR] [--not-judged PORT ...] \\
-        --design measure/results/quiet_wait_design.json --causes measure/twenty_pages/causes.json \\
+        --design measure/results/quiet_wait_design.json --causes measure/twenty-pages/causes.json \\
         --before-detail OLD_DETAIL --before-jobs OLD_FIRST --before-jobs OLD_AGAIN \\
         --out measure/results/quiet_wait.json [--detail FILE]
 
@@ -17,7 +17,7 @@ import os
 import statistics
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "twenty_pages"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "twenty-pages"))
 import together
 
 repeat_comparison = together.repeat_comparison

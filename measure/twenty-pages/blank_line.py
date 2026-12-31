@@ -1,6 +1,6 @@
 """The "blank" line of the broken 18182, and the changes A and B, from the recordings (A11-966).
 
-    python3 -I measure/twenty_pages/blank_line.py --jobs DIR --out measure/results/twenty_pages_blank_line.json
+    python3 -I measure/twenty-pages/blank_line.py --jobs DIR --out measure/results/twenty_pages_blank_line.json
 
 DIR holds the fetched jobs of the broken 18182: both backends, ours with the recording build. A is a change of one
 character that the frame element gains; B is the change that puts in or takes out the "back to top" button. --out holds

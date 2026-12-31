@@ -1,18 +1,80 @@
-import type { StreamEvent } from "../../client/protocol.ts";
-import type { Helper } from "./helper.ts";
-import type { JsonlLog } from "./log.ts";
-import type { DriveClient } from "./run.ts";
-import type { FaultProxy } from "./proxy.ts";
-
-export type FaultKind = "kill" | "restart" | "cut" | "stall" | "suspend-before-key" | "suspend-on-gesture" | "suspend-after-utterance";
-export type Via = "closed socket" | "heartbeat" | "step timeout" | "error event";
-export type Outcome = "detected" | "silent" | "no-effect" | "uncounted";
+import { FaultInjection } from "./fault-injection.ts";
+import type { ClassifyResult, ClosableClient, Counted, FaultEnvironment, FaultKind, FaultResult, FaultTrial, Observed, StepOutcome, Via, WithOutcomeVia } from "./faults.types.ts";
 
 /** How many times each fault runs on one box (the plan's table). A silent fault is always run in full. */
 export const FAULT_TIMES: Record<FaultKind, number> = { kill: 3, restart: 3, cut: 5, stall: 5, "suspend-before-key": 3, "suspend-on-gesture": 3, "suspend-after-utterance": 3 };
 export const SUSPEND_WATCH_MS = 15_000;
 
-/** Which of the client's three checks an error came from. */
+/**
+ * Runs one trial of one fault against one step, then puts things back and measures the recovery.
+ * @param environment the client, proxy and helper the trial works through
+ * @param fault what goes wrong
+ * @param trial its number, from 1
+ */
+export async function runFault(environment: FaultEnvironment, fault: FaultKind, trial: number): Promise<FaultResult> {
+  const observed = await observeFault(environment, { fault, trial });
+  const result = judge(environment, { fault, trial }, observed);
+  result.recoveredMs = await recover(environment, fault);
+  environment.log.write("faultResult", { ...result });
+  return result;
+}
+
+/**
+ * Breaks things around one step of `environment`, as `fault` says, and keeps what the step did; `trial` is logged.
+ * A fault that is still being applied finishes before anything is judged.
+ */
+async function observeFault(environment: FaultEnvironment, { fault, trial }: FaultTrial): Promise<Observed> {
+  environment.proxy.heal();
+  const client = await environment.connect();
+  const injection = new FaultInjection(environment, fault, trial);
+  const step = await pressUnderFault(environment, client, injection);
+  await injection.finished();
+  const isUnconfirmed = await releaseSuspension(environment, fault, injection);
+  client.close();
+  return { step, injection, isUnconfirmed };
+}
+
+async function pressUnderFault(environment: FaultEnvironment, client: ClosableClient, injection: FaultInjection): Promise<StepOutcome> {
+  const disarm = injection.arm(client);
+  try {
+    if (injection.fault === "suspend-before-key") await injection.fire();
+    return await pressStep(environment, client);
+  } catch (error) {
+    return { error: (error as Error).message, content: null, failedAt: environment.now() };
+  } finally {
+    disarm();
+  }
+}
+
+async function pressStep(environment: FaultEnvironment, client: ClosableClient): Promise<StepOutcome> {
+  const step = await client.press(environment.key, { settleMs: environment.settleMs });
+  return { error: null, content: step.utterances.map((u) => u.text), failedAt: null };
+}
+
+function judge(environment: FaultEnvironment, { fault, trial }: FaultTrial, { step, injection, isUnconfirmed }: Observed): FaultResult {
+  const { error, content, failedAt } = step;
+  const verdict = classify({ error, content }, environment.clean);
+  const counted: Counted = isUnconfirmed
+    ? { outcome: "uncounted", via: null, secondsToDetect: null }
+    : { ...verdict, secondsToDetect: injection.secondsUntil(failedAt) };
+  const result: FaultResult = { fault, trial, ...counted, content, error, recoveredMs: null };
+  if (isUnconfirmed) result.note = `Windows did not report the main thread as suspended (${injection.waitReason()})`;
+  return result;
+}
+
+/**
+ * Detected: the client reported an error. Silent: the step finished normally but its utterances are none of the clean runs'.
+ * No effect: it finished normally with the same content as a clean run. Not detected is never "no effect" by default.
+ * @param result the step's error, or what it said
+ * @param clean the utterance lists of the clean runs
+ */
+export function classify(result: ClassifyResult, clean: string[][]): WithOutcomeVia {
+  if (result.error !== null) return { outcome: "detected", via: viaOf(result.error) };
+  const isSame = clean.some((run) => run.length === result.content?.length && run.every((text, i) => text === result.content?.[i]));
+  return { outcome: isSame ? "no-effect" : "silent", via: null };
+}
+
+/** Which of the client's three checks an error came from, told by its `message`. */
 export function viaOf(message: string): Via {
   if (/half open/.test(message)) return "heartbeat";
   if (/timed out after/.test(message)) return "step timeout";
@@ -21,143 +83,71 @@ export function viaOf(message: string): Via {
 }
 
 /**
- * Detected: the client reported an error. Silent: the step finished normally but its utterances are none of the clean runs'.
- * No effect: it finished normally with the same content as a clean run. Not detected is never "no effect" by default.
+ * A suspended thread is watched for longer than the step timeout, then resumed. Returns true when Windows never confirmed the suspension.
+ * @param environment where the watch is slept and the thread resumed
+ * @param fault only the suspend faults have a thread to resume
+ * @param injection what Windows answered when the thread was suspended
  */
-export function classify(result: { error: string | null; content: string[] | null }, clean: string[][]): { outcome: Outcome; via: Via | null } {
-  if (result.error !== null) return { outcome: "detected", via: viaOf(result.error) };
-  const same = clean.some((run) => run.length === result.content?.length && run.every((text, i) => text === result.content?.[i]));
-  return { outcome: same ? "no-effect" : "silent", via: null };
-}
-
-export interface FaultEnv {
-  connect: () => Promise<DriveClient & { close(): void }>;
-  proxy: FaultProxy;
-  helper: Helper;
-  log: JsonlLog;
-  sleep: (ms: number) => Promise<void>;
-  now: () => number;
-  key: string;
-  settleMs: number;
-  /** The utterance lists of clean runs of this step, taken just before. */
-  clean: string[][];
-  suspendWatchMs?: number;
-  recoverLimitMs?: number;
-}
-
-export interface FaultResult {
-  fault: FaultKind;
-  trial: number;
-  outcome: Outcome;
-  via: Via | null;
-  secondsToDetect: number | null;
-  content: string[] | null;
-  error: string | null;
-  /** Windows said the thread was not suspended: the trial does not count. */
-  note?: string;
-  /** Milliseconds until a new client connected and read a step again, or null if it never did within the limit. */
-  recoveredMs: number | null;
-}
-
-interface Applied {
-  faultAt: number | null;
-  suspended: { confirmed: boolean; waitReason: string } | null;
-  fired: Promise<void> | null;
-}
-
-/** Applies the fault once, however often it is asked. What it did is kept in `state`. */
-function applier(env: FaultEnv, fault: FaultKind, trial: number, state: Applied): () => Promise<void> {
-  return () => {
-    state.fired ??= (async () => {
-      state.faultAt = env.now();
-      env.log.write("fault", { fault, trial });
-      if (fault === "kill") await env.helper.killNvda();
-      else if (fault === "restart") await env.helper.restartNvda();
-      else if (fault === "cut") env.proxy.cut();
-      else if (fault === "stall") env.proxy.stall();
-      else state.suspended = await env.helper.suspendMain();
-    })().catch((error) => env.log.write("faultError", { fault, trial, message: (error as Error).message }));
-    return state.fired;
-  };
-}
-
-/** Fires the fault when the step reaches its trigger: our key's `gesture`, or, for `suspend-after-utterance`, its first utterance. */
-function armTrigger(client: DriveClient, fault: FaultKind, state: Applied, fire: () => Promise<void>): () => void {
-  if (fault === "suspend-before-key") return () => undefined;
-  const trigger = fault === "suspend-after-utterance" ? "speech" : "gesture";
-  let commandSeen = false;
-  return client.onEvent((event: StreamEvent) => {
-    if (event.type === "gesture" && event.commandId !== null) commandSeen = true;
-    if (commandSeen && !state.fired && event.type === trigger) void fire();
-  });
-}
-
-/** Runs one trial of one fault against one step, then puts things back and measures the recovery. */
-export async function runFault(env: FaultEnv, fault: FaultKind, trial: number): Promise<FaultResult> {
-  env.proxy.heal();
-  const client = await env.connect();
-  // One object, so that what the closures set is what the code below reads (a plain `let` is narrowed to its first value).
-  const state: Applied = { faultAt: null, suspended: null, fired: null };
-  const fire = applier(env, fault, trial, state);
-  const stop = armTrigger(client, fault, state, fire);
-  let error: string | null = null;
-  let content: string[] | null = null;
-  let failedAt: number | null = null;
-  try {
-    if (fault === "suspend-before-key") await fire();
-    const step = await client.press(env.key, { settleMs: env.settleMs });
-    content = step.utterances.map((u) => u.text);
-  } catch (e) {
-    error = (e as Error).message;
-    failedAt = env.now();
-  } finally {
-    stop();
-  }
-  await state.fired; // a fault that is still being applied finishes before anything is judged
-  const unconfirmed = await releaseSuspension(env, fault, state);
-  client.close();
-  const verdict = classify({ error, content }, env.clean);
-  const counted = !unconfirmed && failedAt !== null && state.faultAt !== null;
-  const result: FaultResult = {
-    fault, trial,
-    outcome: unconfirmed ? "uncounted" : verdict.outcome,
-    via: unconfirmed ? null : verdict.via,
-    secondsToDetect: counted ? Math.round((((failedAt as number) - (state.faultAt as number)) / 1000) * 100) / 100 : null,
-    content, error,
-    recoveredMs: null,
-  };
-  if (unconfirmed) result.note = `Windows did not report the main thread as suspended (${state.suspended?.waitReason ?? "no answer"})`;
-  result.recoveredMs = await recover(env, fault);
-  env.log.write("faultResult", { ...result });
-  return result;
-}
-
-/** A suspended thread is watched for longer than the step timeout, then resumed. Returns true when Windows never confirmed the suspension. */
-async function releaseSuspension(env: FaultEnv, fault: FaultKind, state: Applied): Promise<boolean> {
+async function releaseSuspension(environment: FaultEnvironment, fault: FaultKind, injection: FaultInjection): Promise<boolean> {
   if (!fault.startsWith("suspend")) return false;
-  await env.sleep(env.suspendWatchMs ?? SUSPEND_WATCH_MS);
-  await env.helper.resumeMain().catch((e) => env.log.write("resumeError", { message: (e as Error).message }));
-  return !state.suspended?.confirmed;
+  await environment.sleep(environment.suspendWatchMs ?? SUSPEND_WATCH_MS);
+  await resume(environment);
+  return !injection.isConfirmed();
 }
 
-/** After a fault: put NVDA and the socket back if the fault broke them, then time how long a new client takes to read a step. */
-async function recover(env: FaultEnv, fault: FaultKind): Promise<number | null> {
-  const started = env.now();
-  const limit = env.recoverLimitMs ?? 60_000;
-  env.proxy.heal();
-  if (fault === "kill") await env.helper.restartNvda().catch((e) => env.log.write("restartError", { message: (e as Error).message }));
-  while (env.now() - started < limit) {
-    try {
-      const client = await env.connect();
-      try {
-        await client.press(env.key, { settleMs: env.settleMs });
-        return env.now() - started;
-      } finally {
-        client.close();
-      }
-    } catch {
-      await env.sleep(500);
-    }
+async function resume(environment: FaultEnvironment): Promise<void> {
+  try {
+    await environment.helper.resumeMain();
+  } catch (error) {
+    environment.log.write("resumeError", { message: (error as Error).message });
+  }
+}
+
+/**
+ * After a fault: put NVDA and the socket back if the fault broke them, then time how long a new client takes to read a step.
+ * @param environment the proxy to heal, the helper and the way to connect
+ * @param fault a `kill` leaves NVDA to be started again
+ */
+async function recover(environment: FaultEnvironment, fault: FaultKind): Promise<number | null> {
+  const started = environment.now();
+  environment.proxy.heal();
+  if (fault === "kill") await restart(environment);
+  return timeUntilReadable(environment, started);
+}
+
+async function restart(environment: FaultEnvironment): Promise<void> {
+  try {
+    await environment.helper.restartNvda();
+  } catch (error) {
+    environment.log.write("restartError", { message: (error as Error).message });
+  }
+}
+
+async function timeUntilReadable(environment: FaultEnvironment, started: number): Promise<number | null> {
+  const limit = environment.recoverLimitMs ?? 60_000;
+  while (environment.now() - started < limit) {
+    const took = await readAgain(environment, started);
+    if (took !== null) return took;
   }
   return null;
+}
+
+/** Milliseconds since `started` when a new client of `environment` read a step, or null, after a pause, when it could not. */
+async function readAgain(environment: FaultEnvironment, started: number): Promise<number | null> {
+  try {
+    const client = await environment.connect();
+    return await readAndClose(environment, client, started);
+  } catch {
+    await environment.sleep(500);
+    return null;
+  }
+}
+
+async function readAndClose(environment: FaultEnvironment, client: ClosableClient, started: number): Promise<number> {
+  try {
+    await client.press(environment.key, { settleMs: environment.settleMs });
+    return environment.now() - started;
+  } finally {
+    client.close();
+  }
 }

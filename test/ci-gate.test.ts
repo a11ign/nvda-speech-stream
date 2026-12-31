@@ -1,31 +1,32 @@
-// The merge gate's two scripts, run as they are written in `ci.yml`, with the workflow's expressions filled in (A11-814).
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+
 import { describe, expect, it } from "@rstest/core";
 
+import type { GateRunsOptions } from "./ci-gate.types.ts";
+
+/** The merge gate's two scripts, run as they are written in `ci.yml`, with the workflow's expressions filled in (A11-814). */
 const workflow = readFileSync(join(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
 
-/** The `run: |` block of the only step in a job, with each `${{ expression }}` replaced by its value. */
-function script(job: string, values: Record<string, string>): string {
-  const body = workflow.split(`\n  ${job}:\n`)[1].split(/\n {2}\S/)[0];
-  const block = body.split("run: |\n")[1];
-  return block.replace(/\$\{\{ (.*?) \}\}/g, (_, expression: string) => {
-    if (!(expression in values)) throw new Error(`no value for ${expression}`);
-    return values[expression];
-  });
-}
-
-/** `gate`'s own `if:`, evaluated with GitHub's status functions as they answer in such a run. */
-function gateRuns({ cancelled }: { cancelled: boolean }): boolean {
-  const condition = /\n {4}if: (.*)\n/.exec(workflow.split("\n  gate:\n")[1])?.[1] ?? "success()";
+/** `gate`'s own `if:`, evaluated with GitHub's status functions as they answer in a run that was `cancelled` or not. */
+function gateRuns({ cancelled }: GateRunsOptions): boolean {
+  const condition = /\n {4}if: (.*)\n/.exec(workflow.split("\n  gate:\n", 2)[1])?.[1] ?? "success()";
   const status = { always: () => true, cancelled: () => cancelled, success: () => !cancelled, failure: () => false };
   return Boolean(new Function(...Object.keys(status), `return (${condition});`)(...Object.values(status)));
 }
 
 const DRAFT = "github.event_name == 'pull_request' && github.event.pull_request.draft";
 
+/**
+ * The exit status of `gate`'s script.
+ * @param results how the jobs ended
+ * @param results.build what `build` ended as
+ * @param results.required whether the build was asked for
+ * @param results.draft whether the pull request is a draft
+ * @param results.changes how `changes` ended
+ */
 function gate({ build = "success", required = "true", draft = "false", changes = "success" }): number | null {
   const values = {
     "needs.repository.result": "success",
@@ -39,31 +40,68 @@ function gate({ build = "success", required = "true", draft = "false", changes =
   return spawnSync("bash", ["-c", script("gate", values)]).status;
 }
 
-/** What the `changes` job answers for a pull request whose merge commit changes these files. */
+/** The `run: |` block of the only step in `job`, with each `${{ expression }}` replaced by its value in `values`. */
+function script(job: string, values: Record<string, string>): string {
+  const body = workflow.split(`\n  ${job}:\n`)[1].split(/\n {2}\S/, 1)[0];
+  const block = body.split("run: |\n", 2)[1];
+  return block.replaceAll(/\$\{\{ (.*?) \}\}/g, (_, expression: string) => {
+    if (!Object.hasOwn(values, expression)) throw new Error(`no value for ${expression}`);
+    return values[expression];
+  });
+}
+
+/**
+ * What the `changes` job answers for a pull request whose merge commit changes these files.
+ * @param files the files the change writes
+ * @param event the name of the event the job sees
+ * @param movedFrom a file there before the change and gone after it
+ */
 function changes(files: string[], event = "pull_request", movedFrom?: string): string {
   const repository = mkdtempSync(join(tmpdir(), "ci-gate-"));
   try {
-    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: repository });
-    git("init", "-q");
-    if (movedFrom) {
-      mkdirSync(join(repository, dirname(movedFrom)), { recursive: true });
-      writeFileSync(join(repository, movedFrom), "x");
-      git("add", "-A");
-    }
-    git("commit", "-q", "--allow-empty", "-m", "base");
-    if (movedFrom) rmSync(join(repository, movedFrom));
-    for (const file of files) {
-      mkdirSync(join(repository, dirname(file)), { recursive: true });
-      writeFileSync(join(repository, file), "x");
-    }
-    git("add", "-A");
-    git("commit", "-q", "-m", "change");
-    const output = join(repository, "output");
-    execFileSync("bash", ["-c", script("changes", { "github.event_name": event })], { cwd: repository, env: { ...process.env, GITHUB_OUTPUT: output } });
-    return readFileSync(output, "utf8").trim();
+    commitBeforeAndAfter(repository, files, movedFrom);
+    return answerOfChanges(repository, event);
   } finally {
     rmSync(repository, { recursive: true, force: true });
   }
+}
+
+function commitBeforeAndAfter(repository: string, files: string[], movedFrom?: string): void {
+  commitBase(repository, movedFrom);
+  commitChange(repository, files, movedFrom);
+}
+
+function commitBase(repository: string, movedFrom?: string): void {
+  git(repository, "init", "-q");
+  if (movedFrom) addFile(repository, movedFrom);
+  git(repository, "commit", "-q", "--allow-empty", "-m", "base");
+}
+
+function git(repository: string, ...arguments_: string[]): void {
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...arguments_], { cwd: repository });
+}
+
+function addFile(repository: string, file: string): void {
+  write(repository, file);
+  git(repository, "add", "-A");
+}
+
+function write(repository: string, file: string): void {
+  mkdirSync(join(repository, dirname(file)), { recursive: true });
+  writeFileSync(join(repository, file), "x");
+}
+
+function commitChange(repository: string, files: string[], movedFrom?: string): void {
+  if (movedFrom) rmSync(join(repository, movedFrom));
+  for (const file of files) write(repository, file);
+  git(repository, "add", "-A");
+  git(repository, "commit", "-q", "-m", "change");
+}
+
+function answerOfChanges(repository: string, event: string): string {
+  const output = join(repository, "output");
+  execFileSync("bash", ["-c", script("changes", { "github.event_name": event })], { cwd: repository, env: { ...process.env, GITHUB_OUTPUT: output } });
+  return readFileSync(output, "utf8").trim();
 }
 
 describe("gate and our NVDA's build", () => {

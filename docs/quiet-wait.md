@@ -31,7 +31,7 @@ together are over these 12 only. Eight of them were picked because they failed, 
 
 ### Whether a difference went
 
-For each of the eight, over the fields A11-966 put down to (a) or (b) (`measure/twenty_pages/causes.json`), and the values
+For each of the eight, over the fields A11-966 put down to (a) or (b) (`measure/twenty-pages/causes.json`), and the values
 that decided them in either of its sets:
 
 - **came back:** one of those fields fails again, first or second set, for the same reason with the same value on the same
