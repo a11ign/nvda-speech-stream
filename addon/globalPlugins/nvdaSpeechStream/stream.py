@@ -28,7 +28,7 @@ DEFAULTS = {
     "bufferLimit": 5000,
     "heartbeatMs": 1000,
     "bufferRecording": False,  # the buffer's changes, the cursor and the snapshot a read-through starts with (A11-964)
-    "treeRecording": False,  # the whole buffer's markup and the focus chain, on speech (A11-1139)
+    "treeRecording": True,  # the whole buffer's markup and the focus chain, on speech (A11-1139)
     "token": "",  # the session's secret: no client is let in without it, and none at all while it is empty
 }
 
