@@ -67,6 +67,9 @@ READ_STARTS_AT = "control+home"
 READS_WITH = "downarrow"
 ANCESTORS_MAX = 100  # far deeper than a page nests: a chain of parents that loops ends here
 MAPVK_VK_TO_VSC = 0  # `MapVirtualKeyEx`: from a virtual key to its scan code; NVDA's `winUser` has no name for it
+# The add-on's own repairs of the focus for one foreground window, since a focus was last taken: in an app that stays hung
+# each one can freeze NVDA again. One freeze has been seen to need three (A11-1215).
+REPAIRS_MAX = 5
 
 
 def with_physical_keys(gesture):
@@ -163,6 +166,14 @@ def is_alive(interceptor):
     return getattr(interceptor, "isAlive", True)
 
 
+def cut_off_from_document(focus, real):
+    """Whether NVDA's focus object is held by no document although `real`, the focus just got from Windows, is held by a live
+    one. NVDA is left so when its watchdog cancels the question whether a document holds the object: the answer is then no,
+    and `setFocusObject` keeps that answer. An object NVDA keeps out of the document gets none when asked again either."""
+    interceptor = getattr(real, "treeInterceptor", None)
+    return interceptor is not None and is_alive(interceptor) and focus.treeInterceptor is None
+
+
 def union(locations):
     """The smallest rectangle that holds all of these NVDA locations, as it is sent."""
     left, top = min(box.left for box in locations), min(box.top for box in locations)
@@ -209,7 +220,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._changes = recording.ChangeSender(lambda document, count, ms: self._streamer.emit("bufferChange", document=document, count=count, ms=ms), self._streamer.now)
         self._unwraps = []
         self._froze = False
-        self._focus_retaken = False  # once, until a focus is taken again
+        self._repair_queued = False  # the add-on's own repair is waiting in NVDA's queue
+        self._repairs, self._repair_window = 0, None  # the repairs asked for that window since a focus was last taken
         self._nvda_set_focus = None  # NVDA's own `setFocusObject`, once ours is in its place
         self._collector = collect.MainThreadCollector(lambda func: self._queue("collect", func))
         self._stopped = threading.Event()
@@ -346,7 +358,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 plugin._guard("setFocusObject", plugin._retake_focus, "setting it was cancelled")
                 raise  # NVDA's to log, as before
             if taken:
-                plugin._focus_retaken = False
+                plugin._repairs = 0
             return taken
 
         self._replace(api, "setFocusObject", set_focus)
@@ -363,22 +375,54 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._queue("focus", self._check_focus)
 
     def _check_focus(self):
-        import api
+        import eventHandler
         import winUser
 
         foreground = winUser.getForegroundWindow()
         if not foreground:
             return
+        if eventHandler.isPendingEvents("gainFocus"):  # a focus is on its way: look again once NVDA has run it
+            self._queue("focus", self._check_focus)
+            return
+        reason = self._lost_to_a_freeze(foreground)
+        if reason:
+            self._retake_focus(reason)
+
+    def _lost_to_a_freeze(self, foreground):
+        """Why NVDA's focus has to be taken again, or None when a freeze lost nothing."""
+        import api
+        import winUser
+
         focus = api.getFocusObject()
         if focus is None or winUser.getAncestor(focus.windowHandle, winUser.GA_ROOT) != foreground:
-            self._retake_focus("the foreground window has no focus object after a freeze")
-        elif lost_document(api.getDesktopObject().objectWithFocus()):
-            self._retake_focus("the document was lost in a freeze")
+            return "the foreground window has no focus object after a freeze"
+        real = api.getDesktopObject().objectWithFocus()  # one object for both questions: Windows is asked once
+        if lost_document(real):
+            return "the document was lost in a freeze"
+        if cut_off_from_document(focus, real):
+            return "the focus was cut off from its document in a freeze"
+        return None
 
     def _retake_focus(self, reason):
-        if not self._focus_retaken:
-            self._focus_retaken = True
-            self._queue("focus", self._queue_real_focus, reason)  # queued: by then NVDA has left its recovery
+        """Queues one repair of the add-on's own, unless one is waiting already or the window has had `REPAIRS_MAX`."""
+        import winUser
+        from logHandler import log
+
+        if self._repair_queued:
+            return
+        window = winUser.getForegroundWindow()
+        if window != self._repair_window:
+            self._repairs, self._repair_window = 0, window
+        self._repairs += 1
+        if self._repairs <= REPAIRS_MAX:
+            self._queue("focus", self._repair_focus, reason)  # queued: by then NVDA has left its recovery
+            self._repair_queued = True
+        elif self._repairs == REPAIRS_MAX + 1:
+            log.info(f"nvdaSpeechStream: {reason}: not taking the focus again, after {REPAIRS_MAX} repairs for window {window}")
+
+    def _repair_focus(self, reason):
+        self._repair_queued = False  # first: a repair that fails must not stop the next one
+        self._queue_real_focus(reason)
 
     def _queue_real_focus(self, reason, command_id=None):
         """What NVDA itself does at start: asks Windows where the focus is, and queues that as a `gainFocus`. `focusRetaken`
@@ -402,7 +446,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _drop_cut_off_ancestors(self, obj):
         """For a lost document, puts NVDA's focus on the desktop, as NVDA does at its start. A `gainFocus` alone repairs nothing:
         `setFocusObject` finds the object in its old focus and keeps those ancestors. NVDA's own function, not our wrapper: taking
-        the desktop must not let `_retake_focus` run again."""
+        the desktop must not start the count of repairs again."""
         import api
         from logHandler import log
 

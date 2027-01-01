@@ -65,6 +65,9 @@ class Node:
     def holds(self, node):
         return node is not None and (node is self or self.holds(node.parent))
 
+    def is_in_application(self):
+        return self.role == "APPLICATION" or (self.parent is not None and self.parent.is_in_application())
+
 
 class WebObject(Obj):
     """NVDA's object of a node: equal to another of the same node, its parent looked up once and then kept, its tree
@@ -98,7 +101,7 @@ class WebObject(Obj):
     def treeInterceptor(self):
         if "_interceptor" in self.__dict__:
             return self._interceptor
-        return next((each for each in self.nvda.interceptors if each.root.holds(self.node)), None)
+        return self.nvda.interceptor_of(self.node)
 
     @treeInterceptor.setter
     def treeInterceptor(self, interceptor):
@@ -243,6 +246,9 @@ class Nvda:
         self.markup_of = None  # buffer handle -> the buffer whose markup `VBuf_getTextInRange` gives
         self.ancestors, self.interceptors = [], []  # the focus's ancestors, and the running tree interceptors
         self.cancel_parent_of = None  # a node whose next parent lookup the watchdog cancels
+        self.cancel_containment_of = None  # a node whose interceptor's next "is this in you" question the watchdog cancels
+        self.cancel_object_with_focus = False  # the watchdog cancels the next `objectWithFocus`
+        self.pending_gain_focus = False  # a `gainFocus` is in NVDA's queue and has not run
         self.modules = self._modules()
 
     def _modules(self):
@@ -256,8 +262,8 @@ class Nvda:
         win_bindings = types.ModuleType("winBindings")
         win_bindings.user32 = user32
         queue = module("queueHandler", eventQueue=nvda.queue, isPendingItems=lambda q: bool(q), queueFunction=lambda q, f, *a, **k: q.append((f, a, k)))
-        event_handler = module("eventHandler", isPendingEvents=lambda *a, **k: nvda.pending_events, queueEvent=lambda name, obj: nvda.queued_events.append((name, obj)))
-        desktop = module("desktop", objectWithFocus=lambda: WebObject(nvda, nvda.real_focus) if isinstance(nvda.real_focus, Node) else nvda.real_focus)
+        event_handler = module("eventHandler", isPendingEvents=lambda name=None, *a: nvda.pending_gain_focus if name == "gainFocus" else nvda.pending_events, queueEvent=lambda name, obj: nvda.queued_events.append((name, obj)))
+        desktop = module("desktop", windowHandle=0, objectWithFocus=nvda.object_with_focus)
         api = module("api", getFocusObject=lambda: nvda.focus, getCaretObject=lambda: nvda.caret, getDesktopObject=lambda: desktop, setFocusObject=nvda.set_focus, getFocusAncestors=lambda: nvda.ancestors)
         plugin = module("globalPluginHandler", GlobalPlugin=GlobalPlugin)
         synth = module("synthDriverHandler", synthDoneSpeaking=Action(), synthIndexReached=Action(), pre_synthSpeak=Action())
@@ -295,6 +301,18 @@ class Nvda:
         text = buffer.makeTextInfo(Offsets(start, end)).text
         return "<control>%s</control>" % text if markup else text
 
+    def object_with_focus(self):
+        if self.cancel_object_with_focus:
+            self.cancel_object_with_focus = False
+            raise CallCancelled("COM call cancelled")
+        return WebObject(self, self.real_focus) if isinstance(self.real_focus, Node) else self.real_focus
+
+    def interceptor_of(self, node):
+        """The running interceptor whose document holds the node. None for a node in an `application`, which NVDA keeps out."""
+        if node.is_in_application():
+            return None
+        return next((each for each in self.interceptors if each.root.holds(node)), None)
+
     def set_focus(self, obj):
         """NVDA's `api.setFocusObject`: the watchdog can cancel a COM call inside it."""
         if self.cancel_focus:
@@ -324,7 +342,10 @@ class Nvda:
                 buffer = VirtualBuffer()
                 buffer.root = each.node
                 self.interceptors.append(buffer)
-        obj.treeInterceptor = next((each for each in self.interceptors if each.root.holds(obj.node)), None)
+        if obj.node is self.cancel_containment_of:  # as `ChromeVBuf.__contains__`: a COM call that fails means "not in it"
+            self.cancel_containment_of, obj.treeInterceptor = None, None
+        else:
+            obj.treeInterceptor = self.interceptor_of(obj.node)
 
     def parent_of(self, node):
         """As `accParent` does: a cancelled lookup returns None, and NVDA falls back to the window, past the document."""
