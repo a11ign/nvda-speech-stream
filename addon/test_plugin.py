@@ -972,16 +972,21 @@ class WebPage(PluginCase):
         watchdog = self.nvda.modules["watchdog"]
         watchdog.isAttemptingRecovery = True
         time.sleep(0.05)
+        before = self.queued_for_the_focus()
         watchdog.isAttemptingRecovery = False
-        time.sleep(0.05)
+        deadline = time.time() + 3
+        while time.time() < deadline and self.queued_for_the_focus() == before:
+            time.sleep(0.005)
+        self.assertGreater(self.queued_for_the_focus(), before, "the recovery queued no check")
+
+    def queued_for_the_focus(self):
+        """How much of the add-on's focus work is in NVDA's queue."""
+        return sum(args[:1] == ("focus",) for _, args, _ in list(self.nvda.queue))
 
     def freeze(self):
         """A freeze and its recovery, and everything NVDA then queues."""
         self.recover()
-        deadline = time.time() + 0.3
-        while time.time() < deadline:
-            self.nvda.run_queue()
-            time.sleep(0.01)
+        self.nvda.run_queue()
 
     def run_gain_focus(self):
         ((name, obj),) = self.nvda.queued_events
@@ -1120,12 +1125,9 @@ class RepairAfterEveryFreeze(WebPage):
         self.nvda_has_no_focus()
         self.freeze()
         self.cancel_gain_focus()
-        self.assert_the_next_freeze_has_a_new_event()
-
-    def assert_the_next_freeze_has_a_new_event(self):
-        self.freeze()
-        del self.nvda.queued_events[:-1]
+        self.nvda.run_queue()  # the cancel itself asks for the next repair
         self.run_gain_focus()
+        self.assertEqual((self.reasons(), self.nvda.focus.name), ([self.NO_OBJECT, "setting it was cancelled"], "Editor"))
         self.assertIsNotNone(self.nvda.focus.treeInterceptor)
 
     def test_a_cancelled_check_is_made_good_by_the_next_one(self):

@@ -375,7 +375,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._queue("focus", self._check_focus)
 
     def _check_focus(self):
-        import api
         import eventHandler
         import winUser
 
@@ -385,15 +384,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if eventHandler.isPendingEvents("gainFocus"):  # a focus is on its way: look again once NVDA has run it
             self._queue("focus", self._check_focus)
             return
+        reason = self._lost_to_a_freeze(foreground)
+        if reason:
+            self._retake_focus(reason)
+
+    def _lost_to_a_freeze(self, foreground):
+        """Why NVDA's focus has to be taken again, or None when a freeze lost nothing."""
+        import api
+        import winUser
+
         focus = api.getFocusObject()
         if focus is None or winUser.getAncestor(focus.windowHandle, winUser.GA_ROOT) != foreground:
-            self._retake_focus("the foreground window has no focus object after a freeze")
-        else:
-            real = api.getDesktopObject().objectWithFocus()
-            if lost_document(real):
-                self._retake_focus("the document was lost in a freeze")
-            elif cut_off_from_document(focus, real):
-                self._retake_focus("the focus was cut off from its document in a freeze")
+            return "the foreground window has no focus object after a freeze"
+        real = api.getDesktopObject().objectWithFocus()  # one object for both questions: Windows is asked once
+        if lost_document(real):
+            return "the document was lost in a freeze"
+        if cut_off_from_document(focus, real):
+            return "the focus was cut off from its document in a freeze"
+        return None
 
     def _retake_focus(self, reason):
         """Queues one repair of the add-on's own, unless one is waiting already or the window has had `REPAIRS_MAX`."""
