@@ -944,11 +944,10 @@ class AskedForTheFocusWithCommandsOff(PluginCase):
         self.assertEqual((self.queued("focusRetaken"), self.nvda.queued_events), ([], []))
 
 
-class LostDocument(PluginCase):
-    """A11-1075: the watchdog cancels a parent lookup, NVDA swallows it, and the focus's ancestors skip the document."""
+class WebPage(PluginCase):
+    """A page NVDA's focus is in, and the freezes that happen to it."""
 
     settings = '{"commands": true}'
-    LOST = "the document was lost in a freeze"
 
     def page(self, **document):
         """An editor in a paragraph of a document in a window, where Windows has the focus."""
@@ -968,12 +967,17 @@ class LostDocument(PluginCase):
         self.nvda_takes_the_real_focus()
         self.assertIsNone(self.nvda.focus.treeInterceptor)
 
-    def freeze(self):
-        """A freeze and its recovery, and everything NVDA then queues."""
+    def recover(self):
+        """A freeze and its recovery. What that queues has not run."""
         watchdog = self.nvda.modules["watchdog"]
         watchdog.isAttemptingRecovery = True
         time.sleep(0.05)
         watchdog.isAttemptingRecovery = False
+        time.sleep(0.05)
+
+    def freeze(self):
+        """A freeze and its recovery, and everything NVDA then queues."""
+        self.recover()
         deadline = time.time() + 0.3
         while time.time() < deadline:
             self.nvda.run_queue()
@@ -982,7 +986,27 @@ class LostDocument(PluginCase):
     def run_gain_focus(self):
         ((name, obj),) = self.nvda.queued_events
         self.assertEqual(name, "gainFocus")
+        self.nvda.queued_events.clear()
         self.nvda_takes_the_focus(obj)
+
+    def cancel_gain_focus(self):
+        """NVDA runs the queued `gainFocus` and the watchdog cancels it. NVDA logs that and drops the event."""
+        self.nvda.cancel_focus = True
+        with self.assertRaises(self.nvda.modules["exceptions"].CallCancelled):
+            self.run_gain_focus()
+        self.nvda.cancel_focus = False
+
+    def reasons(self):
+        return [e["reason"] for e in self.queued("focusRetaken")]
+
+    def limit_lines(self):
+        return [line for line in self.nvda.logged if "not taking the focus again" in line]
+
+
+class LostDocument(WebPage):
+    """A11-1075: the watchdog cancels a parent lookup, NVDA swallows it, and the focus's ancestors skip the document."""
+
+    LOST = "the document was lost in a freeze"
 
     def test_a_document_lost_to_a_cancelled_lookup_is_there_after_the_add_ons_repair(self):
         self.lose_the_document()
@@ -1051,14 +1075,162 @@ class LostDocument(PluginCase):
         self.nvda.foreground = 0
         self.assert_nothing_retaken()
 
-    def test_the_desktop_step_does_not_let_a_second_cancel_be_answered(self):
+    def test_the_desktop_step_does_not_start_the_count_again(self):
         self.lose_the_document()
         self.freeze()
-        self.nvda.cancel_focus = True
-        with self.assertRaises(self.nvda.modules["exceptions"].CallCancelled):
-            self.run_gain_focus()
+        for _ in range(8):
+            if self.nvda.queued_events:
+                self.cancel_gain_focus()
+                self.nvda.run_queue()
+        self.assertEqual((len(self.queued("focusRetaken")), len(self.limit_lines())), (5, 1))
+
+
+class RepairAfterEveryFreeze(WebPage):
+    """A11-1215: a repair that failed does not stop the next one, and a focus cut off from its document is found."""
+
+    CUT_OFF = "the focus was cut off from its document in a freeze"
+    NO_OBJECT = "the foreground window has no focus object after a freeze"
+
+    def nvda_has_no_focus(self):
+        self.page()
+        self.nvda.focus = None
+
+    def lose_the_focus_and_the_repair(self):
+        """NVDA has no focus object, and the add-on's own repair has its `objectWithFocus` cancelled."""
+        self.nvda_has_no_focus()
+        self.nvda.cancel_object_with_focus = True
+        self.freeze()
+        self.assertEqual(([e["source"] for e in self.queued("focusRetaken")], self.nvda.queued_events), ([None], []))
+
+    def assert_the_next_freeze_repairs_it(self):
+        self.freeze()
+        self.run_gain_focus()
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+
+    def test_a_repair_whose_question_was_cancelled_does_not_stop_the_next_one(self):
+        self.lose_the_focus_and_the_repair()
+        self.assert_the_next_freeze_repairs_it()
+
+    def test_a_repair_that_failed_does_not_stop_one_for_the_next_window(self):
+        self.lose_the_focus_and_the_repair()
+        self.nvda.foreground = 2
+        self.assert_the_next_freeze_repairs_it()
+
+    def test_a_cancelled_repair_event_does_not_stop_the_next_one(self):
+        self.nvda_has_no_focus()
+        self.freeze()
+        self.cancel_gain_focus()
+        self.assert_the_next_freeze_has_a_new_event()
+
+    def assert_the_next_freeze_has_a_new_event(self):
+        self.freeze()
+        del self.nvda.queued_events[:-1]
+        self.run_gain_focus()
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+
+    def test_a_cancelled_check_is_made_good_by_the_next_one(self):
+        self.lose_the_document()
+        self.nvda.cancel_object_with_focus = True
+        self.freeze()
+        self.assertEqual((self.reasons(), [e["where"] for e in self.queued("error")]), ([], ["focus"]))
+        self.assert_the_next_freeze_repairs_it()
+
+    def cut_the_focus_off(self):
+        """NVDA takes the focus, and the question whether the document holds it is cancelled."""
+        self.page()
+        self.nvda.cancel_containment_of = self.nvda.real_focus
+        self.nvda_takes_the_real_focus()
+        self.assertIsNone(self.nvda.focus.treeInterceptor)
+        self.assertEqual(len(self.nvda.interceptors), 1)
+
+    def test_a_focus_cut_off_from_its_document_is_taken_again_with_no_desktop_step(self):
+        self.cut_the_focus_off()
+        self.freeze()
+        self.assertEqual((self.reasons(), self.nvda.focus.name), ([self.CUT_OFF], "Editor"))
+        self.run_gain_focus()
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+        self.assertNotIn("the focus's document is lost", " ".join(self.nvda.logged))
+
+    def test_a_dead_document_is_not_one_the_focus_is_cut_off_from(self):
+        self.cut_the_focus_off()
+        self.nvda.interceptors[0].isAlive = False
+        self.freeze()
+        self.assertEqual((self.reasons(), self.nvda.queued_events), ([], []))
+
+    def test_an_object_nvda_keeps_out_of_its_document_is_not_cut_off(self):
+        self.page()
+        self.nvda.real_focus = Node("EDITABLETEXT", "Cell", Node("APPLICATION", "Grid", self.paragraph))
+        self.nvda_takes_the_real_focus()
+        self.assertEqual((len(self.nvda.interceptors), self.nvda.focus.treeInterceptor), (1, None))
+        self.freeze()
+        self.assertEqual((self.reasons(), self.nvda.queued_events, self.queued("error")), ([], [], []))
+
+    def test_the_check_waits_for_a_focus_that_is_on_its_way(self):
+        self.cut_the_focus_off()
+        obj = self.nvda.modules["api"].getDesktopObject().objectWithFocus()
+        events = []
+
+        def gain_focus():
+            events.append(obj)
+            self.nvda.pending_gain_focus = False
+            self.nvda_takes_the_focus(obj)
+
+        self.nvda.pending_gain_focus = True
+        self.recover()  # the check is queued ahead of the event
+        self.nvda.queue.append((gain_focus, (), {}))
         self.nvda.run_queue()
-        self.assertEqual(len(self.nvda.queued_events), 1)
+        self.assertEqual((len(events), self.reasons(), self.nvda.queued_events), (1, [], []))
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+
+    def test_while_a_repair_is_queued_no_second_one_is(self):
+        self.page()
+        self.nvda.cancel_focus = True
+        for _ in range(2):
+            with self.assertRaises(self.nvda.modules["exceptions"].CallCancelled):
+                self.nvda_takes_the_real_focus()
+        self.nvda.run_queue()
+        self.assertEqual(len(self.queued("focusRetaken")), 1)
+
+    def freeze_times(self, count):
+        for _ in range(count):
+            self.freeze()
+
+    def test_the_repairs_for_one_window_are_limited_and_the_limit_is_logged_once(self):
+        self.nvda_has_no_focus()
+        self.freeze_times(7)
+        self.assertEqual(self.reasons(), [self.NO_OBJECT] * 5)
+        (line,) = self.limit_lines()
+        self.assertIn("window 1", line)
+
+    def test_a_focus_that_is_taken_starts_the_count_again(self):
+        self.nvda_has_no_focus()
+        self.freeze_times(6)
+        self.nvda_takes_the_real_focus()
+        self.nvda.focus = None
+        self.freeze_times(6)
+        self.assertEqual((len(self.reasons()), len(self.limit_lines())), (10, 2))
+
+    def test_another_window_starts_the_count_again(self):
+        self.nvda_has_no_focus()
+        self.freeze_times(6)
+        self.nvda.foreground = 2
+        self.freeze_times(6)
+        self.assertEqual((len(self.reasons()), len(self.limit_lines())), (10, 2))
+
+    def test_a_clients_question_is_neither_limited_nor_counted(self):
+        self.nvda_has_no_focus()
+        for command_id in range(6):
+            self.plugin._streamer._command(b'{"type":"focus","id":%d}' % command_id)
+        self.nvda.run_queue()
+        self.assertEqual(len(self.reasons()), 6)
+        self.freeze_times(6)
+        self.assertEqual(self.reasons().count(self.NO_OBJECT), 5)
+
+    def test_a_window_with_no_focus_object_gets_one_answer_and_no_loop(self):
+        self.nvda_has_no_focus()
+        self.nvda.real_focus = None
+        self.freeze()
+        self.assertEqual((self.reasons(), self.nvda.queued_events), ([self.NO_OBJECT], []))
 
 
 class DeadDocument(PluginCase):
@@ -1102,15 +1274,16 @@ class LostFocus(PluginCase):
         except self.nvda.modules["exceptions"].CallCancelled:
             return None
 
-    def test_a_cancelled_gain_focus_is_taken_again_once_and_logged(self):
+    def test_a_gain_focus_cancelled_every_time_is_taken_again_up_to_the_limit_and_logged(self):
         self.nvda.cancel_focus = True
         self.take_focus(self.nvda.real_focus)
         self.pump_until("focusRetaken")
-        ((name, obj),) = self.nvda.queued_events
-        self.assertEqual((name, obj), ("gainFocus", self.nvda.real_focus))
-        self.take_focus(obj)  # cancelled again
-        self.nvda.run_queue()
-        self.assertEqual((len(self.nvda.queued_events), len(self.nvda.logged)), (1, 1))
+        self.assertEqual(self.nvda.queued_events, [("gainFocus", self.nvda.real_focus)])
+        for _ in range(8):
+            self.take_focus(self.nvda.real_focus)  # cancelled again
+            self.nvda.run_queue()
+        self.assertEqual((len(self.nvda.queued_events), len(self.queued("focusRetaken"))), (5, 5))
+        self.assertEqual(len([line for line in self.nvda.logged if "not taking the focus again" in line]), 1)
 
     def test_after_a_focus_is_taken_a_later_cancel_is_answered_again(self):
         for _ in range(2):
