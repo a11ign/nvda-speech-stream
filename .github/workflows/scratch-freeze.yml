@@ -1,0 +1,49 @@
+# A SCRATCH MEASUREMENT of A11-1257, never to be merged: a forced freeze with main's add-on and this one, and the plain smoke.
+name: scratch-freeze
+on:
+  push:
+    branches: ["scratch/a11-1257-forced-freeze"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    uses: ./.github/workflows/build-nvda.yml
+  freeze:
+    needs: build
+    if: ${{ !cancelled() }}
+    name: freeze ${{ matrix.addon }} ${{ matrix.run }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        addon: [main, branch]
+        run: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: bcdf88382766a3db0b89f6689497d6a524f3942d, path: main-src }
+      - uses: actions/download-artifact@v4
+        with: { name: nvda-2026.3.2-a11ign, path: built }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24.21.0 }
+      - name: Forced freeze
+        shell: pwsh
+        env:
+          OFFSET: ${{ matrix.run }}
+        run: |
+          7z x -y -osmoke built/nvda-2026.3.2-a11ign.zip | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $addon = "smoke/userConfig/addons/nvdaSpeechStream"
+          if ('${{ matrix.addon }}' -eq 'main') {
+            Remove-Item $addon -Recurse -Force
+            New-Item -ItemType Directory $addon | Out-Null
+            Copy-Item main-src/addon/manifest.ini $addon
+            Copy-Item main-src/addon/globalPlugins $addon -Recurse
+          }
+          python scratch-log.py "$addon/globalPlugins/nvdaSpeechStream/__init__.py"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Content "$addon/globalPlugins/nvdaSpeechStream/settings.json" "{`"commands`": true, `"bufferRecording`": true, `"token`": `"smoke-test-token`"}"
+          node test/forced-freeze.mjs "$PWD/smoke/nvda.exe" "$PWD/smoke/userConfig" 20
+          exit $LASTEXITCODE
