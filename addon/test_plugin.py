@@ -1243,6 +1243,141 @@ class RepairAfterEveryFreeze(WebPage):
         self.assertEqual((self.reasons(), self.nvda.queued_events), ([self.NO_OBJECT], []))
 
 
+class AfterAHungApp(WebPage):
+    """A11-1257: a check or a repair made while the app is hung sees only a window, and no recovery follows when it answers."""
+
+    EDGE, STAND_IN = 1, 2
+
+    def setUp(self):
+        super().setUp()
+        self.nvda.window_classes[self.STAND_IN] = "Ghost"
+
+    def hang_with_the_stand_in_in_front(self):
+        """The editor page, and then what Windows answers with while its app is hung: the stand-in window."""
+        self.page()
+        self.editor = self.nvda.real_focus
+        self.nvda.foreground = self.STAND_IN
+        self.nvda.real_focus = Obj("Edge (Not Responding)", "WINDOW", windowHandle=self.STAND_IN)
+
+    def hang_with_its_own_window_in_front(self):
+        self.page()
+        self.editor = self.nvda.real_focus
+        self.nvda.hung_windows.add(self.EDGE)
+        self.nvda.real_focus = Obj("Edge", "WINDOW", windowHandle=self.EDGE)
+
+    def answer(self):
+        """The app answers: its own window is in front, and Windows has the focus in the page again."""
+        self.nvda.hung_windows.clear()
+        self.nvda.foreground, self.nvda.real_focus = self.EDGE, self.editor
+
+    def look_for_a_while(self):
+        """Lets the poll run many times. Returns how much focus work it left in NVDA's queue."""
+        time.sleep(0.15)
+        return self.queued_for_the_focus()
+
+    def look_again(self):
+        self.assertEqual(self.look_for_a_while(), 1, "the app answered and one check of the focus was not queued")
+        self.nvda.run_queue()
+
+    def assert_the_page_is_taken(self):
+        self.run_gain_focus()
+        self.assertEqual(self.nvda.focus.name, "Editor")
+        self.assertIsNotNone(self.nvda.focus.treeInterceptor)
+
+    def repair_while_hung(self):
+        """A freeze, and the repair that takes the window the hung app is answered for with."""
+        self.nvda.focus = None
+        self.freeze()
+        self.run_gain_focus()
+        self.assertEqual(self.nvda.focus.role.name, "WINDOW")
+
+    def test_a_repair_that_took_the_stand_in_window_is_made_good_once_the_app_answers(self):
+        self.hang_with_the_stand_in_in_front()
+        self.repair_while_hung()
+        self.answer()
+        self.look_again()
+        self.assert_the_page_is_taken()
+
+    def test_a_repair_that_took_the_apps_own_window_is_made_good_once_the_app_answers(self):
+        self.hang_with_its_own_window_in_front()
+        self.repair_while_hung()
+        self.answer()
+        self.look_again()
+        self.assert_the_page_is_taken()
+
+    def check_while_hung_that_finds_nothing(self):
+        """NVDA's focus is the app's window already, so a check during the hang sees nothing wrong."""
+        self.hang_with_its_own_window_in_front()
+        self.nvda.focus = self.nvda.real_focus
+        self.freeze()
+        self.assertEqual(self.reasons(), [])
+
+    def test_a_check_that_found_nothing_while_the_app_was_hung_is_made_again_once_it_answers(self):
+        self.check_while_hung_that_finds_nothing()
+        self.answer()
+        self.look_again()
+        self.assert_the_page_is_taken()
+
+    def test_a_check_that_waited_for_a_focus_on_its_way_is_made_again_once_the_app_answers(self):
+        self.hang_with_its_own_window_in_front()
+        self.nvda.focus = self.nvda.real_focus
+        self.nvda.pending_gain_focus = True
+        self.recover()
+        self.nvda.queue.append((setattr, (self.nvda, "pending_gain_focus", False), {}))
+        self.nvda.run_queue()
+        self.answer()
+        self.look_again()
+        self.assert_the_page_is_taken()
+
+    def test_a_clients_question_during_a_hang_is_followed_by_a_check_once_the_app_answers(self):
+        self.hang_with_its_own_window_in_front()
+        self.plugin._streamer._command(b'{"type":"focus","id":1}')
+        self.nvda.run_queue()
+        self.run_gain_focus()
+        self.answer()
+        self.look_again()
+        self.assert_the_page_is_taken()
+
+    def assert_one_check_and_only_once_it_answers(self, hang):
+        hang()
+        self.nvda.focus = self.nvda.real_focus
+        self.freeze()
+        self.assertEqual(self.look_for_a_while(), 0)
+        self.answer()
+        self.look_again()
+        self.assertEqual(self.look_for_a_while(), 0)
+
+    def test_while_the_stand_in_stays_in_front_nothing_is_queued_and_one_check_is_once_it_goes(self):
+        self.assert_one_check_and_only_once_it_answers(self.hang_with_the_stand_in_in_front)
+
+    def test_while_its_own_window_stays_hung_nothing_is_queued_and_one_check_is_once_it_answers(self):
+        self.assert_one_check_and_only_once_it_answers(self.hang_with_its_own_window_in_front)
+
+    def test_with_no_foreground_window_the_wait_goes_on(self):
+        self.check_while_hung_that_finds_nothing()
+        self.nvda.foreground = 0
+        self.assertEqual(self.look_for_a_while(), 0)
+        self.answer()
+        self.look_again()
+        self.assert_the_page_is_taken()
+
+    def test_an_app_that_answers_and_lost_nothing_gets_no_repair(self):
+        self.page()
+        self.nvda_takes_the_real_focus()
+        self.nvda.hung_windows.add(self.EDGE)
+        self.freeze()
+        self.nvda.hung_windows.clear()
+        self.look_again()
+        self.assertEqual((self.reasons(), self.nvda.queued_events, self.queued("error")), ([], [], []))
+
+    def test_a_freeze_in_an_app_that_answers_leaves_nothing_to_wait_for(self):
+        self.page()
+        self.nvda_takes_the_real_focus()
+        self.freeze()
+        self.nvda.foreground = self.EDGE + 2
+        self.assertEqual(self.look_for_a_while(), 0)
+
+
 class DeadDocument(PluginCase):
     """A11-1075: a document that is gone, which NVDA keeps until the focus moves, is not ready."""
 
