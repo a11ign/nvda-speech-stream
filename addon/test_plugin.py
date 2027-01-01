@@ -1184,6 +1184,14 @@ class RepairAfterEveryFreeze(WebPage):
         self.assertEqual((len(events), self.reasons(), self.nvda.queued_events), (1, [], []))
         self.assertIsNotNone(self.nvda.focus.treeInterceptor)
 
+    def test_the_check_still_looks_after_a_focus_that_repaired_nothing(self):
+        self.cut_the_focus_off()
+        self.nvda.pending_gain_focus = True
+        self.recover()
+        self.nvda.queue.append((setattr, (self.nvda, "pending_gain_focus", False), {}))  # it runs, and takes nothing
+        self.nvda.run_queue()
+        self.assertEqual(self.reasons(), [self.CUT_OFF])
+
     def test_while_a_repair_is_queued_no_second_one_is(self):
         self.page()
         self.nvda.cancel_focus = True
