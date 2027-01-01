@@ -9,7 +9,7 @@ Acceptance:
 ```bash
 python3 -m unittest discover -s addon -p 'test_*.py'
 NVDA_SOURCE_CHECK=1 python3 -m unittest discover -s addon -p 'test_nvda_names.py'
-pnpm test
+pnpm exec rstest run client test
 pnpm run typecheck
 pnpm run lint
 ```
