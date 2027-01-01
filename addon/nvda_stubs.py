@@ -248,6 +248,8 @@ class Nvda:
         self.cancel_parent_of = None  # a node whose next parent lookup the watchdog cancels
         self.cancel_containment_of = None  # a node whose interceptor's next "is this in you" question the watchdog cancels
         self.cancel_object_with_focus = False  # the watchdog cancels the next `objectWithFocus`
+        self.hung_windows = set()  # the windows whose app Windows calls hung
+        self.window_classes = {}  # window -> its class, where it is not a browser's own
         self.pending_gain_focus = False  # a `gainFocus` is in NVDA's queue and has not run
         self.modules = self._modules()
 
@@ -286,7 +288,7 @@ class Nvda:
             "exceptions": module("exceptions", CallCancelled=CallCancelled),
             "watchdog": module("watchdog", isAttemptingRecovery=False),
             "winBindings": win_bindings, "winBindings.user32": user32,
-            "winUser": module("winUser", keybd_event=lambda *args: None, GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd),
+            "winUser": module("winUser", keybd_event=lambda *args: None, GA_ROOT=2, getForegroundWindow=lambda: nvda.foreground, getAncestor=lambda hwnd, flags: hwnd, isHungAppWindow=lambda hwnd: hwnd in nvda.hung_windows, getClassName=lambda hwnd: nvda.window_classes.get(hwnd, "Chrome_WidgetWin_1")),
             "logHandler": module("logHandler", log=module("log", info=nvda.logged.append, warning=nvda.warned.append)),
             "config": module("config", conf={"virtualBuffers": {"enableOnPageLoad": True}}),
             "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", UNIT_LINE="line", offsets=offsets), "textInfos.offsets": offsets,

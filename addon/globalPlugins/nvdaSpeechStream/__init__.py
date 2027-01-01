@@ -28,7 +28,8 @@ NVDA_NAMES = {
     # a focus NVDA's watchdog took from it: see `_retake_focus`
     "exceptions.py": ["CallCancelled"],
     "watchdog.py": ["isAttemptingRecovery"],
-    "winUser.py": ["getForegroundWindow", "getAncestor", "GA_ROOT", "keybd_event"],
+    # the last two say whether a window's app answers: see `answers`
+    "winUser.py": ["getForegroundWindow", "getAncestor", "GA_ROOT", "keybd_event", "isHungAppWindow", "getClassName"],
     "winBindings/user32.py": ["MapVirtualKeyEx"],  # a key's scan code: see `with_physical_keys`
     "NVDAObjects/__init__.py": ["objectWithFocus", "_get_parent", "_get_treeInterceptor", "_get_treeInterceptorClass", "shouldCreateTreeInterceptor", "_get_sleepMode", "_get_appModule"],
     # whether NVDA would have a tree interceptor for a document, and has one: see `lost_document`
@@ -70,6 +71,7 @@ MAPVK_VK_TO_VSC = 0  # `MapVirtualKeyEx`: from a virtual key to its scan code; N
 # The add-on's own repairs of the focus for one foreground window, since a focus was last taken: in an app that stays hung
 # each one can freeze NVDA again. One freeze has been seen to need three (A11-1215).
 REPAIRS_MAX = 5
+GHOST_CLASS = "Ghost"  # the window Windows puts in the place of a hung app's own, titled "... (Not Responding)"
 
 
 def with_physical_keys(gesture):
@@ -98,6 +100,14 @@ def with_physical_keys(gesture):
     gesture.scanCode = scan_code(gesture.vkCode, gesture.scanCode)
     gesture.send = send_with_scan_codes
     return gesture
+
+
+def answers(window):
+    """Whether the window's app answers: Windows does not call it hung, and it is not Windows' stand-in for a hung one. NVDA
+    makes only a plain window object of a hung one (`NVDAObjects/window/__init__.py`). Neither question sends the app anything."""
+    import winUser
+
+    return not winUser.isHungAppWindow(window) and winUser.getClassName(window) != GHOST_CLASS
 
 
 def state_names(obj):
@@ -220,6 +230,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._changes = recording.ChangeSender(lambda document, count, ms: self._streamer.emit("bufferChange", document=document, count=count, ms=ms), self._streamer.now)
         self._unwraps = []
         self._froze = False
+        self._awaiting_answer = False  # the focus was looked at or taken while the app in front was hung (A11-1257)
         self._repair_queued = False  # the add-on's own repair is waiting in NVDA's queue
         self._repairs, self._repair_window = 0, None  # the repairs asked for that window since a focus was last taken
         self._nvda_set_focus = None  # NVDA's own `setFocusObject`, once ours is in its place
@@ -338,6 +349,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._guard("idle", self._tracker.poll)
             self._guard("bufferChange", self._changes.poll)
             self._guard("focus", self._watch_for_recovery)
+            self._guard("focus", self._watch_for_answer)
             self._guard("collect", self._collector.poll)
 
     # --- a focus NVDA lost (A11-964) ----------------------------------------------------------------------------
@@ -374,6 +386,26 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._froze = False
             self._queue("focus", self._check_focus)
 
+    def _note_a_hung_app(self):
+        """Call before Windows is asked where the focus is: a hung app is answered for with a plain window, its own or the
+        stand-in's, and no recovery follows when it answers, so `_watch_for_answer` has to (A11-1257)."""
+        import winUser
+
+        foreground = winUser.getForegroundWindow()
+        if foreground and not answers(foreground):
+            self._awaiting_answer = True
+
+    def _watch_for_answer(self):
+        """On the poll thread: once the window in front answers again, the focus is looked at once more."""
+        import winUser
+
+        if not self._awaiting_answer:
+            return
+        foreground = winUser.getForegroundWindow()
+        if foreground and answers(foreground):
+            self._awaiting_answer = False  # before the check is queued: it may find the app hung again
+            self._queue("focus", self._check_focus)
+
     def _check_focus(self):
         import eventHandler
         import winUser
@@ -381,6 +413,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         foreground = winUser.getForegroundWindow()
         if not foreground:
             return
+        self._guard("focus", self._note_a_hung_app)
         if eventHandler.isPendingEvents("gainFocus"):  # a focus is on its way: look again once NVDA has run it
             self._queue("focus", self._check_focus)
             return
@@ -432,6 +465,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         import eventHandler
         from logHandler import log
 
+        self._guard("focus", self._note_a_hung_app)
         obj = self._guard("focus", lambda: api.getDesktopObject().objectWithFocus())
         found = obj is not None
         if found:
