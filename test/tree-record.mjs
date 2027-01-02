@@ -19,6 +19,7 @@ const PAGE = `<!doctype html><html lang="en"><title>Tree page</title>
   if (event.key === "F8") document.getElementById("live").textContent = "${CHANGED}";
 });</script></html>`;
 const LINES = 8;
+const VK_F8 = 0x77;
 const READ_ATTEMPTS = 5;
 const RETRY_MS = 500;
 
@@ -57,6 +58,23 @@ async function checkRecord(client, seen, before) {
   assert.deepEqual(seen.filter((event) => event.type === "error"), [], "the add-on reported an error");
   assertStates(speech, assertBuffers(speech));
   assertFocus(report);
+  assertOrder(client.hello, seen.filter((event) => event.seq > before));
+}
+
+/**
+ * The order of events (A11-1296), which only a real NVDA shows to be hooked: its reads, and the keys its hook sees. F8 is no
+ * NVDA script, so NVDA sends it on to the page through its own keyboard hook.
+ * @param hello what the add-on said of itself
+ * @param events the events of this check's own steps
+ */
+function assertOrder(hello, events) {
+  assert.equal(hello.eventOrder, true, "the add-on could not hook NVDA's keys and reads");
+  const kinds = new Set(events.filter((event) => event.type === "read").map((event) => event.kind));
+  assert.deepEqual([...kinds].toSorted((a, b) => a.localeCompare(b)), ["fields", "search", "text"], "a kind of NVDA's reads was not seen");
+  const f8 = events.filter((event) => event.type === "rawKey" && event.vkCode === VK_F8).map((event) => event.pressed);
+  assert.deepEqual(f8, [true, false], "the hook did not see F8 go down and up");
+  const unmoded = events.filter((event) => ["gesture", "speech", "read"].includes(event.type) && !("mode" in event));
+  assert.deepEqual(unmoded, [], "an event of the order has no mode");
 }
 
 function writeEvents(seen, path) {
