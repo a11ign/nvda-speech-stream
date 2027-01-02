@@ -173,16 +173,31 @@ class TextInfo:
         return self._buffer.places[self._buffer.document_node if ID == self._buffer.rootID else ID][2]
 
     @property
+    def obj(self):
+        return self._buffer
+
+    @property
     def text(self):
-        return "".join(item for item in self.getTextWithFields() if isinstance(item, str))
+        return self._getTextRange(self._startOffset, self._endOffset)
 
     def getTextWithFields(self):
+        return self._getFieldsInRange(self._startOffset, self._endOffset)
+
+    def _getTextRange(self, start, end):
+        return "".join(item for item in self.items_in(start, end) if isinstance(item, str))
+
+    def _getFieldsInRange(self, start, end):
+        if self._buffer.header_cell:  # NVDA reads a table cell's header text while it reads the fields
+            self._buffer.makeTextInfo(Offsets(*self._buffer.header_cell)).text
+        return self.items_in(start, end)
+
+    def items_in(self, start, end):
         """The items of this range, and like NVDA's the start and end of each control that reaches into it."""
         items, offset, open_controls = [], 0, []
         for item in self._items:
             if isinstance(item, str):
                 encoded = item.encode("utf-16-le", "surrogatepass")
-                first, last = max(self._startOffset - offset, 0), max(self._endOffset - offset, 0)
+                first, last = max(start - offset, 0), max(end - offset, 0)
                 part = encoded[first * 2:last * 2].decode("utf-16-le", "surrogatepass")
                 offset += len(encoded) // 2
                 if part:
@@ -192,7 +207,7 @@ class TextInfo:
                 items.append(item)
             else:
                 index, started = open_controls.pop()
-                if started < self._endOffset and offset > self._startOffset:
+                if started < end and offset > start:
                     items.append(item)
                 else:
                     del items[index:]  # the control ends before the range or starts after it
@@ -214,6 +229,7 @@ class VirtualBuffer(BrowseModeTreeInterceptor):
     isLoading, isReady, passThrough, VBufHandle = False, True, False, 1
     rootDocHandle, rootID = 1, -1
     document_node = None  # which of `places` is the document itself
+    header_cell = None  # the offsets of a header NVDA reads with every read of the fields
     markup_reads = 0  # how often the whole buffer's markup was asked for
 
     def __init__(self, items=("Home",), caret=0, places=()):
@@ -225,6 +241,14 @@ class VirtualBuffer(BrowseModeTreeInterceptor):
 
     def _handleUpdate(self):
         self.updates += 1
+
+    def _iterNodesByAttribs(self, attribs, direction="next", pos=None, nodeType=None):
+        """Yields a found item for each of `places` that starts after `pos`."""
+        origin = None if pos is None else pos._startOffset
+        ordered = self.places[::-1] if direction == "previous" else self.places
+        for start, end, _ in ordered:
+            if origin is None or (start < origin if direction == "previous" else start > origin):
+                yield types.SimpleNamespace(textInfo=self.makeTextInfo(Offsets(start, end)))
 
 
 class CallCancelled(Exception):
@@ -258,7 +282,7 @@ class Nvda:
         module = lambda name, **attrs: types.SimpleNamespace(__name__=name, **attrs)  # noqa: E731
         extensions = module("speech.extensions", pre_speech=Action(), pre_speechQueued=Action(), speechCanceled=Action())
         manager = module("manager", emulateGesture=lambda gesture: nvda.emulated.append(gesture) or nvda.on_emulate(gesture))
-        input_core = module("inputCore", decide_executeGesture=Decider(), manager=manager)
+        input_core = module("inputCore", decide_executeGesture=Decider(), decide_handleRawKey=Decider(), manager=manager)
         keyboard = module("keyboardHandler", KeyboardInputGesture=module("KeyboardInputGesture", fromName=lambda name: Gesture(name)), getInputHkl=lambda: 0)
         user32 = module("winBindings.user32", MapVirtualKeyEx=lambda code, kind, layout: 0)
         win_bindings = types.ModuleType("winBindings")
@@ -292,7 +316,7 @@ class Nvda:
             "logHandler": module("logHandler", log=module("log", info=nvda.logged.append, warning=nvda.warned.append)),
             "config": module("config", conf={"virtualBuffers": {"enableOnPageLoad": True}}),
             "textInfos": module("textInfos", POSITION_ALL="all", POSITION_CARET="caret", UNIT_LINE="line", offsets=offsets), "textInfos.offsets": offsets,
-            "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
+            "virtualBuffers": module("virtualBuffers", VirtualBuffer=VirtualBuffer, VirtualBufferTextInfo=TextInfo), "browseMode": module("browseMode", BrowseModeTreeInterceptor=BrowseModeTreeInterceptor), "versionInfo": module("versionInfo", version="2026.3.2"),
         }
 
     def text_in_range(self, handle, start, end, markup):
@@ -300,7 +324,8 @@ class Nvda:
         buffer = self.markup_of or self.focus.treeInterceptor
         buffer.markup_reads += 1
         assert buffer.VBufHandle == handle
-        text = buffer.makeTextInfo(Offsets(start, end)).text
+        info = buffer.makeTextInfo(Offsets(start, end))  # not through `text`: the DLL is asked, not NVDA's own read
+        text = "".join(item for item in info.items_in(start, end) if isinstance(item, str))
         return "<control>%s</control>" % text if markup else text
 
     def object_with_focus(self):

@@ -30,7 +30,7 @@ connection is run.
 
 | type | fields | when |
 |---|---|---|
-| `hello` | `nvda`, `wallClock`, `commands`, `settleMs`, `bufferChanges`, `focusCommand`, `documentApi`, `scriptSpeech`, `nearLine` | First line of every accepted connection and of the record file. `bufferChanges: true` says every update of a buffer is sent as `bufferChange`. An older build lacks it, as does one that could not hook NVDA's updates: its silence says nothing about the page. `focusCommand: true` says the `focus` message below is taken; an older build lacks it. `documentApi: true` says `buffer` and `pong` carry `api`; an older build lacks both. `scriptSpeech: true` says `speech` carries `inScript`; an older build lacks both. `nearLine: true` says the `near` message below is taken; an older build lacks it. `inScript` means said while a key's script was running: it answers a title or current-line report, which NVDA speaks there. Speech NVDA puts off until after the script (say all, Find and Elements List results) is `false`, and what a script that runs NVDA's queue lets through is `true`. |
+| `hello` | `nvda`, `wallClock`, `commands`, `settleMs`, `bufferChanges`, `focusCommand`, `documentApi`, `scriptSpeech`, `nearLine`, `eventOrder` | First line of every accepted connection and of the record file. `bufferChanges: true` says every update of a buffer is sent as `bufferChange`. An older build lacks it, as does one that could not hook NVDA's updates: its silence says nothing about the page. `focusCommand: true` says the `focus` message below is taken; an older build lacks it. `documentApi: true` says `buffer` and `pong` carry `api`; an older build lacks both. `scriptSpeech: true` says `speech` carries `inScript`; an older build lacks both. `nearLine: true` says the `near` message below is taken; an older build lacks it. `eventOrder: true` says every key and read is sent ([The order of events](#the-order-of-events)); it needs `treeRecording`, and an older build lacks it. `inScript` means said while a key's script was running: it answers a title or current-line report, which NVDA speaks there. Speech NVDA puts off until after the script (say all, Find and Elements List results) is `false`, and what a script that runs NVDA's queue lets through is `true`. |
 | `gesture` | `key`, `isModifier`, `commandId` | NVDA is about to run a key (`inputCore.decide_executeGesture`). `commandId` is the client's id, or `null` for a key pressed by hand. |
 | `speech` | `raw`, `strings`, `text`, `commands`, `priority`, `trigger`, `source`, `inScript` | A sequence was queued for the synthesiser (`pre_speechQueued`). |
 | `scriptDone` | `commandId`, `after`, `mode` | The marker: the key's script has finished. `after` is the `seq` of its `gesture`. A client's key NVDA has no script for is passed to Windows and gets one too. A key pressed by hand gets one only when NVDA has a script for it. |
@@ -38,6 +38,8 @@ connection is run.
 | `event` | `name`, `source` | NVDA has **run** one of its events on an object: `gainFocus`, `focusEntered`, `valueChange`, `documentLoadComplete`, `typedCharacter`, `liveRegionChange`, `alert`, `nameChange` or `stateChange`. The speech it caused comes before it. |
 | `buffer` | `state`, `document`, `mode`, `api` | The focused document's buffer changed: `loading`, `ready` (`isReady` and not `isLoading`) or `none`. A dead document (`isAlive` false: it is gone and NVDA holds it until the focus moves) is `none` too, with `mode`, `api` and `document` `null`; the add-on does not take the focus again for it by itself, so a client asks (`focus` below). `document` numbers each document seen, and is `null` for `none`. A document that is not a virtual buffer is `ready` at once. `api` is what NVDA reads it through: `virtualBuffer` (IAccessible2), `uia`, or `null` for no document or neither. |
 | `bufferChange` | `document`, `count`, `ms` | NVDA updated a ready virtual buffer (`VirtualBuffer._handleUpdate`, which the add-on wraps), whether or not the text changed: a state such as "clickable" is not text. `document` is the number `buffer` uses, and `count` is how many updates that document's buffer has had. Updates less than 20 ms apart are sent as one event with the newest count. Sent whatever the settings are. With `bufferRecording`, `ms` is what reading the newest update took on NVDA's main thread; without it, `ms` is `null` and neither the text nor its length is read. It does not earn a `settled` or delay an `idle`. |
+| `rawKey` | `vkCode`, `scanCode`, `extended`, `injected`, `pressed`, `mode` | Only with `treeRecording`: a key going down (`pressed: true`) or up, as NVDA's keyboard hook sees it (`inputCore.decide_handleRawKey`). See [The order of events](#the-order-of-events). |
+| `read` | `kind`, `document`, `changes`, `start`, `end`, `ms`, `count`, `mode` | Only with `treeRecording`: NVDA read a virtual buffer. See [The order of events](#the-order-of-events). |
 | `sound` | `file` | NVDA played a wave file. `focusMode.wav` and `browseMode.wav` are played for mode changes, which it does not speak. They are not a sign of the mode: see `mode` below. |
 | `synthSpeak` | `indexes` | The synthesiser was handed an utterance that ends at these indexes (`pre_synthSpeak`). |
 | `index` | `index` | The synthesiser reached this index (`synthIndexReached`): the audio has got that far. A cancelled index is never reached, and the `silence` synthesiser reports none. |
@@ -179,6 +181,7 @@ page's text**. Every read and every packing runs on NVDA's main thread, and `ms`
 | field of `before` and `now` | meaning |
 |---|---|
 | `buffer` | The number of the markup, sent in `buffers` once. `null` when a bound left it out. |
+| `cut` | Only with `buffer: null`: the bound that left it out, `documentFull` or `sessionFull`. |
 | `document`, `changes` | The document's number, as on `buffer`, and the changes its buffer has had. |
 | `t`, `offset` | When it was read, and the cursor's offset. |
 | `docHandle`, `rootID` | NVDA's identifier of the document's root. |
@@ -193,8 +196,9 @@ be read under the number of the text before it, until NVDA has counted it. A mar
 With the setting on, a client has 5 s to take an event before it is dropped, rather than 0.5 s.
 `buffers` holds each markup read since the last speech event, so a silent key's travels with the next speech: `number`, `document`,
 `packed` (the markup `VBuf_getTextInRange` gives for the whole buffer, as UTF-8, zlib then base64), `bytes` before packing,
-`readMs` and `packMs`. 64 buffers of one document and 24 MB of packed text a session are kept; `cut` counts what that left out
-since the last speech event (`documentFull`, `sessionFull`).
+`readMs` and `packMs`. 512 buffers of one document and 24 MB of packed text a session are kept; `cut` counts what that left out
+since the last speech event (`documentFull`, `sessionFull`), and a state whose `buffer` is `null` for that reason says which in
+its own `cut`. `readsCut` counts the reads left out of the `read` events since then.
 
 `focus` comes with the speech of a focus event (`gainFocus`, `focusEntered`) and of NVDA+Tab. `objects` is the focus object, then
 each ancestor up to the outermost document (a frame's document is inside it), with what the browser answers now, raw: `msaaRole`,
@@ -202,6 +206,30 @@ each ancestor up to the outermost document (a frame's document is inside it), wi
 screen), `relations` (every relation the object has, such as `labelledBy`, with the unique ID of its first 10 targets) and `text`
 (its first 10,000 characters, `length`, `caret`, `selections`). A question the browser cannot answer is said under `errors`. No
 object is started past 300 ms, and `omitted` counts the rest.
+
+## The order of events
+
+With the setting `treeRecording`, and only then, the stream holds what is needed to put keys, reads, changes and words in the order
+they happened. Every event has its number (`seq`) on one clock (`t`), and `gesture`, `rawKey`, `event`, `bufferChange`, `read` and
+`speech` carry `mode` (above). `hello.eventOrder` says all of it is on: without it a missing event says nothing.
+
+- **Keys.** `rawKey` is each key down and up that NVDA's keyboard hook sees, with `injected: true` for one software made, NVDA's
+  own included. **A key a client sends runs through `emulateGesture` and may never reach that hook:** its down is then the
+  `gesture`, and it has no up. Nothing is made up. The hook runs on a thread of its own, so its `mode` is the one last read on NVDA's
+  main thread, as is that of a `gesture` pressed by hand and of a `read`. The keys a page got are the page's to say; `hello.wallClock`
+  pairs the clocks.
+- **Reads.** `read` is NVDA's reading of a virtual buffer: `kind` `text` or `fields` for a range, `search` for one step of a search
+  for an element. `document` is the number `buffer` uses (`null` for one the focus has never been in) and `changes` its count of
+  changes. `start` and `end` are NVDA's buffer offsets. A search's cover where it began and what it found, in either direction,
+  with `start: null` from the top and `end: null` where it found nothing. Reads of one kind, document, count of changes and mode
+  with no other event between them are one: `t` is when the first began, the offsets cover them all, `ms` is their sum and
+  `count` says how many. A run of them ends too once the stream has had nothing to send for `heartbeatMs`. A read is numbered
+  when it has ended, so an event of another thread during it (a `rawKey`) has a lower `seq` and a later `t`. A read NVDA makes
+  inside another (a table cell's headers) is part of that one, and the add-on's own reads are not here. 20,000 of these events a
+  session are kept; `source.tree.readsCut` counts the reads left out.
+- **Changes.** With `treeRecording` each update of a buffer is its own `bufferChange`, sent at once, not held for 20 ms.
+- **Words and focus.** `speech` is when NVDA queued the words. An `event` is sent after NVDA has run it, so the speech it caused,
+  and the reads made for it, come before it.
 
 ## Messages from the client
 

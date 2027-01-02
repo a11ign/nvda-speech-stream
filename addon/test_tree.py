@@ -99,6 +99,39 @@ class Numbering(unittest.TestCase):
         self.assertEqual(self.number("a"), 1)
 
 
+class Completeness(unittest.TestCase):
+    """A11-1296: no buffer of the size A11-1139 lost is left out, and one that is says which bound did it."""
+
+    def setUp(self):
+        self.buffers = tree.Buffers(Clock())
+        self.kept = tree.Kept()
+
+    def number(self, key):
+        return self.buffers.number_of(1, self.kept, key, lambda: "<a>%s</a>" % key)
+
+    def test_200_different_buffers_of_one_document_are_all_sent(self):
+        numbers = [self.number(key) for key in range(200)]
+        sent, cut = self.buffers.take()
+        self.assertEqual([each["number"] for each in sent], numbers)
+        self.assertEqual((len(sent), cut), (200, {"documentFull": 0, "sessionFull": 0}))
+
+    def test_past_a_documents_bound_the_bound_is_named_and_a_state_read_again_names_it_again(self):
+        with mock.patch.object(tree, "MAX_BUFFERS", 1):
+            self.number("a")
+            self.assertIsNone(self.kept.cut)
+            for _ in range(2):
+                self.assertEqual((self.number("b"), self.kept.cut), (None, "documentFull"))
+
+    def test_past_the_sessions_bound_the_bound_is_named_before_and_after_packing(self):
+        self.number("a")
+        size = len(self.buffers.take()[0][0]["packed"])
+        for bound in (size, size * 2 - 1):  # spent already, and passed by this one once it is packed
+            with self.subTest(bound=bound), mock.patch.object(tree, "MAX_PACKED", bound):
+                self.assertEqual((self.number(bound), self.kept.cut), (None, "sessionFull"))
+        self.assertEqual(self.buffers.take()[1]["sessionFull"], 2)
+        self.assertEqual((self.number("c"), self.kept.cut), (3 - 1, None))
+
+
 class Chain(unittest.TestCase):
     def test_the_objects_are_read_until_the_time_is_spent_and_the_rest_are_counted(self):
         clock = Clock()
@@ -336,7 +369,7 @@ class TreeOnSpeech(TreeCase):
 
     def test_with_no_ready_buffer_there_is_no_state(self):
         self.say("Clock")
-        self.assertEqual(self.sources()[0]["tree"], {"before": None, "now": None, "buffers": [], "cut": {"documentFull": 0, "sessionFull": 0}})
+        self.assertEqual(self.sources()[0]["tree"], {"before": None, "now": None, "buffers": [], "cut": {"documentFull": 0, "sessionFull": 0}, "readsCut": 0})
 
     def test_a_read_that_fails_is_said_and_speech_goes_on(self):
         buffer = self.load()
@@ -351,6 +384,20 @@ class TreeOnSpeech(TreeCase):
         self.assertIn("rpc failed", event["source"]["tree"]["now"]["error"])
         self.assertIn("rpc failed", event["source"]["tree"]["before"]["error"])
         self.assertEqual(buffer.markup_reads, 0)
+
+
+class AStateLeftOut(TreeCase):
+    def test_it_names_the_bound_beside_its_document_and_changes(self):
+        buffer = self.load("Menu")
+        with mock.patch.object(self.module.tree, "MAX_BUFFERS", 1):
+            self.say("Menu")
+            buffer._handleUpdate()
+            self.say("Menu")
+            self.say("Menu")
+        first, second, third = (source["tree"]["now"] for source in self.sources())
+        self.assertNotIn("cut", first)
+        for state in (second, third):
+            self.assertEqual((state["buffer"], state["cut"], state["document"], state["changes"]), (None, "documentFull", first["document"], 1))
 
 
 class AClientJoining(TreeCase):

@@ -7,7 +7,7 @@ Nothing here imports NVDA: `__init__.py` reads the buffer and finds the chain, a
 import base64
 import zlib
 
-MAX_BUFFERS = 64  # buffers kept of one document
+MAX_BUFFERS = 512  # buffers kept of one document: 64 was what dropped every buffer A11-1139 lost (A11-1296)
 MAX_PACKED = 24 * 1024 * 1024  # characters of packed buffers sent in one session
 FOCUS_MS = 300.0  # the longest one focus chain is read for, checked before each object
 MAX_FOCUS_TEXT = 10_000  # characters kept of one object's text
@@ -20,6 +20,7 @@ class Kept:
     def __init__(self):
         self.key = None  # what the last read was of: see `Buffers.number_of`
         self.number = None  # that read's number, None when a bound left it out
+        self.cut = None  # the bound that left it out, `documentFull` or `sessionFull`
         self.count = 0  # buffers of this document that were kept
 
 
@@ -52,14 +53,17 @@ class Buffers:
         key = (self._audience, key)
         if key == kept.key:
             return kept.number
-        number = None
+        number = cut = None
         if kept.count >= MAX_BUFFERS:
-            self._cut["documentFull"] += 1
+            cut = "documentFull"
         elif self._packed >= MAX_PACKED:
-            self._cut["sessionFull"] += 1
+            cut = "sessionFull"
         else:
             number = self._keep(document, kept, read)
-        kept.key, kept.number = key, number
+            cut = None if number else "sessionFull"  # the one bound that is only known once the markup is packed
+        if cut:
+            self._cut[cut] += 1
+        kept.key, kept.number, kept.cut = key, number, cut
         return number
 
     def _keep(self, document, kept, read):
@@ -70,7 +74,6 @@ class Buffers:
         packed = base64.b64encode(zlib.compress(data)).decode("ascii")
         packed_at = self._clock()
         if self._packed + len(packed) > MAX_PACKED:
-            self._cut["sessionFull"] += 1
             return None
         self._packed += len(packed)
         self._numbers += 1

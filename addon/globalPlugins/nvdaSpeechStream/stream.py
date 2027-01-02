@@ -17,6 +17,7 @@ SETTLE_MS_MAX = 5000  # the longest quiet window a key may ask for
 AUTH_TIMEOUT_S = 5.0  # a connection that has not shown its token by then is closed
 AUTH_LINE_LIMIT = 4096
 SEND_TIMEOUT_S = 0.5  # a client that does not read must not stall the others for long
+MAX_READ_EVENTS = 20_000  # `read` events of one session; a run of like reads is one of them
 TREE_SEND_TIMEOUT_S = 5.0  # with `treeRecording` one event may hold a whole buffer, and a client dropped over it loses it
 
 DEFAULTS = {
@@ -42,6 +43,8 @@ EVENT_FIELDS = {
     "event": ["name", "source"],
     "buffer": ["state", "document", "mode"],
     "bufferChange": ["document", "count", "ms"],
+    "rawKey": ["vkCode", "scanCode", "extended", "injected", "pressed", "mode"],
+    "read": ["kind", "document", "changes", "start", "end", "ms", "count", "mode"],
     "focusRetaken": ["reason"],
     "near": ["id", "document", "rect", "text", "focus", "ms"],
     "sound": ["file"],
@@ -93,6 +96,12 @@ def validate_event(event):
     return None
 
 
+def _of_both(choose, one, other):
+    """`choose` (min or max) of two offsets, either of which may be None for none."""
+    known = [offset for offset in (one, other) if offset is not None]
+    return choose(known) if known else None
+
+
 def _plain(value):
     return value if isinstance(value, (str, int, float, bool)) or value is None else repr(value)
 
@@ -126,6 +135,8 @@ class Streamer:
         self._cv = threading.Condition()
         self._queue = collections.deque()
         self._seq = 0
+        self._run = None  # the `read` event being gathered: it is numbered once something else happens
+        self._read_events = 0
         self._lost = []
         self._clients = []
         self._fresh = []
@@ -153,17 +164,45 @@ class Streamer:
     def emit(self, event_type, **fields):
         """Queue one event for sending and return it. Never blocks on a client, never raises on a full queue."""
         with self._cv:  # reentrant: building and queueing under one hold keeps `seq` in queue order across threads
-            event = self._build(event_type, **fields)
-            if len(self._queue) >= self.settings["bufferLimit"]:
-                self._lost.append(self._queue.popleft()["seq"])
-            self._queue.append(event)
+            self._end_run()
+            event = self._enqueue(self._build(event_type, **fields))
             self._cv.notify()
         return event
+
+    def _enqueue(self, event):
+        if len(self._queue) >= self.settings["bufferLimit"]:
+            self._lost.append(self._queue.popleft()["seq"])
+        self._queue.append(event)
+        return event
+
+    def add_read(self, started, ms, start, end, **like):
+        """One read of the buffer, begun at `started`. Reads with the same `like` fields and nothing between them are one
+        `read` event: its `t` is the first one's, `start` to `end` covers them all, `ms` is their sum and `count` says how
+        many. False when the session's bound left this one out."""
+        with self._cv:
+            run = self._run
+            if run and all(run[name] == value for name, value in like.items()):
+                run.update(start=_of_both(min, run["start"], start), end=_of_both(max, run["end"], end), ms=run["ms"] + ms, count=run["count"] + 1)
+                return True
+            self._end_run()
+            if self._read_events >= MAX_READ_EVENTS:
+                return False
+            self._read_events += 1
+            self._run = {"t": round(started, 3), "start": start, "end": end, "ms": ms, "count": 1, **like}
+        return True
+
+    def _end_run(self):
+        """Queues the `read` event being gathered. Call with the lock held."""
+        run, self._run = self._run, None
+        if run:
+            self._enqueue({**self._build("read", **run), "t": run["t"], "ms": round(run["ms"], 3)})
 
     def _take(self):
         with self._cv:
             if not self._queue and not self._fresh and not self._stop.is_set():
                 self._cv.wait(self.settings["heartbeatMs"] / 1000.0)
+            if not self._queue:  # with nothing else to send, reads nothing has followed are not held for longer
+                self._end_run()
             batch, self._queue = list(self._queue), collections.deque()
             fresh, self._fresh = self._fresh, []
             lost, self._lost = self._lost, []
