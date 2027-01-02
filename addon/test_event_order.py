@@ -111,6 +111,12 @@ class Reads(OrderCase):
         (search,) = self.reads()
         self.assertEqual((search["start"], search["end"], search["count"]), (0, 14, 2))
 
+    def test_one_step_back_reaches_to_where_it_began_past_what_it_found(self):
+        buffer = self.load("Search", "Trending", places=[(0, 6, None)])
+        next(buffer._iterNodesByAttribs({}, direction="previous", pos=buffer.makeTextInfo(Offsets(14, 14))))
+        (search,) = self.reads()
+        self.assertEqual((search["start"], search["end"]), (0, 14))
+
     def test_a_read_nvda_makes_inside_another_is_part_of_it(self):
         buffer = self.load()
         buffer.header_cell = (0, 6)
