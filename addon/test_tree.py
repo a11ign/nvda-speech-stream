@@ -109,11 +109,12 @@ class Completeness(unittest.TestCase):
     def number(self, key):
         return self.buffers.number_of(1, self.kept, key, lambda: "<a>%s</a>" % key)
 
-    def test_200_different_buffers_of_one_document_are_all_sent(self):
-        numbers = [self.number(key) for key in range(200)]
+    def test_a_document_sends_512_different_buffers_and_names_the_513th_left_out(self):
+        numbers = [self.number(key) for key in range(512)]
+        self.assertEqual((self.number(512), self.kept.cut), (None, "documentFull"))
         sent, cut = self.buffers.take()
         self.assertEqual([each["number"] for each in sent], numbers)
-        self.assertEqual((len(sent), cut), (200, {"documentFull": 0, "sessionFull": 0}))
+        self.assertEqual((len(sent), cut), (512, {"documentFull": 1, "sessionFull": 0}))
 
     def test_past_a_documents_bound_the_bound_is_named_and_a_state_read_again_names_it_again(self):
         with mock.patch.object(tree, "MAX_BUFFERS", 1):
