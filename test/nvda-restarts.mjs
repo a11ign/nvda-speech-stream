@@ -4,6 +4,7 @@ import { CHANGING_PAGE } from "./changing-page.mjs";
 import { SMOKE_TOKEN } from "./connect-with-retries.mjs";
 import { PAGE_LIMIT_MS, pageLoaded } from "./edge-page.mjs";
 import { NvdaSession, since } from "./nvda-session.mjs";
+import { recordMadePage } from "./a11-1297-record.mjs";
 import { checkTreeRecord } from "./tree-record.mjs";
 
 /** Updates of the changing page to see with the recording off: more than the frame's one, so the heading's repeats too. */
@@ -91,4 +92,5 @@ async function treeRecordingRun(session) {
 async function checkTree({ client, seen }) {
   await client.ping();
   await checkTreeRecord(client, seen, process.env.TREE_RECORD ?? "tree-record.jsonl");
+  await recordMadePage(client, seen, "record");
 }

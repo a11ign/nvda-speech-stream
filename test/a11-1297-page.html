@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Made page</title>
+<style>
+  a.pictured::after { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16'/%3E%3C/svg%3E"); }
+  .spacer { height: 4000px; }
+</style>
+<main>
+  <h1>Made page</h1>
+  <p><a href="/hours">Opening hours</a></p>
+  <p><a href="/terms" class="pictured">Terms of use</a></p>
+  <div class="spacer"></div>
+  <p><a href="/far" id="far">Far link</a></p>
+  <p><button type="button" id="order">Order online</button></p>
+</main>
+<script>
+  // A control that is shut once it is scrolled to: a walk that scrolls as it reads meets it shut.
+  new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) document.getElementById("order").setAttribute("aria-disabled", "true");
+  }).observe(document.getElementById("far"));
+</script>
+</html>
