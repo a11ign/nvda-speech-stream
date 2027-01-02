@@ -147,27 +147,28 @@ class ChangeSender:
     each document is always sent.
     """
 
-    def __init__(self, send, clock):
-        self._send = send  # send(document, count, ms)
+    def __init__(self, send, clock, coalesce_ms=COALESCE_MS):
+        self._send = send  # send(document, count, ms, **at)
         self._clock = clock
+        self._coalesce_ms = coalesce_ms  # 0 where each change must stand at its place among the other events (A11-1296)
         self._lock = threading.Lock()
-        self._pending = {}  # document number -> (its newest count, what reading that change took), not yet sent
+        self._pending = {}  # document number -> (its newest count, what reading that change took, what held then), not yet sent
         self._sent_at = float("-inf")
 
-    def changed(self, document, count, ms):
+    def changed(self, document, count, ms, at=None):
         with self._lock:
-            self._pending[document] = (count, ms)
+            self._pending[document] = (count, ms, at or {})
         self.poll()
 
     def poll(self):
         with self._lock:
             now = self._clock()
-            if not self._pending or now - self._sent_at < COALESCE_MS:
+            if not self._pending or now - self._sent_at < self._coalesce_ms:
                 return
             self._sent_at = now
             pending, self._pending = self._pending, {}
-            for document, (count, ms) in pending.items():
-                self._send(document, count, ms)
+            for document, (count, ms, at) in pending.items():
+                self._send(document, count, ms, **at)
 
 
 def _utf16_length(text):

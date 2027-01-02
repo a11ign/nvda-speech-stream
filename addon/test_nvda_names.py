@@ -32,7 +32,7 @@ def add_on_names():
     return values["NVDA_TAG"], values["NVDA_NAMES"], imported
 
 
-STANDARD = {"collections", "ntpath", "os", "threading", "time", "weakref"}
+STANDARD = {"collections", "contextlib", "ntpath", "os", "threading", "time", "weakref"}
 
 
 class Names(unittest.TestCase):

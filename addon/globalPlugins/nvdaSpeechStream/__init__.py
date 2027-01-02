@@ -6,6 +6,7 @@ checked against NVDA's source at NVDA_TAG by `addon/test_nvda_names.py`.
 """
 
 import collections
+import contextlib
 import ntpath
 import os
 import threading
@@ -21,7 +22,7 @@ NVDA_TAG = "release-2026.3.2"
 NVDA_NAMES = {
     "speech/extensions.py": ["pre_speech", "pre_speechQueued", "speechCanceled"],
     "speech/commands.py": ["IndexCommand"],
-    "inputCore.py": ["decide_executeGesture", "manager", "emulateGesture", "executeScript"],
+    "inputCore.py": ["decide_handleRawKey", "decide_executeGesture", "manager", "emulateGesture", "executeScript"],
     "synthDriverHandler.py": ["synthDoneSpeaking", "synthIndexReached", "pre_synthSpeak"],
     "nvwave.py": ["decide_playWaveFile"],
     "eventHandler.py": ["isPendingEvents", "queueEvent"],
@@ -44,7 +45,11 @@ NVDA_NAMES = {
     "UIAHandler/browseMode.py": ["UIABrowseModeDocument"],  # a web document NVDA reads through UIA: see `_read_api`
     # `passThrough` (from `_get_passThrough` above) says which of the two
     # the source of `isReady` and `isLoading`, and the one place a change to a buffer arrives
-    "virtualBuffers/__init__.py": ["VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate", "_getFieldIdentifierFromOffset"],
+    "virtualBuffers/__init__.py": [
+        "VirtualBuffer", "loadBuffer", "_get_isReady", "_handleUpdate", "_getFieldIdentifierFromOffset",
+        # NVDA's reads of a buffer: its text, its fields and a search for an element (`read`, A11-1296)
+        "VirtualBufferTextInfo", "_getTextRange", "_getFieldsInRange", "_iterNodesByAttribs",
+    ],
     # where a node of an IAccessible2 buffer is on the screen (`near`, A11-1091)
     "virtualBuffers/gecko_ia2.py": ["Gecko_ia2_TextInfo", "_get_location"],
     "locationHelper.py": ["RectLTWH", "toClient"],
@@ -227,7 +232,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._tree_before = None  # the buffer as the last key's script found it
         if self._tree:
             self._streamer.on_client = self._tree.forget
-        self._changes = recording.ChangeSender(lambda document, count, ms: self._streamer.emit("bufferChange", document=document, count=count, ms=ms), self._streamer.now)
+        self._last_mode = None  # as last read on the main thread, for what happens off it
+        self._unnoted = 0  # how deep in a read of the buffer we are: see `_inside_a_read`
+        self._reads_cut = 0  # reads the session's bound left out, not yet said
+        self._changes = recording.ChangeSender(
+            lambda document, count, ms, **at: self._streamer.emit("bufferChange", document=document, count=count, ms=ms, **at),
+            self._streamer.now, **({"coalesce_ms": 0.0} if self._tree else {}),
+        )
         self._unwraps = []
         self._froze = False
         self._awaiting_answer = False  # the focus was looked at or taken while the app in front was hung (A11-1257)
@@ -238,6 +249,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._stopped = threading.Event()
         self._hooks = []
         self._guard("_handleUpdate", self._wrap_updates)  # before the stream starts: its `hello` says whether changes are sent
+        if self._tree and self._guard("eventOrder", self._watch_order):
+            self._streamer.hello["eventOrder"] = True  # every key and read is sent (A11-1296): an older build sends neither
         self._streamer.hello["focusCommand"] = True  # a client may ask for the focus again (A11-973)
         self._streamer.hello["documentApi"] = True  # `buffer` and `pong` say which API the document is read through (A11-1046)
         self._streamer.hello["scriptSpeech"] = True  # `speech` says whether a key's script made it, in `inScript` (A11-1046)
@@ -296,6 +309,98 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         # Only now: a client takes silence after this for a buffer that did not change (A11-969).
         self._streamer.hello["bufferChanges"] = True
 
+    # --- the order of events (A11-1296, `treeRecording`) -------------------------------------------------------
+
+    def _watch_order(self):
+        """Hooks NVDA's keyboard and its reads of a buffer, each undone with the wraps. True once all of them are on."""
+        import inputCore
+        import virtualBuffers
+
+        raw_keys = inputCore.decide_handleRawKey
+        raw_keys.register(self._on_raw_key)
+        self._unwraps.append(lambda: raw_keys.unregister(self._on_raw_key))
+        self._wrap_range_read(virtualBuffers.VirtualBufferTextInfo, "_getTextRange", "text")
+        self._wrap_range_read(virtualBuffers.VirtualBufferTextInfo, "_getFieldsInRange", "fields")
+        self._wrap_search(virtualBuffers.VirtualBuffer)
+        return True
+
+    def _wrap_range_read(self, owner, name, kind):
+        original = getattr(owner, name)
+        plugin = self
+
+        def read(info, start, end):
+            started = plugin._streamer.now()
+            with plugin._inside_a_read():  # a table cell's headers are read from inside its fields: part of that read
+                result = original(info, start, end)  # NVDA's own first: what it raises is NVDA's
+            plugin._guard("read", plugin._note_read, kind, info.obj, started, start, end)
+            return result
+
+        self._replace(owner, name, read)
+
+    def _wrap_search(self, owner):
+        original = owner._iterNodesByAttribs
+        plugin = self
+
+        def search(buffer, attribs, direction="next", pos=None, nodeType=None):
+            found = original(buffer, attribs, direction, pos, nodeType)
+            return plugin._searched(buffer, found, pos)
+
+        self._replace(owner, "_iterNodesByAttribs", search)
+
+    def _searched(self, buffer, found, pos):
+        """NVDA's search, each step of it noted: from where it started to the end of what it found."""
+        while True:
+            started = self._streamer.now()
+            item = next(found, None)
+            self._guard("read", self._note_search, buffer, started, pos, item)
+            if item is None:
+                return
+            yield item
+
+    def _note_search(self, buffer, started, pos, item):
+        origin = None if pos is None else pos._startOffset
+        if item is None:
+            start, end = origin, None
+        else:  # a search goes backwards too: the range is whatever lies between where it began and what it found
+            found = item.textInfo
+            start = None if origin is None else min(origin, found._startOffset)
+            end = found._endOffset if origin is None else max(origin, found._endOffset)
+        self._note_read("search", buffer, started, start, end)
+
+    def _note_read(self, kind, buffer, started, start, end):
+        if self._unnoted:
+            return
+        document = self._document_of(buffer)
+        kept = self._streamer.add_read(
+            started, self._streamer.now() - started, start, end,
+            kind=kind, document=document.number, changes=document.count, mode=self._last_mode,
+        )
+        if not kept:
+            self._reads_cut += 1
+
+    @contextlib.contextmanager
+    def _inside_a_read(self):
+        """No read made inside is noted: the add-on's own are not NVDA's, and NVDA's inside another are part of it."""
+        self._unnoted += 1
+        try:
+            yield
+        finally:
+            self._unnoted -= 1
+
+    def _on_raw_key(self, vkCode=None, scanCode=None, extended=None, pressed=None, injected=None, **_):
+        """On the keyboard hook's thread, so the mode is the one last read."""
+        self._guard(
+            "decide_handleRawKey", self._streamer.emit, "rawKey", vkCode=vkCode, scanCode=scanCode,
+            extended=extended, injected=injected, pressed=pressed, mode=self._last_mode,
+        )
+        return True  # a Decider: True lets the key go on, and this one never blocks
+
+    def _at_mode(self, on_main=True):
+        """The `mode` an event carries with `treeRecording`, and nothing without it."""
+        if not self._tree:
+            return {}
+        return {"mode": self._mode() if on_main else self._last_mode}
+
     def terminate(self):
         self._stopped.set()
         self._collector.stop()
@@ -309,8 +414,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         super().terminate()
 
     def _unwrap_all(self):
-        for unwrap in self._unwraps:
-            unwrap()
+        while self._unwraps:  # each once, the last put on first: `terminate` may be asked twice
+            self._unwraps.pop()()
 
     def _guard(self, where, func, *args, **kwargs):
         try:
@@ -516,7 +621,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         self._tracker.note("speech")  # first: a poll between the two must not send an idle that this speech then re-arms
         # NVDA has by now rewritten each string for its symbol level and speech dictionaries: what is heard, and what NVDA Remote sends.
         strings = [item for item in sequence if isinstance(item, str) and item]
-        self._streamer.emit("speech", raw=raw, strings=strings, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source, inScript=self._scripts_running > 0)
+        self._streamer.emit("speech", raw=raw, strings=strings, text=text, commands=commands, priority=getattr(priority, "name", str(priority)), trigger=trigger, source=source, inScript=self._scripts_running > 0, **self._at_mode())
 
     def _on_canceled(self, **_):
         self._guard("speechCanceled", self._send_cancel)
@@ -558,7 +663,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         identifiers = list(getattr(gesture, "identifiers", []) or [])
         key = identifiers[-1].split(":", 1)[-1] if identifiers else getattr(gesture, "displayName", "")
         is_modifier = bool(getattr(gesture, "isModifier", False))
-        event = self._streamer.emit("gesture", key=key, isModifier=is_modifier, commandId=command_id)
+        event = self._streamer.emit("gesture", key=key, isModifier=is_modifier, commandId=command_id, **self._at_mode(on_main=command_id is not None))
         self._tracker.note("gesture", event["seq"], command_id, settle_ms)
         pressed = {"kind": "key", "key": key, "commandId": command_id, "seq": event["seq"], "isModifier": is_modifier}
         if self._recording and not is_modifier:
@@ -654,14 +759,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         else:
             document.counted()  # no text and no length are read
         if document.number is not None:  # one the focus has never been in has no number a client could know it by
-            self._changes.changed(document.number, document.count, ms)
+            self._changes.changed(document.number, document.count, ms, self._at_mode())
 
     def _record_change(self, buffer, document):
         """Keeps what `bufferRecording` keeps of one change, and returns the milliseconds that took."""
         started = time.perf_counter()
-        document.changed(self._streamer.now(), self._text_length(buffer))
-        if document.around.text is not None:
-            self._guard("around", self._record_around, buffer, document.around)
+        with self._inside_a_read():
+            document.changed(self._streamer.now(), self._text_length(buffer))
+            if document.around.text is not None:
+                self._guard("around", self._record_around, buffer, document.around)
         ms = round((time.perf_counter() - started) * 1000.0, 3)
         document.around.took(ms)
         return ms
@@ -729,7 +835,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         """The buffer's text, fields and cursor, or why they could not be read: a read with no snapshot says so."""
         started = time.perf_counter()
         try:
-            snapshot = self._read_snapshot()
+            with self._inside_a_read():
+                snapshot = self._read_snapshot()
         except Exception as error:
             snapshot = {"error": repr(error)}
         snapshot["ms"] = round((time.perf_counter() - started) * 1000.0, 3)
@@ -781,9 +888,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         # The handle and the length too: a buffer NVDA loads again keeps its document and its count of changes.
         key = (getattr(buffer.VBufHandle, "value", buffer.VBufHandle), document.count, length)
         number = self._tree.number_of(document.number, document.tree, key, lambda: self._markup(buffer, length))
+        left_out = {"cut": document.tree.cut} if number is None else {}
         return {
             "buffer": number, "document": document.number, "t": round(self._streamer.now(), 3), "changes": document.count,
-            "offset": self._cursor_offset(buffer), "docHandle": buffer.rootDocHandle, "rootID": buffer.rootID,
+            "offset": self._cursor_offset(buffer), "docHandle": buffer.rootDocHandle, "rootID": buffer.rootID, **left_out,
         }
 
     def _tree_state_before(self, pressed):
@@ -801,7 +909,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def _add_tree(self, source):
         now = self._tree_state()
         buffers, cut = self._tree.take()
-        source["tree"] = {"before": self._tree_before, "now": now, "buffers": buffers, "cut": cut}
+        reads_cut, self._reads_cut = self._reads_cut, 0
+        source["tree"] = {"before": self._tree_before, "now": now, "buffers": buffers, "cut": cut, "readsCut": reads_cut}
 
     def _add_focus_chain(self, source):
         """The focus object and each of its ancestors up to the outermost document, as the browser answers them now."""
@@ -839,7 +948,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._guard("event_" + name, self._send_event, name, obj)
 
     def _send_event(self, name, obj):
-        self._streamer.emit("event", name=name, source=describe(obj, "event"))
+        self._streamer.emit("event", name=name, source=describe(obj, "event"), **self._at_mode())
         self._tracker.note("event")
 
     def _loading(self):
@@ -880,7 +989,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     def _mode(self):
         """Run on the main thread. The mode NVDA is in, `browse` or `focus`, or None where the focus has no ready document."""
-        return self._guard("mode", self._read_mode)
+        self._last_mode = self._guard("mode", self._read_mode)
+        return self._last_mode
 
     def _read_mode(self):
         """Read from NVDA's state: its mode sound is silent when the mode matches the last one it reported."""
@@ -902,7 +1012,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         started = time.perf_counter()
         answer = {"document": None, "rect": None, "text": None, "focus": None}
         try:
-            self._read_near(answer)
+            with self._inside_a_read():
+                self._read_near(answer)
         except Exception as error:  # the client is always answered
             answer["reason"] = repr(error)
         self._streamer.emit("near", id=command_id, ms=round((time.perf_counter() - started) * 1000.0, 3), **answer)

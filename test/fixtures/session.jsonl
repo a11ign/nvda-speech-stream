@@ -19,3 +19,5 @@
 {"v":2,"seq":21,"t":2700.0,"type":"error","where":"command","message":"commands are off in the add-on's settings","commandId":8}
 {"v":2,"seq":22,"t":2800.0,"type":"focusRetaken","reason":"setting it was cancelled","id":null,"source":{"how":"focus","role":"LINK","states":["FOCUSABLE","FOCUSED"],"name":"Home","ms":0.2},"inDocument":true}
 {"v":2,"seq":23,"t":2900.0,"type":"near","id":10,"document":1,"rect":{"left":8,"top":16,"width":640,"height":58},"text":"Raised: 0","focus":{"states":["FOCUSABLE","FOCUSED","OFFSCREEN"],"rect":{"left":8,"top":900,"width":40,"height":18}},"ms":1.5}
+{"v":2,"seq":24,"t":3000.0,"type":"rawKey","vkCode":9,"scanCode":15,"extended":false,"injected":true,"pressed":true,"mode":"browse"}
+{"v":2,"seq":25,"t":3001.0,"type":"read","kind":"fields","document":1,"changes":2,"start":0,"end":64,"ms":1.25,"count":3,"mode":"browse"}

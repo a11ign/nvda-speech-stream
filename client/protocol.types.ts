@@ -49,15 +49,25 @@ type FoundObject = SourceObject | null;
  * `bufferChanges` says the add-on reports every change of a buffer: an older build lacks it, and its silence says nothing
  * (A11-969). `focusCommand` says it takes `{"type":"focus"}` (A11-973). `documentApi` says `buffer` and `pong` carry `api`
  * and `scriptSpeech` that `speech` carries `inScript` (both A11-1046): an older build lacks all four. `nearLine` says it takes
- * `{"type":"near"}` (A11-1091).
+ * `{"type":"near"}` (A11-1091). `eventOrder` says every key and read is sent, which only `treeRecording` asks for (A11-1296).
  */
-type HelloEvent = Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true; documentApi?: true; scriptSpeech?: true; nearLine?: true; };
+type HelloEvent = Base & { type: "hello"; nvda: string; wallClock: number; commands: boolean; settleMs: number; bufferChanges?: true; focusCommand?: true; documentApi?: true; scriptSpeech?: true; nearLine?: true; eventOrder?: true; };
 
 /** The key's script has finished: the speech between its `gesture` and this is that script's. `after` is the gesture's `seq`. */
 type ScriptDoneEvent = Base & { type: "scriptDone"; commandId: number | null; after: number; mode: NvdaMode; };
 
 /** NVDA has run one of its events (`gainFocus`, `valueChange`, ...) on the object. */
-type NvdaRanEvent = Base & { type: "event"; name: string; source: SourceObject; };
+type NvdaRanEvent = Base & { type: "event"; name: string; source: SourceObject; mode?: NvdaMode; };
+
+/** A key going down or up, as NVDA's keyboard hook sees it (A11-1296, with `treeRecording`). */
+type RawKeyEvent = Base & { type: "rawKey"; vkCode: number; scanCode: number; extended: boolean; injected: boolean; pressed: boolean; mode: NvdaMode; };
+
+/**
+ * NVDA read a buffer: its text, its fields, or a search for an element (A11-1296, with `treeRecording`). Like reads with
+ * nothing between them are one event of `count`: `start` to `end` covers them and `ms` is their sum. `document` is null for
+ * one the focus has never been in. A search covers where it began and what it found, with `start` null from the top and `end` null where it found nothing.
+ */
+type ReadEvent = Base & { type: "read"; kind: "text" | "fields" | "search"; document: number | null; changes: number; start: number | null; end: number | null; ms: number; count: number; mode: NvdaMode; };
 
 /** The focused document's buffer changed. `ready` is NVDA's `isReady and not isLoading`; `document` numbers each document. */
 type BufferEvent = Base & { type: "buffer"; state: "loading" | "ready" | "none"; document: number | null; mode: NvdaMode; api?: DocumentApi; };
@@ -66,7 +76,7 @@ type BufferEvent = Base & { type: "buffer"; state: "loading" | "ready" | "none";
  * NVDA updated a buffer, the text changed or not; `count` is its updates so far. Updates under 20 ms apart are one event.
  * `ms` is what reading the newest one took, and `null` with `bufferRecording` off, when nothing of it is read.
  */
-type BufferChangeEvent = Base & { type: "bufferChange"; document: number; count: number; ms: number | null; };
+type BufferChangeEvent = Base & { type: "bufferChange"; document: number; count: number; ms: number | null; mode?: NvdaMode; };
 
 /**
  * The add-on queued a `gainFocus` for where Windows says the focus is, by itself (`id` null) or because a client asked.
@@ -101,7 +111,9 @@ type SynthSpeakEvent = Base & { type: "synthSpeak"; indexes: number[]; };
 
 export type StreamEvent =
   | HelloEvent
-  | (Base & { type: "gesture"; key: string; isModifier: boolean; commandId: number | null; })
+  | (Base & { type: "gesture"; key: string; isModifier: boolean; commandId: number | null; mode?: NvdaMode; })
+  | RawKeyEvent
+  | ReadEvent
   | (Base & {
     type: "speech";
     raw: string;
@@ -113,6 +125,7 @@ export type StreamEvent =
     source: SourceObject;
     /** Said while a key's script was running, as a title or current-line report is, and a browser's notice is not (A11-1046; docs/protocol.md). */
     inScript?: boolean;
+    mode?: NvdaMode;
   })
   | ScriptDoneEvent
   | (Base & { type: "cancel"; })

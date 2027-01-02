@@ -16,6 +16,8 @@ export const EVENT_FIELDS = {
   event: ["name", "source"],
   buffer: ["state", "document", "mode"],
   bufferChange: ["document", "count", "ms"],
+  rawKey: ["vkCode", "scanCode", "extended", "injected", "pressed", "mode"],
+  read: ["kind", "document", "changes", "start", "end", "ms", "count", "mode"],
   focusRetaken: ["reason"],
   near: ["id", "document", "rect", "text", "focus", "ms"],
   sound: ["file"],
